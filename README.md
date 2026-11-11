@@ -1,5 +1,7 @@
 # Overlap
 
+**Play:** https://rachongg.github.io/Overlap/
+
 A daily compound-word grid. Each cell needs one word that joins both its row and column headers
 (FIRE· × SUN· → LIGHT: firelight, sunlight). Each word can be used only once.
 
