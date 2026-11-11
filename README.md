@@ -9,16 +9,22 @@ A daily compound-word grid. Each cell needs one word that joins both its row and
 
 | File | What it is |
 |---|---|
-| `index.html` | The game (loads the three scripts below; needs a local server) |
-| `overlap.html` | Same game as one file. Open it directly or send it around. Rebuild with `node tools/bundle.js` |
-| `words.js` | The curated compound and phrase list (the answer list) |
-| `puzzles.js` | Hand-written grids for specific dates (launch week) |
-| `locked.js` | Generated grids locked to dates by `tools/lock.js`. These never change. Any date not in either file is generated live |
+| `index.html` | The page: its elements and dialogs. Loads everything below (needs a local server) |
+| `styles.css` | How the page looks: colors, light and dark themes, layout |
+| `game.js` | The page's behavior: the player's progress, drawing the grid, guesses, results, stats, admin mode |
+| `engine.js` | The rules: answer checking, puzzle analysis, rarity and the daily generator. Used by both the game and the tools |
+| `words.js` | Data: the curated compound and phrase list (the answer list) |
+| `puzzles.js` | Data: hand-written grids for specific dates (launch week) |
+| `locked.js` | Data: generated grids locked to dates by `tools/lock.js`. These never change. Any date not in either file is generated live |
+| `overlap.html` | Same game as one file. Open it directly or send it around. Built by `node tools/bundle.js`, so don't edit it by hand |
+| `favicon.svg` | The two-overlapping-O icon (also inlined in `index.html`) |
+| `tools/bundle.js` | Run after any change: refreshes the version stamps in `index.html` and rebuilds `overlap.html` |
+| `tools/check.js` | Puzzle-writing helper (see below) |
 | `tools/lock.js` | Locks upcoming days (see below) |
 | `tools/export.js` | Writes `compounds.csv` and `COMPOUNDS.md`, the full list of accepted compounds, for review |
-| `favicon.svg` | The two-overlapping-O icon (also inlined in `index.html`) |
-| `engine.js` | Answer checking, puzzle analysis and the daily generator, used by both the game and the tools |
-| `tools/check.js` | Puzzle-writing helper (see below) |
+| `tools/load.js` | Shared by the tools: loads the word list, engine and puzzles into node |
+
+`game.js`, `engine.js` and `styles.css` each start with a numbered table of contents.
 
 ## Rules as built
 
@@ -29,6 +35,7 @@ A daily compound-word grid. Each cell needs one word that joins both its row and
 
 - **Guesses:** cells + grid size. That's 12 for a 3×3 (3 spare) and 20 for a 4×4 (4 spare).
 - **A miss costs a guess.** The cell stays open, and the player is told which header failed.
+- **Guess pills:** one per guess, clear until used. Each guess fills the next pill: green if it was right, red if it was a miss.
 - **Duplicates are free.** Typing a word that's already placed shows where it is and costs nothing.
 - **Any listed answer counts, and rarer answers score more.** Solved cells are colored by rarity:
   Common (green, the intended answer, 0 pts), Uncommon (blue ●, another everyday answer, 1 pt),

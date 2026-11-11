@@ -1,0 +1,776 @@
+// Overlap — the game page.
+//
+// This file turns taps and typing into moves and draws the page. The rules of the word
+// game (which compounds exist, how a day's grid is generated, how rare an answer is) are
+// in engine.js. The page's elements are in index.html and their looks in styles.css.
+//
+// Contents
+//    1. Setup              engine, puzzle list, small helpers, browser storage
+//    2. Which day          today's date, the date on screen, finding its puzzle
+//    3. Game state         the puzzle on screen and the player's progress in it
+//    4. Rarity             colors and points for less expected answers
+//    5. Moves              select a cell, guess, free a word, arrow keys
+//    6. Drawing the page   title, guess pips, grid, entry box
+//    7. Results            end-of-game panel, share text, countdown
+//    8. Stats and streaks
+//    9. Dialogs and theme  how to play, rarity guide, light / dark
+//   10. Admin mode         browse dates, show answers
+//   11. Wiring             connect buttons and keys to the functions above
+//   12. Start
+(function () {
+  "use strict";
+
+  // ---------------------------------------------------------------------------
+  // 1. Setup
+  // ---------------------------------------------------------------------------
+
+  const Engine = OverlapEngine;
+  Engine.build(OVERLAP_WORDS);
+
+  // Hand-written puzzles first, then locked generated days (tools/lock.js). Any other date is generated live.
+  const DATED_PUZZLES = OVERLAP_PUZZLES.concat(typeof OVERLAP_LOCKED !== "undefined" ? OVERLAP_LOCKED : []);
+
+  const $ = (id) => document.getElementById(id);
+
+  // plural(1, "point") -> "1 point", plural(3, "point") -> "3 points", plural(2, "miss", "misses") -> "2 misses"
+  const plural = (count, one, many) => count + " " + (count === 1 ? one : many || one + "s");
+
+  // Everything saved lives in this browser only. A private window or blocked storage just starts fresh.
+  const STORE = { theme: "overlap:theme", stats: "overlap:stats", admin: "overlap:admin", seenHelp: "overlap:seenHelp" };
+  function load(key, fallback) {
+    try { const value = localStorage.getItem(key); return value ? JSON.parse(value) : fallback; } catch (e) { return fallback; }
+  }
+  function save(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} }
+  function forget(key) { try { localStorage.removeItem(key); } catch (e) {} }
+
+  // ---------------------------------------------------------------------------
+  // 2. Which day
+  // ---------------------------------------------------------------------------
+  // One puzzle per day, changing at local midnight. Dates are written "2026-11-21".
+
+  function toIso(date) {
+    return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
+  }
+  function fromIso(iso) { return new Date(iso + "T00:00:00"); }
+
+  const now = new Date();
+  const realToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const realTodayIso = toIso(realToday);
+
+  // The date on screen. Usually today, but ?date= and admin mode can show another day.
+  let shownDate, shownIso;
+  function isPreview() { return shownIso !== realTodayIso; }
+
+  // For testing, ?date=2026-11-20 previews another day.
+  function dateFromUrl() {
+    try {
+      const q = new URLSearchParams(location.search).get("date");
+      return q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : null;
+    } catch (e) { return null; }
+  }
+
+  // A puzzle dated that day wins. Otherwise the generator builds one from the date,
+  // so every player gets the same grid. The weekday sets the difficulty.
+  function puzzleFor(iso) {
+    return DATED_PUZZLES.find((p) => p.date === iso) || Engine.generate(iso) || DATED_PUZZLES[0];
+  }
+
+  function openDate(iso) {
+    shownDate = fromIso(iso);
+    shownIso = toIso(shownDate);
+    openPuzzle(puzzleFor(shownIso));
+  }
+
+  // ---------------------------------------------------------------------------
+  // 3. Game state
+  // ---------------------------------------------------------------------------
+  // Cells are numbered row by row from 0: in a 3×3 grid the middle cell is 4.
+
+  let puzzle;               // { title, note, rows: [header], cols: [header], answers: [[word]] }
+  let rowCount, colCount;
+  let progress;             // what the player has done so far, see freshProgress()
+  let selected = null;      // number of the selected cell, or null
+  let cachedAnalysis = null;
+  const admin = { on: false, showAnswers: false, peekCell: null };
+
+  function freshProgress(p) {
+    const cells = [];
+    for (let i = 0; i < p.rows.length * p.cols.length; i++) {
+      cells.push({ word: null,     // the word placed here
+                   misses: [],     // wrong words tried here
+                   attempts: 0 }); // guesses spent here, right or wrong
+    }
+    return { cells, guessesUsed: 0, missCount: 0, over: false,
+             history: [] };        // one "hit" or "miss" per guess spent, in order (colors the pips)
+  }
+
+  // Progress is saved per date and per exact grid, so if a puzzle is ever corrected, players start it fresh.
+  function progressKey() {
+    const headers = puzzle.rows.concat(puzzle.cols).map((h) => (h.dir === "post" ? "_" : "") + h.word).join(",");
+    return "overlap:" + shownIso + ":" + headers;
+  }
+  function saveProgress() { save(progressKey(), progress); }
+
+  function openPuzzle(p) {
+    puzzle = p; rowCount = p.rows.length; colCount = p.cols.length;
+    progress = load(progressKey(), null) || freshProgress(p);
+    // Games saved before the pips were colored in order have no history: show their misses first.
+    if (!progress.history) {
+      const hits = progress.guessesUsed - progress.missCount;
+      progress.history = Array(progress.missCount).fill("miss").concat(Array(hits).fill("hit"));
+    }
+    cachedAnalysis = null; selected = null;
+    if (admin.peekCell != null) { admin.peekCell = null; $("peek").hidden = true; }
+    renderAll();
+    if (!progress.over) selectFirstOpen();
+  }
+
+  // --- questions about a cell ---
+  const rowHeader = (i) => puzzle.rows[Math.floor(i / colCount)];
+  const colHeader = (i) => puzzle.cols[i % colCount];
+  const keyAnswer = (i) => puzzle.answers[Math.floor(i / colCount)][i % colCount];
+  const cellName = (i) => rowHeader(i).word + " × " + colHeader(i).word;
+  const cellElement = (i) => $("grid").querySelector('.cell[data-i="' + i + '"]');
+
+  // --- questions about the game ---
+  const cellCount = () => rowCount * colCount;
+  const totalGuesses = () => cellCount() + rowCount; // 12 for a 3×3 (3 spare), 20 for a 4×4 (4 spare)
+  const guessesLeft = () => totalGuesses() - progress.guessesUsed;
+  const solvedCount = () => progress.cells.filter((cell) => cell.word).length;
+  const missesText = () => plural(progress.missCount, "miss", "misses");
+
+  // The number of the cell holding this word, or -1.
+  function whereUsed(word) { return progress.cells.findIndex((cell) => cell.word === word); }
+
+  // Every accepted word per cell, the traps and the solution count. Slow, so worked out once per puzzle.
+  function analysis() { return cachedAnalysis || (cachedAnalysis = Engine.analyse(puzzle, 20000)); }
+
+  // Open cells whose every valid word is already placed elsewhere (a sprung trap).
+  function deadCells() {
+    const dead = [];
+    analysis().cells.forEach((cell, i) => {
+      if (!progress.cells[i].word && cell.cands.every((word) => whereUsed(word) >= 0)) dead.push(i);
+    });
+    return dead;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 4. Rarity
+  // ---------------------------------------------------------------------------
+
+  const RARITY_POINTS = { common: 0, uncommon: 1, rare: 2, ultra: 3 };
+
+  // Shown in the rarity guide: [answer, compound with one header, compound with the other]
+  const RARITY_EXAMPLES = {
+    common: ["LIGHT", "firelight", "sunlight"], uncommon: ["SIDE", "fireside", "backside"],
+    rare: ["PRINT", "footprint", "handprint"], ultra: ["FALL", "snowfall", "starfall"]
+  };
+
+  function rarityLabel(id) { return Engine.rarityTiers.find((tier) => tier.id === id).label; }
+  function rarityBadge(id) { return `<span class="badge rar rar-${id}">${rarityLabel(id)}</span>`; }
+
+  // Rarity of the word placed in a cell.
+  function rarityOf(i) { return Engine.rarity(rowHeader(i), colHeader(i), progress.cells[i].word, keyAnswer(i)); }
+
+  function rarityCounts() {
+    const counts = { common: 0, uncommon: 0, rare: 0, ultra: 0 };
+    progress.cells.forEach((cell, i) => { if (cell.word) counts[rarityOf(i)]++; });
+    return counts;
+  }
+  function rarityPoints() {
+    const counts = rarityCounts();
+    return Object.keys(counts).reduce((sum, id) => sum + counts[id] * RARITY_POINTS[id], 0);
+  }
+
+  // ---------------------------------------------------------------------------
+  // 5. Moves
+  // ---------------------------------------------------------------------------
+
+  function select(i) {
+    if (progress.over) return;
+    selected = i;
+    setMessage("", "");
+    $("input").value = "";
+    renderGrid(); renderEntry();
+    if (!progress.cells[i].word) $("input").focus({ preventScroll: true });
+  }
+
+  // Select the first unsolved cell at or after `from`, wrapping around.
+  function selectFirstOpen(from) {
+    const start = from == null ? 0 : from;
+    for (let k = 0; k < progress.cells.length; k++) {
+      const i = (start + k) % progress.cells.length;
+      if (!progress.cells[i].word) { selected = i; renderGrid(); renderEntry(); return; }
+    }
+    selected = null; renderEntry();
+  }
+
+  // Arrow keys: step to the next unsolved cell in that direction, wrapping around.
+  function move(rowStep, colStep) {
+    if (selected === null) return selectFirstOpen();
+    const r = Math.floor(selected / colCount), c = selected % colCount;
+    for (let step = 1; step <= Math.max(rowCount, colCount); step++) {
+      const nextRow = (r + rowStep * step + rowCount * 4) % rowCount;
+      const nextCol = (c + colStep * step + colCount * 4) % colCount;
+      const i = nextRow * colCount + nextCol;
+      if (!progress.cells[i].word) { select(i); return; }
+    }
+  }
+
+  function guess() {
+    if (selected === null || progress.over) return;
+    const word = Engine.norm($("input").value);
+    if (!word) return;
+    const at = selected, cell = progress.cells[at];
+
+    // Repeats are free: explain, don't charge a guess.
+    const usedAt = whereUsed(word);
+    if (usedAt >= 0) {
+      setMessage(`${word} is already used in ${cellName(usedAt)}. Each word goes in once.`, "info");
+      animate(usedAt, "pop");
+      return;
+    }
+    if (cell.misses.includes(word)) {
+      setMessage(`You already tried ${word} here.`, "info");
+      return;
+    }
+
+    // A real guess. It's right if the word makes a compound with both headers.
+    const withRow = Engine.compound(rowHeader(at), word), withCol = Engine.compound(colHeader(at), word);
+    const correct = withRow && withCol;
+    progress.guessesUsed++; cell.attempts++;
+    progress.history.push(correct ? "hit" : "miss");
+    if (correct) {
+      cell.word = word;
+      setMessage(`✓ ${withRow} + ${withCol} · ${rarityLabel(rarityOf(at))}`, "good");
+      if (solvedCount() === cellCount()) progress.over = true;
+    } else {
+      cell.misses.push(word); progress.missCount++;
+      const row = rowHeader(at).word, col = colHeader(at).word;
+      const why = withRow ? `${row} works, ${col} doesn't`
+        : withCol ? `${col} works, ${row} doesn't`
+        : "Neither header makes a word with it";
+      setMessage(`✗ ${word}: ${why}.`, "bad");
+    }
+    if (guessesLeft() <= 0) progress.over = true;
+    saveProgress();
+    $("input").value = "";
+
+    if (progress.over) { showGameOver(); return; }
+
+    renderStatus();
+    if (correct) {
+      selectFirstOpen(at + 1);
+      animate(at, "pop");
+      $("input").focus({ preventScroll: true });
+      const dead = deadCells();
+      if (dead.length) {
+        setMessage(`✓ ${withRow} + ${withCol}. Heads up: no word is left for ${cellName(dead[0])}. Tap a solved cell to free its word.`, "info");
+      }
+    } else {
+      renderGrid(); renderEntry();
+      animate(at, "shake");
+    }
+  }
+
+  // Taking a placed word back costs a guess, so traps still bite but never strand the player.
+  function freeSelectedCell() {
+    if (selected === null || !progress.cells[selected].word || progress.over) return;
+    const at = selected, word = progress.cells[at].word;
+    const message = `${word} is free again. That cost a guess.`;
+    progress.cells[at].word = null;
+    progress.guessesUsed++; progress.missCount++;
+    progress.history.push("miss");
+    if (guessesLeft() <= 0) progress.over = true;
+    saveProgress();
+    setMessage(message, "info");
+
+    if (progress.over) { selected = null; renderAll(); return; }
+
+    renderStatus();
+    select(at); // redraws the grid and entry box, and clears the message
+    setMessage(message, "info");
+  }
+
+  function showGameOver() {
+    selected = null;
+    renderAll();
+    $("results").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function resetPuzzle() {
+    forget(progressKey());
+    openPuzzle(puzzle);
+    toast("Puzzle reset");
+  }
+
+  // ---------------------------------------------------------------------------
+  // 6. Drawing the page
+  // ---------------------------------------------------------------------------
+  // Each render function rebuilds one part of the page from the state above.
+
+  function renderAll() {
+    $("title").textContent = puzzle.title + (rowCount > 3 ? ` (${rowCount}×${colCount})` : "");
+    $("note").textContent = puzzle.note || "";
+    $("helpGuesses").textContent = totalGuesses();
+    $("date").textContent = shownDate.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) +
+      (isPreview() ? " · preview" : "");
+    renderStatus(); renderGrid(); renderEntry();
+    if (progress.over) recordResult();
+    renderResults();
+  }
+
+  // The row of pips, one per guess, filled in the order the guesses were made:
+  // green for a right answer, red for a miss (or a freed word), clear for a guess not used yet.
+  function renderStatus() {
+    let html = "";
+    for (let i = 0; i < totalGuesses(); i++) html += `<div class="pip ${progress.history[i] || ""}"></div>`;
+    $("pips").innerHTML = html;
+    $("guessText").textContent = `${guessesLeft()} of ${totalGuesses()} guesses left`;
+  }
+
+  // --- the grid ---
+
+  // The dot shows which side the player's word goes on: SUN· or ·BALL
+  function headerHTML(header) {
+    const dot = '<span class="slot">·</span>';
+    return header.dir === "post" ? dot + header.word : header.word + dot;
+  }
+  function headerCellHTML(header, side) { // side: "row" or "col"
+    const long = header.word.length >= 6 ? " long" : "";
+    const role = side === "row" ? "rowheader" : "columnheader";
+    return `<div class="hdr ${side}${long}" role="${role}">${headerHTML(header)}</div>`;
+  }
+
+  function renderGrid() {
+    const grid = $("grid"), dead = deadCells();
+    grid.className = "grid n" + rowCount;
+    grid.style.gridTemplateColumns = `minmax(64px, 0.9fr) repeat(${colCount}, 1fr)`;
+    let html = `<div class="corner">${solvedCount()}/${cellCount()}<br>solved</div>`;
+    html += puzzle.cols.map((header) => headerCellHTML(header, "col")).join("");
+    puzzle.rows.forEach((header, r) => {
+      html += headerCellHTML(header, "row");
+      for (let c = 0; c < colCount; c++) {
+        const i = r * colCount + c;
+        html += cellHTML(i, dead.includes(i));
+      }
+    });
+    grid.innerHTML = html;
+  }
+
+  function cellHTML(i, isDead) {
+    const cell = progress.cells[i];
+    const classes = ["cell"];
+    const missMarks = cell.misses.length ? `<div class="tries">${"×".repeat(cell.misses.length)}</div>` : "";
+    let inner;
+
+    if (cell.word) {
+      classes.push("solved", "rar-" + rarityOf(i));
+      if (cell.attempts > 1) classes.push("retry");
+      inner = `<div class="w">${cell.word}</div>` +
+        `<div class="c">${Engine.compound(rowHeader(i), cell.word)}<br>${Engine.compound(colHeader(i), cell.word)}</div>`;
+    } else if (admin.showAnswers) {
+      inner = adminAnswerHTML(i) + missMarks;
+    } else if (progress.over) {
+      classes.push("revealed");
+      inner = `<div class="w">${keyAnswer(i)}</div><div class="c">answer</div>`;
+    } else {
+      inner = missMarks;
+    }
+
+    if (selected === i) classes.push("sel");
+    if (!progress.over && isDead) { classes.push("dead"); inner += '<div class="deadtag">no word left</div>'; }
+
+    const label = cellName(i) + (cell.word ? `, solved: ${cell.word} (${rarityLabel(rarityOf(i))})` : ", empty");
+    return `<button class="${classes.join(" ")}" data-i="${i}" role="gridcell" aria-label="${label}"` +
+      `${progress.over ? " disabled" : ""}>${inner}</button>`;
+  }
+
+  // --- the entry box under the grid ---
+
+  // "SUN" + word, or word + "BALL", with a blank until something is typed.
+  function previewHTML(header, word) {
+    const typed = `<b class="${word ? "" : "blank"}">${word || "____"}</b>`;
+    return header.dir === "post" ? `<span>${typed}${header.word}</span>` : `<span>${header.word}${typed}</span>`;
+  }
+
+  function renderEntry() {
+    const input = $("input"), button = $("go");
+    if (progress.over) { $("entry").hidden = true; return; }
+    $("entry").hidden = false; $("form").hidden = false;
+
+    if (selected === null) {
+      $("preview").innerHTML = '<div class="hint">Tap a cell to start.</div>';
+      input.disabled = true; button.disabled = true; input.placeholder = "Pick a cell";
+      return;
+    }
+
+    // A solved cell: offer to take its word back instead of the typing box.
+    const placed = progress.cells[selected].word;
+    $("form").hidden = !!placed;
+    if (placed) {
+      $("preview").innerHTML = `<div class="hint">${placed} is placed here. Free it up to use ${placed} somewhere else?<br>` +
+        `<button class="ghost freebtn" id="freeBtn">Free up ${placed} · costs 1 guess</button></div>`;
+      $("freeBtn").onclick = freeSelectedCell;
+      return;
+    }
+
+    const word = Engine.norm(input.value);
+    $("preview").innerHTML = previewHTML(rowHeader(selected), word) + previewHTML(colHeader(selected), word);
+    input.disabled = false; button.disabled = !word; input.placeholder = "Type a word";
+  }
+
+  // --- small feedback ---
+
+  // The line under the entry box. kind: "good", "bad", "info" or "".
+  function setMessage(text, kind) { const el = $("msg"); el.textContent = text; el.className = "msg " + (kind || ""); }
+
+  function toast(text) {
+    const el = $("toast");
+    el.textContent = text; el.classList.add("show");
+    setTimeout(() => el.classList.remove("show"), 1400);
+  }
+
+  // Play a cell animation: "pop" (placed / already used here) or "shake" (miss).
+  function animate(i, name) {
+    const el = cellElement(i);
+    if (!el) return;
+    el.classList.remove("shake");
+    void el.offsetWidth; // restarts the animation if it is already running
+    el.classList.add(name);
+  }
+
+  // ---------------------------------------------------------------------------
+  // 7. Results
+  // ---------------------------------------------------------------------------
+
+  function renderResults() {
+    const box = $("results");
+    box.hidden = !progress.over;
+    if (!progress.over) return;
+
+    const solved = solvedCount(), total = cellCount();
+    const headline = solved < total ? "Out of guesses."
+      : progress.missCount === 0 ? "Flawless."
+      : progress.missCount <= 1 ? "Nicely done."
+      : "Got there.";
+
+    box.innerHTML =
+      `<h2>${headline}</h2>` +
+      `<div class="sub">${solved} of ${total} solved · ${missesText()}</div>` +
+      `<div class="share" id="shareText">${shareText()}</div>` +
+      '<div class="row-btns"><button class="primary" id="copyBtn">Copy result</button></div>' +
+      '<div class="countdown" id="countdown"></div>' +
+      '<div class="scores">' +
+        `<div class="score"><b>${progress.missCount}</b><span>Simple score: misses (lower wins)</span></div>` +
+        `<div class="score"><b>${rarityPoints()}</b><span>Rarity points (higher = more creative)</span></div>` +
+      "</div>" +
+      (isPreview() ? "" : `<div class="stats-block"><h3>Your stats</h3>${statsHTML()}</div>`) +
+      `<div class="review"><h3>Answer review</h3>${analysis().cells.map(reviewRowHTML).join("")}</div>`;
+
+    $("copyBtn").onclick = copyShareText;
+    startCountdown();
+  }
+
+  // One line of the answer review: what the player wrote, the key, and what else would have worked.
+  function reviewRowHTML(cell, i) {
+    const mine = progress.cells[i].word, intended = keyAnswer(i);
+    const trapWords = analysis().traps.filter((t) => t.r === cell.r && t.c === cell.c).map((t) => t.word);
+    const others = cell.cands.filter((word) => word !== mine && word !== intended && !trapWords.includes(word));
+
+    const badges = (mine ? rarityBadge(rarityOf(i)) : '<span class="badge miss">unsolved</span>') +
+      (trapWords.length ? '<span class="badge trap">trap</span>' : "");
+    const keyNote = mine !== intended ? ` <span class="key-note">(key: ${intended})</span>` : "";
+
+    const notes = [];
+    if (trapWords.length) notes.push(trapWords.join(", ") + " fits here but is needed elsewhere");
+    if (others.length) notes.push("also valid: " + others.slice(0, 6).join(", ").toLowerCase());
+
+    return `<div class="rv"><div><span class="k">${cellName(i)}</span>: ${mine || "—"}${keyNote}${badges}</div>` +
+      (notes.length ? `<div class="alt">${notes.join(" · ")}</div>` : "") + "</div>";
+  }
+
+  // The text players paste to friends: 🟩 first try, 🟨 took more than one try, ⬜ unsolved.
+  function shareText() {
+    const day = shownDate.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    const lines = [`Overlap · ${day} — ${solvedCount()}/${cellCount()}, ${missesText()}`];
+    for (let r = 0; r < rowCount; r++) {
+      lines.push(progress.cells.slice(r * colCount, (r + 1) * colCount)
+        .map((cell) => !cell.word ? "⬜" : cell.attempts > 1 ? "🟨" : "🟩").join(""));
+    }
+    const counts = rarityCounts();
+    const finds = [["uncommon", "🔵"], ["rare", "🟣"], ["ultra", "✨"]]
+      .filter(([id]) => counts[id])
+      .map(([id, emoji]) => `${emoji} ${counts[id]} ${rarityLabel(id).toLowerCase()}`);
+    if (finds.length) lines.push(finds.join(" · "));
+    return lines.join("\n");
+  }
+
+  function copyShareText() {
+    const text = shareText();
+    const copied = () => toast("Copied");
+    // Older browsers and pages opened as a file have no clipboard API: copy from a hidden text box instead.
+    const fallback = () => {
+      const box = document.createElement("textarea");
+      box.value = text; document.body.appendChild(box); box.select();
+      try { document.execCommand("copy"); copied(); } catch (e) { toast("Couldn't copy"); }
+      box.remove();
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(copied, fallback);
+    else fallback();
+  }
+
+  // Time until the next puzzle (local midnight), ticking in the results panel.
+  let countdownTimer = null;
+  function startCountdown() {
+    const two = (number) => String(number).padStart(2, "0");
+    const tick = () => {
+      const el = $("countdown");
+      if (!el) return clearInterval(countdownTimer);
+      const midnight = new Date(realToday.getFullYear(), realToday.getMonth(), realToday.getDate() + 1);
+      const msLeft = midnight - new Date(), seconds = Math.floor(msLeft / 1000);
+      if (msLeft <= 0) {
+        el.innerHTML = 'A new puzzle is ready. <button class="ghost" onclick="location.reload()">Play</button>';
+        return clearInterval(countdownTimer);
+      }
+      el.innerHTML = `Next puzzle in<b>${Math.floor(seconds / 3600)}:${two(Math.floor(seconds % 3600 / 60))}:${two(seconds % 60)}</b>`;
+    };
+    clearInterval(countdownTimer);
+    tick();
+    countdownTimer = setInterval(tick, 1000);
+  }
+
+  // ---------------------------------------------------------------------------
+  // 8. Stats and streaks
+  // ---------------------------------------------------------------------------
+  // Only the real day's puzzle counts (not previews of other dates).
+  // Saved as { days: { "2026-11-21": { won, misses, points } } }.
+
+  let statsInMemory = null; // keeps stats for this visit if the browser won't store them
+  function loadStats() { return load(STORE.stats, null) || statsInMemory || { days: {} }; }
+  function saveStats(stats) { statsInMemory = stats; save(STORE.stats, stats); }
+
+  function recordResult() {
+    if (isPreview()) return;
+    const stats = loadStats();
+    if (stats.days[shownIso]) return; // already recorded
+    stats.days[shownIso] = { won: solvedCount() === cellCount(), misses: progress.missCount, points: rarityPoints() };
+    saveStats(stats);
+  }
+
+  // The bars of the "misses per solve" chart. A day goes in the bar for its number of misses, or X if unsolved.
+  const MISS_BARS = ["0", "1", "2", "3", "4+", "X"];
+  function missBar(day) { return !day.won ? "X" : day.misses >= 4 ? "4+" : String(day.misses); }
+
+  function computeStats() {
+    const days = loadStats().days, dates = Object.keys(days).sort();
+    const bars = {}; MISS_BARS.forEach((bar) => { bars[bar] = 0; });
+    let wins = 0, bestStreak = 0, streak = 0, previous = null;
+    dates.forEach((iso) => {
+      const day = days[iso];
+      if (day.won) wins++;
+      bars[missBar(day)]++;
+      const dayAfterPrevious = previous && (fromIso(iso) - fromIso(previous)) === 864e5; // one day in milliseconds
+      streak = day.won ? (dayAfterPrevious && streak > 0 ? streak + 1 : 1) : 0;
+      if (streak > bestStreak) bestStreak = streak;
+      previous = iso;
+    });
+
+    // Current streak: wins in a row ending today, or yesterday if today isn't played yet.
+    let currentStreak = 0;
+    const cursor = new Date(realToday);
+    if (!days[toIso(cursor)]) cursor.setDate(cursor.getDate() - 1);
+    while (days[toIso(cursor)] && days[toIso(cursor)].won) { currentStreak++; cursor.setDate(cursor.getDate() - 1); }
+
+    return {
+      played: dates.length,
+      winPercent: dates.length ? Math.round(wins / dates.length * 100) : 0,
+      currentStreak, bestStreak, bars,
+      today: days[realTodayIso]
+    };
+  }
+
+  function statsHTML() {
+    const stats = computeStats();
+    const number = (value, label) => `<div><b>${value}</b><span>${label}</span></div>`;
+    const tallest = Math.max(1, ...MISS_BARS.map((bar) => stats.bars[bar]));
+    const todaysBar = stats.today ? missBar(stats.today) : null;
+
+    return '<div class="stats-nums">' +
+        number(stats.played, "Played") + number(stats.winPercent, "Win %") +
+        number(stats.currentStreak, "Current streak") + number(stats.bestStreak, "Best streak") +
+      "</div>" +
+      '<div class="dist"><h3>Misses per solve</h3>' +
+        MISS_BARS.map((bar) => {
+          const width = Math.max(8, Math.round(stats.bars[bar] / tallest * 100));
+          return `<div class="dist-row"><span class="lbl">${bar === "X" ? "Unsolved" : bar}</span>` +
+            `<div><div class="dist-bar${bar === todaysBar ? " today" : ""}" style="width:${width}%">${stats.bars[bar]}</div></div></div>`;
+        }).join("") +
+      "</div>" +
+      (stats.played ? "" : '<p class="stats-note">Finish today\'s puzzle to start your streak.</p>');
+  }
+
+  // ---------------------------------------------------------------------------
+  // 9. Dialogs and theme
+  // ---------------------------------------------------------------------------
+
+  function openStats() { $("statsBody").innerHTML = statsHTML(); $("statsDialog").showModal(); }
+
+  function openRarityGuide() {
+    $("tierList").innerHTML = Engine.rarityTiers.map((tier) => {
+      const [answer, first, second] = RARITY_EXAMPLES[tier.id];
+      return `<div class="tier rar-${tier.id}">` +
+        `<div class="mini"><b>${answer}</b><span>${first}<br>${second}</span></div>` +
+        `<div><h3>${tier.label} <small>${plural(RARITY_POINTS[tier.id], "point")}</small></h3><p>${tier.desc}</p></div></div>`;
+    }).join("");
+    $("rarityGuide").showModal();
+  }
+
+  // Light is the default. A small script in index.html applies the saved theme before the page first shows.
+  function isDark() { return document.documentElement.getAttribute("data-theme") === "dark"; }
+  function syncThemeLabel() {
+    $("themeBtn").setAttribute("aria-label", isDark() ? "Switch to light mode" : "Switch to dark mode");
+  }
+  function toggleTheme() {
+    const dark = !isDark();
+    if (dark) document.documentElement.setAttribute("data-theme", "dark");
+    else document.documentElement.removeAttribute("data-theme");
+    try { localStorage.setItem(STORE.theme, dark ? "dark" : "light"); } catch (e) {}
+    syncThemeLabel();
+  }
+
+  // ---------------------------------------------------------------------------
+  // 10. Admin mode
+  // ---------------------------------------------------------------------------
+  // Turn on with ?admin in the URL, or tap the logo 5 times. Stays on until Exit.
+  // This is a convenience for testing, not security: anyone can read answers in the page source.
+
+  function setAdmin(on) {
+    admin.on = on;
+    if (!on) { admin.showAnswers = false; admin.peekCell = null; $("peek").hidden = true; }
+    save(STORE.admin, on);
+    renderAdmin(); renderGrid();
+  }
+
+  function renderAdmin() {
+    $("admin").hidden = !admin.on;
+    if (!admin.on) return;
+    $("adDate").value = shownIso;
+    $("adShow").checked = admin.showAnswers;
+    const a = analysis();
+    const source = !puzzle.generated ? "Hand-written"
+      : (puzzle.locked ? "Locked" : "Generated live") + ` (${puzzle.day} tier)` + (puzzle.onTarget === false ? ", off difficulty target" : "");
+    $("adStats").innerHTML = [
+      source,
+      plural(a.solutions, "full solution") + (a.capped ? "+" : ""),
+      plural(a.forced, "one-answer cell"),
+      plural(a.trapCells, "trap cell")
+    ].join(" · ");
+  }
+
+  function adminGoTo(iso) { openDate(iso); renderAdmin(); }
+  function adminShiftDay(days) {
+    const date = new Date(shownDate);
+    date.setDate(date.getDate() + days);
+    adminGoTo(toIso(date));
+  }
+
+  // "Show answers": what an open cell shows instead of being empty.
+  function adminAnswerHTML(i) {
+    const others = analysis().cells[i].cands.length - 1;
+    return `<div class="w key">${keyAnswer(i)}</div>` + (others
+      ? `<div class="c alts more${admin.peekCell === i ? " on" : ""}" data-peek="${i}" title="See all accepted answers">+${plural(others, "other")}</div>`
+      : '<div class="c alts">only answer</div>');
+  }
+
+  // The list of every accepted answer for one cell. Clicking the same cell again closes it.
+  function togglePeek(i) {
+    if (admin.peekCell === i) return hidePeek();
+    admin.peekCell = i;
+    const cell = analysis().cells[i];
+    const answerKey = [].concat(...puzzle.answers);
+    const words = [cell.answer].concat(cell.cands.filter((word) => word !== cell.answer)); // the key first
+
+    $("peek").innerHTML =
+      `<div class="peek-head"><b>${cellName(i)}: ${cell.cands.length} accepted</b>` +
+      '<button class="peek-close" id="peekClose" aria-label="Close">×</button></div><ul>' +
+      words.map((word) => {
+        const isKey = word === cell.answer, neededAt = answerKey.indexOf(word);
+        return `<li class="${isKey ? "is-key" : ""}"><span class="pw">${word}</span>` +
+          `<span class="pc">${Engine.compound(rowHeader(i), word)} · ${Engine.compound(colHeader(i), word)}</span>` +
+          rarityBadge(Engine.rarity(rowHeader(i), colHeader(i), word, cell.answer)) +
+          (!isKey && neededAt >= 0 ? `<span class="badge trap">needed in ${cellName(neededAt)}</span>` : "") + "</li>";
+      }).join("") + "</ul>";
+    $("peek").hidden = false;
+    $("peekClose").onclick = hidePeek;
+    renderGrid();
+  }
+  function hidePeek() { admin.peekCell = null; $("peek").hidden = true; renderGrid(); }
+
+  // ---------------------------------------------------------------------------
+  // 11. Wiring
+  // ---------------------------------------------------------------------------
+
+  // The grid
+  $("grid").addEventListener("click", (e) => {
+    const peekLink = e.target.closest("[data-peek]");
+    if (peekLink) { e.stopPropagation(); togglePeek(+peekLink.dataset.peek); return; }
+    const cell = e.target.closest(".cell");
+    if (cell && !cell.disabled) select(+cell.dataset.i);
+  });
+
+  // The entry box
+  $("form").addEventListener("submit", (e) => { e.preventDefault(); guess(); });
+  $("input").addEventListener("input", () => { setMessage("", ""); renderEntry(); });
+  $("input").addEventListener("keydown", (e) => {
+    // Up and down always move between cells. Left and right only do when the box is empty,
+    // so they still move the text cursor while typing.
+    const steps = { ArrowUp: [-1, 0], ArrowDown: [1, 0] };
+    if (!e.target.value) { steps.ArrowLeft = [0, -1]; steps.ArrowRight = [0, 1]; }
+    const step = steps[e.key];
+    if (step) { e.preventDefault(); move(step[0], step[1]); }
+  });
+
+  // Header buttons, dialogs, footer
+  $("statsBtn").onclick = openStats;
+  $("themeBtn").onclick = toggleTheme;
+  $("helpBtn").onclick = () => $("help").showModal();
+  $("legendBtn").onclick = openRarityGuide;
+  $("helpRarity").onclick = (e) => { e.preventDefault(); $("help").close(); openRarityGuide(); };
+  document.querySelectorAll("[data-close]").forEach((button) => {
+    button.onclick = () => button.closest("dialog").close();
+  });
+  $("resetBtn").onclick = resetPuzzle;
+
+  // Admin panel
+  $("adPrev").onclick = () => adminShiftDay(-1);
+  $("adNext").onclick = () => adminShiftDay(1);
+  $("adToday").onclick = () => adminGoTo(realTodayIso);
+  $("adDate").onchange = (e) => { if (e.target.value) adminGoTo(e.target.value); };
+  $("adShow").onchange = (e) => { admin.showAnswers = e.target.checked; if (!admin.showAnswers) hidePeek(); renderGrid(); };
+  $("adReset").onclick = () => { resetPuzzle(); renderAdmin(); };
+  $("adExit").onclick = () => { setAdmin(false); toast("Admin off"); };
+
+  // Five quick taps on the logo switch admin mode on or off.
+  let logoTaps = 0, logoTapTimer = null;
+  document.querySelector("h1").addEventListener("click", () => {
+    logoTaps++;
+    clearTimeout(logoTapTimer);
+    logoTapTimer = setTimeout(() => { logoTaps = 0; }, 1500);
+    if (logoTaps >= 5) { logoTaps = 0; setAdmin(!admin.on); toast(admin.on ? "Admin on" : "Admin off"); }
+  });
+
+  // ---------------------------------------------------------------------------
+  // 12. Start
+  // ---------------------------------------------------------------------------
+
+  try { if (new URLSearchParams(location.search).has("admin")) save(STORE.admin, true); } catch (e) {}
+  admin.on = !!load(STORE.admin, false);
+
+  syncThemeLabel();
+  openDate(dateFromUrl() || realTodayIso);
+  renderAdmin();
+
+  // First visit: show how to play.
+  if (!admin.on && !load(STORE.seenHelp, false)) { $("help").showModal(); save(STORE.seenHelp, true); }
+})();

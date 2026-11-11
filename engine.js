@@ -1,313 +1,403 @@
-// Overlap — answer checking, puzzle analysis and the daily generator.
-// Works in the browser and in node.
-// A header is { word: "SUN", dir: "pre" | "post" }.
-//   pre:  header comes first  -> SUN + LIGHT = sunlight
-//   post: header comes second -> FOOT + BALL = football
+// Overlap — the rules of the game.
+// No page code in here: this file runs in the browser (game.js) and in node (tools/).
+//
+// Vocabulary
+//   header      a word on the edge of the grid: { word: "SUN", dir: "pre" | "post" }
+//                 pre:  the header comes first    SUN + LIGHT = sunlight
+//                 post: the header comes second   FOOT + BALL = football
+//   compound    a header joined with a word ("sunlight", "fire drill")
+//   candidate   a word that makes a compound with both of a cell's headers
+//   answer key  the one intended solution of a puzzle (puzzle.answers)
+//   common      an everyday compound. Obscure ones count as guesses but are never in an answer key
+//   puzzle      { date, day, title, note, rows: [header], cols: [header], answers: [[word]] }
+//
+// Contents
+//   1. Word index        build() turns words.js into fast lookups
+//   2. Lookups           compound(), candidates()
+//   3. Puzzle analysis   analyse(): solutions, one-answer cells, traps
+//   4. Rarity            rarity(): how unexpected an answer is
+//   5. Daily generator   generate(): the grid for a date
 var OverlapEngine = (function () {
-  var index = null;       // "A|B" -> { d: display, c: common? }
-  var partnerSets = null; // { pre: {H: {all:Set, common:Set}}, post: {...} }
-  var hub = null;         // word -> how many headers it pairs with; used to keep generated grids varied
+
+  // ---------------------------------------------------------------------------
+  // 1. Word index
+  // ---------------------------------------------------------------------------
+
+  let index = null;     // "SUN|LIGHT" -> { display: "sunlight", common: true }
+  let partners = null;  // partners.pre.SUN = { all: Set of words that follow SUN, common: Set of the everyday ones }
+                        // partners.post.BALL = the same for words that come before BALL
+  let pairings = null;  // LIGHT -> how many headers it makes a common compound with
 
   // Short connecting words make dull answer keys (backup, handout). Valid as guesses, never as keys or headers.
-  var KEY_STOP = { UP: 1, OUT: 1, DOWN: 1, IN: 1, OFF: 1, OVER: 1, ON: 1, BY: 1, SOME: 1, ANY: 1, TO: 1, GO: 1, COME: 1, SET: 1 };
+  const FILLER_WORDS = { UP: 1, OUT: 1, DOWN: 1, IN: 1, OFF: 1, OVER: 1, ON: 1, BY: 1, SOME: 1, ANY: 1, TO: 1, GO: 1, COME: 1, SET: 1 };
 
+  // " sun-Light " -> "SUNLIGHT"
   function norm(s) { return String(s || "").toUpperCase().replace(/[^A-Z]/g, ""); }
 
-  function parseEntry(w) {
-    var phrase = false, obscure = false;
-    while (w && (w[0] === "~" || w[0] === "?")) { if (w[0] === "~") phrase = true; else obscure = true; w = w.slice(1); }
-    return { w: w, phrase: phrase, obscure: obscure };
-  }
-
-  function add(a, b, phrase, obscure) {
-    var A = norm(a), B = norm(b);
-    if (!A || !B || A === B) return;
-    var key = A + "|" + B;
-    var display = (phrase ? a + " " + b : a + b).toLowerCase().replace(/-/g, "");
-    var prev = index[key];
-    if (!prev) index[key] = { d: display, c: !obscure };
-    else {
-      if (!phrase) prev.d = display; // prefer the closed one-word form
-      if (!obscure) prev.c = true;
+  // words.js marks a word with "~" (written as two words) and/or "?" (obscure).
+  function parseEntry(raw) {
+    let word = raw, phrase = false, obscure = false;
+    while (word && (word[0] === "~" || word[0] === "?")) {
+      if (word[0] === "~") phrase = true; else obscure = true;
+      word = word.slice(1);
     }
+    return { word, phrase, obscure };
   }
 
-  // Review pass from words.js: drop bad pairs, show some as two words, demote others.
+  function addCompound(first, second, phrase, obscure) {
+    const A = norm(first), B = norm(second);
+    if (!A || !B || A === B) return;
+    const key = A + "|" + B;
+    const display = (phrase ? first + " " + second : first + second).toLowerCase().replace(/-/g, "");
+    const existing = index[key];
+    if (!existing) { index[key] = { display, common: !obscure }; return; }
+    // Listed twice (under both of its words): prefer the one-word form, and common wins over obscure.
+    if (!phrase) existing.display = display;
+    if (!obscure) existing.common = true;
+  }
+
+  // The REVIEW section of words.js: drop bad pairs, show some as two words, demote others.
   function applyReview(review) {
     if (!review) return;
-    var each = function (list, fn) {
-      String(list || "").split(/\s+/).filter(Boolean).forEach(function (pair) {
-        var p = pair.split("+"), key = norm(p[0]) + "|" + norm(p[1]);
-        if (index[key]) fn(key, p);
+    const eachPair = (list, change) => {
+      String(list || "").split(/\s+/).filter(Boolean).forEach((pair) => {
+        const parts = pair.split("+"), key = norm(parts[0]) + "|" + norm(parts[1]);
+        if (index[key]) change(key, parts);
       });
     };
-    each(review.remove, function (key) { delete index[key]; });
-    each(review.phrase, function (key, p) { index[key].d = (p[0] + " " + p[1]).toLowerCase(); });
-    each(review.closed, function (key, p) { index[key].d = (p[0] + p[1]).toLowerCase(); });
-    each(review.obscure, function (key) { index[key].c = false; });
+    eachPair(review.remove, (key) => { delete index[key]; });
+    eachPair(review.phrase, (key, parts) => { index[key].display = (parts[0] + " " + parts[1]).toLowerCase(); });
+    eachPair(review.closed, (key, parts) => { index[key].display = (parts[0] + parts[1]).toLowerCase(); });
+    eachPair(review.obscure, (key) => { index[key].common = false; });
   }
 
-  function partnerEntry(map, h) { return map[h] || (map[h] = { all: new Set(), common: new Set() }); }
-
+  // Call once with OVERLAP_WORDS before using anything else. Returns the index (used by tools/export.js).
   function build(words) {
     index = {};
-    Object.keys(words.PRE).forEach(function (h) {
-      words.PRE[h].split(/\s+/).filter(Boolean).forEach(function (raw) {
-        var e = parseEntry(raw); add(h, e.w, e.phrase, e.obscure);
-      });
+    const wordsOf = (list) => list.split(/\s+/).filter(Boolean).map(parseEntry);
+    Object.keys(words.PRE).forEach((header) => {
+      wordsOf(words.PRE[header]).forEach((e) => addCompound(header, e.word, e.phrase, e.obscure));
     });
-    Object.keys(words.POST).forEach(function (h) {
-      words.POST[h].split(/\s+/).filter(Boolean).forEach(function (raw) {
-        var e = parseEntry(raw); add(e.w, h, e.phrase, e.obscure);
-      });
+    Object.keys(words.POST).forEach((header) => {
+      wordsOf(words.POST[header]).forEach((e) => addCompound(e.word, header, e.phrase, e.obscure));
     });
     applyReview(words.REVIEW);
-    partnerSets = { pre: {}, post: {} };
-    Object.keys(index).forEach(function (k) {
-      var p = k.split("|"), common = index[k].c;
-      var a = partnerEntry(partnerSets.pre, p[0]); a.all.add(p[1]); if (common) a.common.add(p[1]);
-      var b = partnerEntry(partnerSets.post, p[1]); b.all.add(p[0]); if (common) b.common.add(p[0]);
+
+    partners = { pre: {}, post: {} };
+    const partnersOf = (dir, header) => partners[dir][header] || (partners[dir][header] = { all: new Set(), common: new Set() });
+    Object.keys(index).forEach((key) => {
+      const [first, second] = key.split("|"), common = index[key].common;
+      const after = partnersOf("pre", first); after.all.add(second); if (common) after.common.add(second);
+      const before = partnersOf("post", second); before.all.add(first); if (common) before.common.add(first);
     });
-    hub = {};
-    ["pre", "post"].forEach(function (dir) {
-      Object.keys(partnerSets[dir]).forEach(function (h) {
-        partnerSets[dir][h].common.forEach(function (w) { hub[w] = (hub[w] || 0) + 1; });
+
+    pairings = {};
+    ["pre", "post"].forEach((dir) => {
+      Object.keys(partners[dir]).forEach((header) => {
+        partners[dir][header].common.forEach((word) => { pairings[word] = (pairings[word] || 0) + 1; });
       });
     });
     return index;
   }
 
-  function keyFor(header, word) {
-    var W = norm(word);
-    return header.dir === "post" ? W + "|" + header.word : header.word + "|" + W;
-  }
-  // The compound's display form ("sunlight", "fire drill") or null.
-  function compound(header, word) { var e = index[keyFor(header, word)]; return e ? e.d : null; }
+  // ---------------------------------------------------------------------------
+  // 2. Lookups
+  // ---------------------------------------------------------------------------
 
-  function pset(header, which) {
-    var e = partnerSets[header.dir === "post" ? "post" : "pre"][header.word];
-    return e ? e[which] : new Set();
+  function entryFor(header, word) {
+    const W = norm(word);
+    return index[header.dir === "post" ? W + "|" + header.word : header.word + "|" + W];
   }
-  function intersect(a, b) {
-    var out = [];
-    if (a.size > b.size) { var t = a; a = b; b = t; }
-    a.forEach(function (w) { if (b.has(w)) out.push(w); });
+
+  // The compound's display form ("sunlight", "fire drill"), or null if it isn't one.
+  function compound(header, word) { const e = entryFor(header, word); return e ? e.display : null; }
+
+  function isCommon(header, word) { const e = entryFor(header, word); return !!(e && e.common); }
+
+  function partnerSet(header, which) {
+    const entry = partners[header.dir === "post" ? "post" : "pre"][header.word];
+    return entry ? entry[which] : new Set();
+  }
+  function inBoth(a, b) {
+    const small = a.size > b.size ? b : a, big = small === a ? b : a;
+    const out = [];
+    small.forEach((word) => { if (big.has(word)) out.push(word); });
     return out.sort();
   }
-  // Every listed word that works with both headers.
-  function candidates(rowH, colH) { return intersect(pset(rowH, "all"), pset(colH, "all")); }
-  // Words fit to be a generated answer key: common compounds only, no filler words, not a header.
-  function keyCandidates(rowH, colH, headerWords) {
-    return intersect(pset(rowH, "common"), pset(colH, "common")).filter(function (w) {
-      return !KEY_STOP[w] && !headerWords[w];
-    });
+
+  // Every listed word that works with both headers: what the game accepts in that cell.
+  function candidates(rowHeader, colHeader) {
+    return inBoth(partnerSet(rowHeader, "all"), partnerSet(colHeader, "all"));
   }
 
-  // Analyse a puzzle: candidates per cell, number of complete distinct-word solutions,
-  // whether the answer key is valid, and which cells are traps.
+  // Words fit to be a generated answer key: common compounds only, no filler words, not one of the grid's headers.
+  function keyCandidates(rowHeader, colHeader, headerWords) {
+    return inBoth(partnerSet(rowHeader, "common"), partnerSet(colHeader, "common"))
+      .filter((word) => !FILLER_WORDS[word] && !headerWords[word]);
+  }
+
+  // ---------------------------------------------------------------------------
+  // 3. Puzzle analysis
+  // ---------------------------------------------------------------------------
+
+  // Returns:
+  //   cells      [{ r, c, cands: every accepted word, answer: the key's word }], row by row
+  //   solutions  how many ways the whole grid can be filled without repeating a word (counting stops at `limit`)
+  //   capped     true if the count hit the limit
+  //   forced     how many cells have only one accepted word
+  //   traps      [{ r, c, word, neededAt }]: the cell accepts a word that the key needs somewhere else
+  //   trapCells  how many cells have at least one trap
+  //   problems   reasons the puzzle is broken (empty when it is fine)
   function analyse(puzzle, limit) {
     limit = limit || 100000;
-    var R = puzzle.rows, C = puzzle.cols, n = R.length, m = C.length;
-    var cells = [], problems = [];
-    for (var r = 0; r < n; r++) for (var c = 0; c < m; c++) {
-      cells.push({ r: r, c: c, cands: candidates(R[r], C[c]), answer: norm(puzzle.answers[r][c]) });
+    const rows = puzzle.rows, cols = puzzle.cols;
+    const cells = [], problems = [];
+    for (let r = 0; r < rows.length; r++) for (let c = 0; c < cols.length; c++) {
+      cells.push({ r, c, cands: candidates(rows[r], cols[c]), answer: norm(puzzle.answers[r][c]) });
     }
-    cells.forEach(function (cell) {
-      if (cell.cands.indexOf(cell.answer) < 0) problems.push("Answer " + cell.answer + " is not valid for " + R[cell.r].word + " / " + C[cell.c].word);
-      if (!cell.cands.length) problems.push("No valid answer at all for " + R[cell.r].word + " / " + C[cell.c].word);
+
+    cells.forEach((cell) => {
+      const where = rows[cell.r].word + " / " + cols[cell.c].word;
+      if (!cell.cands.includes(cell.answer)) problems.push("Answer " + cell.answer + " is not valid for " + where);
+      if (!cell.cands.length) problems.push("No valid answer at all for " + where);
     });
-    var key = cells.map(function (c) { return c.answer; });
+    const key = cells.map((cell) => cell.answer);
     if (new Set(key).size !== key.length) problems.push("Answer key repeats a word");
 
-    var order = cells.slice().sort(function (a, b) { return a.cands.length - b.cands.length; });
-    var used = {}, count = 0;
-    (function dfs(i) {
-      if (count >= limit) return;
-      if (i === order.length) { count++; return; }
-      order[i].cands.forEach(function (w) {
-        if (used[w] || count >= limit) return;
-        used[w] = true; dfs(i + 1); used[w] = false;
+    // Count full solutions by trying every word in every cell, tightest cells first.
+    const order = cells.slice().sort((a, b) => a.cands.length - b.cands.length);
+    const used = {};
+    let solutions = 0;
+    (function fill(i) {
+      if (solutions >= limit) return;
+      if (i === order.length) { solutions++; return; }
+      order[i].cands.forEach((word) => {
+        if (used[word] || solutions >= limit) return;
+        used[word] = true; fill(i + 1); used[word] = false;
       });
     })(0);
 
-    // A trap: the cell accepts a word that the key needs somewhere else.
-    var traps = [];
-    cells.forEach(function (cell, i) {
-      cell.cands.forEach(function (w) {
-        var j = key.indexOf(w);
-        if (j >= 0 && j !== i) traps.push({ r: cell.r, c: cell.c, word: w, neededAt: { r: cells[j].r, c: cells[j].c } });
+    const traps = [];
+    cells.forEach((cell, i) => {
+      cell.cands.forEach((word) => {
+        const j = key.indexOf(word);
+        if (j >= 0 && j !== i) traps.push({ r: cell.r, c: cell.c, word, neededAt: { r: cells[j].r, c: cells[j].c } });
       });
     });
-    var forced = cells.filter(function (c) { return c.cands.length === 1; }).length;
-    var trapCells = new Set(traps.map(function (t) { return t.r + "," + t.c; })).size;
+    const forced = cells.filter((cell) => cell.cands.length === 1).length;
+    const trapCells = new Set(traps.map((t) => t.r + "," + t.c)).size;
 
-    return { cells: cells, solutions: count, capped: count >= limit, traps: traps, trapCells: trapCells, forced: forced, problems: problems };
+    return { cells, solutions, capped: solutions >= limit, traps, trapCells, forced, problems };
   }
 
-  // ---------------- daily generator ----------------
+  // ---------------------------------------------------------------------------
+  // 4. Rarity
+  // ---------------------------------------------------------------------------
+  // An estimate until there's real player data (then: the share of players who gave this answer).
+
+  const RARITY_TIERS = [
+    { id: "common",   label: "Common",     desc: "The intended answer. Most players find this one." },
+    { id: "uncommon", label: "Uncommon",   desc: "Another answer that works. An everyday word that fits lots of headers." },
+    { id: "rare",     label: "Rare",       desc: "A less obvious word that still makes two everyday compounds." },
+    { id: "ultra",    label: "Ultra rare", desc: "A deep cut. At least one side is an unusual compound." }
+  ];
+  const EVERYDAY_PAIRINGS = 8; // a word that pairs with this many headers or more counts as "everyday"
+
+  // The rarity tier id of `word` in a cell whose intended answer is `keyWord`.
+  function rarity(rowHeader, colHeader, word, keyWord) {
+    const W = norm(word);
+    if (W === norm(keyWord)) return "common";
+    if (!isCommon(rowHeader, W) || !isCommon(colHeader, W)) return "ultra";
+    return (pairings[W] || 0) >= EVERYDAY_PAIRINGS ? "uncommon" : "rare";
+  }
+
+  // ---------------------------------------------------------------------------
+  // 5. Daily generator
+  // ---------------------------------------------------------------------------
+  // Everything random below comes from a number sequence seeded by the date, so the same
+  // date always produces the same grid for every player. Changing the ORDER in which
+  // random numbers are drawn changes every unlocked puzzle, so edit this section with care
+  // (node tools/check.js generate shows the result).
+
+  // Difficulty by weekday (0 = Sunday).
+  //   size          grid is size × size
+  //   dirs          header directions: "pre", "post" or "mixed"
+  //   minPartners   a header needs at least this many common compounds
+  //   minKeyCands   every cell needs at least this many possible key words
+  //   ok            the difficulty target, checked against analyse()
+  const TIERS = [
+    { name: "Sun", title: "The Big One", note: "A 4×4 grid. Start with the cells that have only one answer.",
+      size: 4, dirs: "pre", minPartners: 10, minKeyCands: 1, ok: (a) => a.forced >= 1 && a.solutions >= 2 },
+    { name: "Mon", title: "Warm-up", note: "Common headers. Every header comes before the word you write.",
+      size: 3, dirs: "pre", minPartners: 10, minKeyCands: 2, ok: (a) => a.solutions >= 60 && a.forced === 0 },
+    { name: "Tue", title: "Steady", note: "Every header comes before the word you write.",
+      size: 3, dirs: "pre", minPartners: 7, minKeyCands: 1, ok: (a) => a.solutions >= 15 },
+    { name: "Wed", title: "Trap Day", note: "",
+      size: 3, dirs: "pre", minPartners: 5, minKeyCands: 1, ok: (a) => a.forced >= 1 && a.trapCells >= 3 && a.solutions <= 150 },
+    { name: "Thu", title: "Tangle", note: "",
+      size: 3, dirs: "pre", minPartners: 5, minKeyCands: 1, ok: (a) => a.forced >= 2 && a.trapCells >= 3 && a.solutions <= 40 },
+    { name: "Fri", title: "Flipped", note: "Headers come after the word you write: ___BALL, ___MAN.",
+      size: 3, dirs: "post", minPartners: 6, minKeyCands: 1, ok: (a) => a.solutions >= 3 },
+    { name: "Sat", title: "Mixed Signals", note: "Directions are mixed. Watch which side of each header the dot is on.",
+      size: 3, dirs: "mixed", minPartners: 6, minKeyCands: 1, ok: (a) => a.solutions >= 2 }
+  ];
+
+  // --- seeded random numbers ---
 
   function hash(str) {
-    var h = 2166136261;
-    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
     return h >>> 0;
   }
-  function rng(seedStr) {
-    var a = hash(seedStr);
+  // Returns a function that gives the next number between 0 and 1 in the sequence for this seed.
+  function seededRandom(seed) {
+    let a = hash(seed);
     return function () {
       a |= 0; a = (a + 0x6D2B79F5) | 0;
-      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
-  }
-  function shuffle(arr, rand) {
-    var a = arr.slice();
-    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rand() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
-    return a;
   }
 
   // Random order that pushes very common words (LIGHT, MAN, BACK...) toward the back,
   // so they still appear but don't dominate every grid.
   function varietyOrder(words, rand, strength) {
-    return words.map(function (w) { return { w: w, s: rand() + strength * Math.log(1 + (hub[w] || 0)) }; })
-      .sort(function (a, b) { return a.s - b.s; }).map(function (x) { return x.w; });
+    return words
+      .map((word) => ({ word, score: rand() + strength * Math.log(1 + (pairings[word] || 0)) }))
+      .sort((a, b) => a.score - b.score)
+      .map((x) => x.word);
   }
+  // One random word, with very common words less likely.
   function weightedPick(words, rand) {
-    var weights = words.map(function (w) { return 1 / Math.sqrt(1 + (hub[w] || 0)); });
-    var total = weights.reduce(function (a, b) { return a + b; }, 0), x = rand() * total;
-    for (var i = 0; i < words.length; i++) { x -= weights[i]; if (x <= 0) return words[i]; }
+    const weights = words.map((word) => 1 / Math.sqrt(1 + (pairings[word] || 0)));
+    const total = weights.reduce((sum, w) => sum + w, 0);
+    let x = rand() * total;
+    for (let i = 0; i < words.length; i++) { x -= weights[i]; if (x <= 0) return words[i]; }
     return words[words.length - 1];
   }
 
-  // Difficulty by weekday (0 = Sunday). Each rule is checked against the full analysis.
-  var TIERS = [
-    { name: "Sun", title: "The Big One", note: "A 4×4 grid. Start with the cells that have only one answer.",
-      size: 4, dirs: "pre", minPartners: 10, minKeyCands: 1, ok: function (a) { return a.forced >= 1 && a.solutions >= 2; } },
-    { name: "Mon", title: "Warm-up", note: "Common headers. Every header comes before the word you write.",
-      size: 3, dirs: "pre", minPartners: 10, minKeyCands: 2, ok: function (a) { return a.solutions >= 60 && a.forced === 0; } },
-    { name: "Tue", title: "Steady", note: "Every header comes before the word you write.",
-      size: 3, dirs: "pre", minPartners: 7, minKeyCands: 1, ok: function (a) { return a.solutions >= 15; } },
-    { name: "Wed", title: "Trap Day", note: "",
-      size: 3, dirs: "pre", minPartners: 5, minKeyCands: 1, ok: function (a) { return a.forced >= 1 && a.trapCells >= 3 && a.solutions <= 150; } },
-    { name: "Thu", title: "Tangle", note: "",
-      size: 3, dirs: "pre", minPartners: 5, minKeyCands: 1, ok: function (a) { return a.forced >= 2 && a.trapCells >= 3 && a.solutions <= 40; } },
-    { name: "Fri", title: "Flipped", note: "Headers come after the word you write: ___BALL, ___MAN.",
-      size: 3, dirs: "post", minPartners: 6, minKeyCands: 1, ok: function (a) { return a.solutions >= 3; } },
-    { name: "Sat", title: "Mixed Signals", note: "Directions are mixed. Watch which side of each header the dot is on.",
-      size: 3, dirs: "mixed", minPartners: 6, minKeyCands: 1, ok: function (a) { return a.solutions >= 2; } }
-  ];
+  // --- the steps of building one grid ---
 
-  function pool(dir, minPartners) {
-    var map = partnerSets[dir];
-    return Object.keys(map).filter(function (h) {
-      return !KEY_STOP[h] && h.length >= 3 && map[h].common.size >= minPartners;
-    }).sort();
+  // Every word that could be a header in this direction.
+  function headerPool(dir, minPartners) {
+    const map = partners[dir];
+    return Object.keys(map)
+      .filter((h) => !FILLER_WORDS[h] && h.length >= 3 && map[h].common.size >= minPartners)
+      .sort();
   }
 
+  // A direction for each header: rows first, then columns.
   function pickDirs(tier, rand) {
-    var n = tier.size * 2, dirs = [];
-    for (var i = 0; i < n; i++) dirs.push(tier.dirs === "mixed" ? (rand() < 0.5 ? "pre" : "post") : tier.dirs);
+    const dirs = [];
+    for (let i = 0; i < tier.size * 2; i++) dirs.push(tier.dirs === "mixed" ? (rand() < 0.5 ? "pre" : "post") : tier.dirs);
     if (tier.dirs === "mixed") { // make sure both directions appear among rows and among columns
       dirs[0] = "pre"; dirs[1] = "post"; dirs[tier.size] = "post"; dirs[tier.size + 1] = "pre";
     }
     return dirs;
   }
 
-  // Deterministic: the same date always produces the same grid for every player.
+  // Rows are picked at random. Each column is then the first word (in variety order) that
+  // leaves every cell in that column with enough possible key words.
+  // Returns { rows, cols, headerWords } or null if this attempt doesn't link up.
+  function pickHeaders(tier, dirs, pools, rand, notRecent) {
+    const size = tier.size, headerWords = {}, rows = [], cols = [];
+    for (let i = 0; i < size; i++) {
+      const word = weightedPick(pools[dirs[i]], rand);
+      if (!word || headerWords[word]) return null;
+      headerWords[word] = 1; rows.push({ word, dir: dirs[i] });
+    }
+    for (let j = 0; j < size; j++) {
+      const dir = dirs[size + j];
+      const col = varietyOrder(pools[dir], rand, 0.6)
+        .filter((word) => !headerWords[word])
+        .map((word) => ({ word, dir }))
+        .find((header) => {
+          const taken = Object.assign({ [header.word]: 1 }, headerWords);
+          return rows.every((row) => keyCandidates(row, header, taken).filter(notRecent).length >= tier.minKeyCands);
+        });
+      if (!col) return null;
+      headerWords[col.word] = 1; cols.push(col);
+    }
+    return { rows, cols, headerWords };
+  }
+
+  // Choose one word per cell with no repeats, from common compounds only.
+  // Words used in recent days (avoid) are a last resort. Returns answers[r][c], or null if impossible.
+  function pickAnswerKey(rows, cols, headerWords, rand, avoid) {
+    const size = rows.length, cells = [];
+    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
+      const ordered = varietyOrder(keyCandidates(rows[r], cols[c], headerWords), rand, 0.6);
+      cells.push({ options: ordered.filter((w) => !avoid[w]).concat(ordered.filter((w) => avoid[w])), pick: null });
+    }
+    const order = cells.slice().sort((a, b) => a.options.length - b.options.length); // tightest cells first
+    const taken = {};
+    const fill = (i) => {
+      if (i === order.length) return true;
+      return order[i].options.some((word) => {
+        if (taken[word]) return false;
+        taken[word] = 1; order[i].pick = word;
+        if (fill(i + 1)) return true;
+        delete taken[word];
+        return false;
+      });
+    };
+    if (!fill(0)) return null;
+
+    const answers = [];
+    for (let r = 0; r < size; r++) answers.push(cells.slice(r * size, (r + 1) * size).map((cell) => cell.pick));
+    return answers;
+  }
+
+  // The puzzle for a date ("2026-11-21"), or null if none could be built.
+  // opts (all optional):
+  //   weekday   use another weekday's difficulty (0 = Sunday)
+  //   avoid     { WORD: true } words used in recent days: never a header, an answer only as a last resort
+  //   attempts  how many grids to try (default 4000)
+  //   strict    only use very well-connected headers
   function generate(dateStr, opts) {
     opts = opts || {};
-    var d = new Date(dateStr + "T12:00:00");
-    var tier = TIERS[opts.weekday != null ? opts.weekday : d.getDay()];
-    var rand = rng("overlap:" + dateStr + ":" + tier.name);
-    var minP = opts.strict ? Math.max(tier.minPartners, 12) : tier.minPartners;
-    var avoid = opts.avoid || {}; // { WORD: true } used in recent days: never a header, answers only as a last resort
-    var notRecent = function (h) { return !avoid[h]; };
-    var pools = { pre: pool("pre", minP).filter(notRecent), post: pool("post", minP).filter(notRecent) };
-    var size = tier.size, attempts = opts.attempts || 4000, fallback = null;
+    const date = new Date(dateStr + "T12:00:00");
+    const tier = TIERS[opts.weekday != null ? opts.weekday : date.getDay()];
+    const rand = seededRandom("overlap:" + dateStr + ":" + tier.name);
+    const minPartners = opts.strict ? Math.max(tier.minPartners, 12) : tier.minPartners;
+    const avoid = opts.avoid || {};
+    const notRecent = (word) => !avoid[word];
+    const pools = {
+      pre: headerPool("pre", minPartners).filter(notRecent),
+      post: headerPool("post", minPartners).filter(notRecent)
+    };
+    const attempts = opts.attempts || 4000;
+    let fallback = null;
 
-    for (var attempt = 0; attempt < attempts; attempt++) {
-      var dirs = pickDirs(tier, rand), used = {}, rows = [], cols = [], fail = false;
-      for (var i = 0; i < size && !fail; i++) {
-        var p = pools[dirs[i]], h = weightedPick(p, rand);
-        if (!h || used[h]) { fail = true; break; }
-        used[h] = 1; rows.push({ word: h, dir: dirs[i] });
-      }
-      if (fail) continue;
-      for (var j = 0; j < size && !fail; j++) {
-        var dir = dirs[size + j], found = null, opts2 = varietyOrder(pools[dir], rand, 0.6);
-        for (var k = 0; k < opts2.length && !found; k++) {
-          var cand = { word: opts2[k], dir: dir };
-          if (used[cand.word]) continue;
-          var hw = {}; Object.keys(used).forEach(function (w) { hw[w] = 1; }); hw[cand.word] = 1;
-          var okAll = rows.every(function (r) {
-            return keyCandidates(r, cand, hw).filter(notRecent).length >= tier.minKeyCands;
-          });
-          if (okAll) found = cand;
-        }
-        if (!found) { fail = true; break; }
-        used[found.word] = 1; cols.push(found);
-      }
-      if (fail) continue;
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      const dirs = pickDirs(tier, rand);
+      const headers = pickHeaders(tier, dirs, pools, rand, notRecent);
+      if (!headers) continue;
+      const answers = pickAnswerKey(headers.rows, headers.cols, headers.headerWords, rand, avoid);
+      if (!answers) continue;
 
-      // Pick an answer key from common compounds only.
-      var headerWords = used, cells = [];
-      for (var r = 0; r < size; r++) for (var c = 0; c < size; c++) {
-        var ordered = varietyOrder(keyCandidates(rows[r], cols[c], headerWords), rand, 0.6);
-        cells.push({ r: r, c: c, opts: ordered.filter(notRecent).concat(ordered.filter(function (w) { return avoid[w]; })) });
-      }
-      var order = cells.slice().sort(function (a, b) { return a.opts.length - b.opts.length; });
-      var taken = {}, solved = false;
-      (function dfs(x) {
-        if (solved) return;
-        if (x === order.length) { solved = true; return; }
-        for (var y = 0; y < order[x].opts.length && !solved; y++) {
-          var w = order[x].opts[y];
-          if (taken[w]) continue;
-          taken[w] = 1; order[x].pick = w; dfs(x + 1); if (!solved) delete taken[w];
-        }
-      })(0);
-      if (!solved) continue;
-
-      var answers = [];
-      for (var rr = 0; rr < size; rr++) { answers.push([]); for (var cc = 0; cc < size; cc++) answers[rr].push(cells[rr * size + cc].pick); }
-      var puzzle = { day: tier.name, title: tier.title, note: tier.note, rows: rows, cols: cols, answers: answers, generated: true, date: dateStr };
-      var a = analyse(puzzle, 2000);
-      if (a.problems.length) continue;
-      if (tier.ok(a)) { puzzle.onTarget = true; return puzzle; }
+      const puzzle = { day: tier.name, title: tier.title, note: tier.note, rows: headers.rows, cols: headers.cols,
+        answers, generated: true, date: dateStr };
+      const analysis = analyse(puzzle, 2000);
+      if (analysis.problems.length) continue;
+      if (tier.ok(analysis)) { puzzle.onTarget = true; return puzzle; }
       if (!fallback) { puzzle.onTarget = false; fallback = puzzle; }
     }
+
     if (fallback) return fallback; // solvable, just not quite on the difficulty target
+    if (opts.avoid) return null;   // the caller decides how far to relax the avoid list
     // Nothing found: retry with only well-connected headers, which always link up.
-    if (opts.avoid) return null; // caller decides how far to relax the avoid list
-    if (!opts.strict) return generate(dateStr, { weekday: opts.weekday, attempts: attempts, strict: true });
+    if (!opts.strict) return generate(dateStr, { weekday: opts.weekday, attempts, strict: true });
     return null;
   }
 
-  // ---------------- rarity ----------------
-  // An estimate until there's real player data (then: share of players who gave this answer).
-  //   common    the intended answer: what most players will write
-  //   uncommon  another answer that's an everyday, flexible word (pairs with many headers)
-  //   rare      a less obvious word that still makes two everyday compounds
-  //   ultra     uses an obscure compound on at least one side
-  var RARITY = [
-    { id: "common",   label: "Common",     desc: "The intended answer. Most players find this one." },
-    { id: "uncommon", label: "Uncommon",   desc: "Another answer that works. An everyday word that fits lots of headers." },
-    { id: "rare",     label: "Rare",       desc: "A less obvious word that still makes two everyday compounds." },
-    { id: "ultra",    label: "Ultra rare", desc: "A deep cut. At least one side is an unusual compound." }
-  ];
-  var FLEXIBLE = 8; // a word that pairs with this many headers or more counts as "everyday"
-  function rarity(rowH, colH, word, keyWord) {
-    var W = norm(word);
-    if (W === norm(keyWord)) return "common";
-    var ra = index[keyFor(rowH, W)], cb = index[keyFor(colH, W)];
-    if (!ra || !cb || !ra.c || !cb.c) return "ultra";
-    return (hub[W] || 0) >= FLEXIBLE ? "uncommon" : "rare";
-  }
-
   return {
-    build: build, norm: norm, compound: compound, candidates: candidates, analyse: analyse,
-    generate: generate, tiers: TIERS, rarity: rarity, rarityTiers: RARITY,
-    isCommon: function (header, word) { var e = index[keyFor(header, word)]; return !!(e && e.c); }
+    build, norm,
+    compound, isCommon, candidates,
+    analyse,
+    rarity, rarityTiers: RARITY_TIERS,
+    generate, tiers: TIERS
   };
 })();
 

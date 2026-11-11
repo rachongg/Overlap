@@ -5,26 +5,18 @@
 //       Checks every puzzle in puzzles.js: the answer key is valid, words are distinct,
 //       how many full solutions exist, and which cells are traps.
 //
+//   node tools/check.js --quiet
+//       The same check, but only prints the puzzles that have problems.
+//
 //   node tools/check.js explore SUN,FIRE,^BALL  HEAD,BACK,FOOT
 //       Prints the candidate words for every cell of a draft grid (rows first, then columns).
 //       Prefix a header with ^ to make it a "post" header (cell word comes first: FOOT+BALL).
+//
+//   node tools/check.js generate 2026-11-16 14
+//       Previews the generated puzzles for 14 days from that date, with difficulty stats.
 
-const fs = require("fs");
-const path = require("path");
-const vm = require("vm");
-
-const root = path.join(__dirname, "..");
-const ctx = {};
-vm.createContext(ctx);
-for (const f of ["words.js", "engine.js", "puzzles.js", "locked.js"]) {
-  if (!fs.existsSync(path.join(root, f))) continue;
-  vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f });
-}
-const E = vm.runInContext("OverlapEngine", ctx);
-const WORDS = vm.runInContext("OVERLAP_WORDS", ctx);
-const PUZZLES = vm.runInContext("OVERLAP_PUZZLES", ctx)
-  .concat(vm.runInContext("typeof OVERLAP_LOCKED !== 'undefined' ? OVERLAP_LOCKED : []", ctx));
-E.build(WORDS);
+const { engine: E, handWritten, locked } = require("./load");
+const PUZZLES = handWritten.concat(locked);
 
 const label = (h) => (h.dir === "post" ? "_" + h.word : h.word + "_");
 
@@ -63,7 +55,6 @@ function checkAll() {
   process.exitCode = bad ? 1 : 0;
 }
 
-// node tools/check.js generate 2026-11-16 14   -> preview generated puzzles for 14 days
 function generateDays(start, days) {
   const d0 = new Date((start || new Date().toISOString().slice(0, 10)) + "T12:00:00");
   for (let i = 0; i < (+days || 7); i++) {

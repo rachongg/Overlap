@@ -10,22 +10,15 @@
 
 const fs = require("fs");
 const path = require("path");
-const vm = require("vm");
-
-const root = path.join(__dirname, "..");
-const ctx = {};
-vm.createContext(ctx);
-for (const f of ["words.js", "engine.js"]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx);
-const E = vm.runInContext("OverlapEngine", ctx);
-const index = E.build(vm.runInContext("OVERLAP_WORDS", ctx));
+const { root, index } = require("./load");
 
 const rows = [];
 Object.keys(index).forEach((k) => {
   const [a, b] = k.split("|");
-  const e = index[k];
-  const status = e.c ? "common" : "obscure";
-  rows.push({ header: a, side: "header first", answer: b, compound: e.d, status });
-  rows.push({ header: b, side: "header last", answer: a, compound: e.d, status });
+  const status = index[k].common ? "common" : "obscure";
+  const compound = index[k].display;
+  rows.push({ header: a, side: "header first", answer: b, compound, status });
+  rows.push({ header: b, side: "header last", answer: a, compound, status });
 });
 rows.sort((x, y) => x.header.localeCompare(y.header) || x.side.localeCompare(y.side) || x.answer.localeCompare(y.answer));
 
@@ -50,5 +43,5 @@ Object.keys(byHeader).sort().forEach((h) => {
 });
 fs.writeFileSync(path.join(root, "COMPOUNDS.md"), md);
 
-const common = Object.values(index).filter((e) => e.c).length;
+const common = Object.values(index).filter((e) => e.common).length;
 console.log(`Wrote compounds.csv (${rows.length} rows) and COMPOUNDS.md: ${Object.keys(index).length} compounds, ${common} common, ${Object.keys(index).length - common} obscure.`);

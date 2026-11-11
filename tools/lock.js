@@ -12,23 +12,9 @@
 
 const fs = require("fs");
 const path = require("path");
-const vm = require("vm");
+const { root, engine: E, handWritten: HAND, locked } = require("./load");
 
-const root = path.join(__dirname, "..");
 const lockedPath = path.join(root, "locked.js");
-const ctx = {};
-vm.createContext(ctx);
-for (const f of ["words.js", "engine.js", "puzzles.js"]) {
-  vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f });
-}
-let locked = [];
-if (fs.existsSync(lockedPath)) {
-  vm.runInContext(fs.readFileSync(lockedPath, "utf8"), ctx, { filename: "locked.js" });
-  locked = vm.runInContext("OVERLAP_LOCKED", ctx);
-}
-const E = vm.runInContext("OverlapEngine", ctx);
-const HAND = vm.runInContext("OVERLAP_PUZZLES", ctx);
-E.build(vm.runInContext("OVERLAP_WORDS", ctx));
 
 const args = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const force = process.argv.includes("--force");
