@@ -447,7 +447,9 @@
   // green for a right answer, red for a miss, yellow for a hint, clear for a guess not used yet.
   function renderStatus() {
     let html = "";
-    for (let i = 0; i < totalGuesses(); i++) html += `<div class="pip ${progress.history[i] || ""}"></div>`;
+    // "hint" is saved in history, but the pip class is "hinted" so it doesn't pick up the .hint text style.
+    const pipClass = { hit: "hit", miss: "miss", hint: "hinted" };
+    for (let i = 0; i < totalGuesses(); i++) html += `<div class="pip ${pipClass[progress.history[i]] || ""}"></div>`;
     $("pips").innerHTML = html;
     $("guessText").textContent = `${guessesLeft()} of ${totalGuesses()} guesses left`;
   }
@@ -490,7 +492,6 @@
 
     if (cell.word) {
       classes.push("solved", "rar-" + rarityOf(i));
-      if (cell.attempts > 1) classes.push("retry");
       inner = `<div class="w">${cell.word}</div>` +
         `<div class="c">${Engine.compound(rowHeader(i), cell.word)}<br>${Engine.compound(colHeader(i), cell.word)}</div>`;
     } else if (admin.showAnswers) {

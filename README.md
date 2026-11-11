@@ -44,7 +44,7 @@ A daily compound-word grid. Each cell needs one word that joins both its row and
 - **Any listed answer counts.** Solved cells are colored by rarity (no points):
   Common (green, the intended answer), Uncommon (blue, another everyday answer),
   Rare (purple, a less obvious word making two everyday compounds) and Ultra rare (gold, uses an unusual compound).
-  A ↻ in the corner means the cell took more than one try. Tapping the legend under the grid opens the rarity guide.
+  Tapping the legend under the grid opens the rarity guide.
   Rarity is estimated from the word list (`OverlapEngine.rarity`). With real players, swap it for the share of players who gave each answer.
 - **Placed words stay put.** There's no taking a word back. The placement checks above mean you never need to.
 - **Hints.** With a cell selected, Hint reveals one more letter of a word that fits there (`F _ _ _`, then `F A _ _`), for 1 guess each.

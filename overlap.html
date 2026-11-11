@@ -121,13 +121,15 @@ h1 .o2 { margin-left: -0.3em; color: var(--accent); mix-blend-mode: multiply; }
 .intro .note { font-size: 14px; color: var(--muted); margin-top: 2px; }
 .note:empty { display: none; }
 
-/* Guess pips: one per guess. Clear until used, then green (right) or red (wrong). */
+/* Guess pips: one per guess. Clear until used, then green (right), red (wrong) or yellow (hint). */
 .status { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; font-size: 13px; color: var(--muted); }
-.pips { display: flex; gap: 3px; flex: 1; max-width: 260px; }
-.pip { flex: 1; height: 8px; border-radius: 4px; background: transparent; box-shadow: inset 0 0 0 1.5px var(--frame); transition: background .2s, box-shadow .2s; }
+.pips { display: flex; align-items: center; gap: 3px; flex: 1; max-width: 260px; height: 16px; }
+.pip { flex: 1; height: 8px; border-radius: 999px; background: transparent; box-shadow: inset 0 0 0 1.5px var(--frame);
+  transition: height .2s, border-radius .2s, background .2s, box-shadow .2s; }               /* unused: a small pill */
+.pip.hit, .pip.miss, .pip.hinted { height: 16px; border-radius: 4px; }                   /* used: grows into a square */
 .pip.hit { background: var(--green); box-shadow: none; }
 .pip.miss { background: var(--red); box-shadow: none; }
-.pip.hint { background: var(--yellow); box-shadow: none; }
+.pip.hinted { background: var(--yellow); box-shadow: none; }
 
 
 /* ---------- 5. Board ---------- */
@@ -161,7 +163,6 @@ h1 .o2 { margin-left: -0.3em; color: var(--accent); mix-blend-mode: multiply; }
    (a selected solved cell keeps its rarity border). */
 .cell.sel { border-color: var(--focus); box-shadow: 0 0 0 2px var(--focus); }
 .cell.solved { background: var(--t-bg); border-color: var(--t-bd); }
-.cell.retry::after { content: "↻"; position: absolute; top: 3px; right: 7px; font-size: 12px; color: var(--muted); }  /* solved, but not on the first try */
 .cell.revealed { background: var(--reveal-bg); border-style: dashed; }   /* game over: shows the key answer */
 .cell.revealed .w { color: var(--muted); }
 
@@ -1988,7 +1989,9 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
   // green for a right answer, red for a miss, yellow for a hint, clear for a guess not used yet.
   function renderStatus() {
     let html = "";
-    for (let i = 0; i < totalGuesses(); i++) html += `<div class="pip ${progress.history[i] || ""}"></div>`;
+    // "hint" is saved in history, but the pip class is "hinted" so it doesn't pick up the .hint text style.
+    const pipClass = { hit: "hit", miss: "miss", hint: "hinted" };
+    for (let i = 0; i < totalGuesses(); i++) html += `<div class="pip ${pipClass[progress.history[i]] || ""}"></div>`;
     $("pips").innerHTML = html;
     $("guessText").textContent = `${guessesLeft()} of ${totalGuesses()} guesses left`;
   }
@@ -2031,7 +2034,6 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
 
     if (cell.word) {
       classes.push("solved", "rar-" + rarityOf(i));
-      if (cell.attempts > 1) classes.push("retry");
       inner = `<div class="w">${cell.word}</div>` +
         `<div class="c">${Engine.compound(rowHeader(i), cell.word)}<br>${Engine.compound(colHeader(i), cell.word)}</div>`;
     } else if (admin.showAnswers) {
