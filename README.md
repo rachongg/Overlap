@@ -23,7 +23,7 @@ A daily compound-word grid. Each cell needs one word that joins both its row and
 ## Rules as built
 
 - **One puzzle per day.** The puzzle changes at local midnight, and the results show a countdown to the next one.
-  Numbering starts at #1 on Nov 10, 2026. If `puzzles.js` has a puzzle dated today, that one is used.
+  Puzzles are identified by date, not number. If `puzzles.js` has a puzzle dated today, that one is used.
   Otherwise the generator builds one from the date. Everyone gets the same grid, with no server needed.
   For testing, add `?date=2026-11-21` to the URL to preview another day.
 
@@ -57,7 +57,7 @@ Fewer total solutions makes a tighter, harder grid (Wed 41, Fri 486, Mon 1,126).
 ## Admin mode
 
 To turn it on, tap the Overlap logo 5 times, or add `?admin` to the URL. It stays on until you press Exit.
-- Go to any puzzle by date (picker or ‹ › buttons) or by number. Today jumps back.
+- Go to any puzzle by date (picker or ‹ › buttons). Today jumps back.
 - Show answers puts the answer key in every open cell, with a count of other accepted answers.
 - The stats line shows whether the puzzle is hand-written or generated, its number of full solutions, its one-answer cells and its trap cells.
 - Progress is saved separately for each date, so you can play past or future puzzles.

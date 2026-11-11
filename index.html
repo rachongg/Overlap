@@ -273,7 +273,6 @@
       <button class="ghost" id="adToday">Today</button>
     </div>
     <div class="admin-row">
-      <label>#<input type="number" id="adNum" min="1" aria-label="Puzzle number"></label>
       <label class="toggle"><input type="checkbox" id="adShow"> Show answers</label>
       <button class="ghost" id="adReset">Reset</button>
       <button class="ghost" id="adExit">Exit</button>
@@ -390,20 +389,18 @@
   // One puzzle per day. A hand-written puzzle dated today wins; otherwise the generator
   // builds one from the date, so every player gets the same grid. The weekday sets difficulty.
   // For testing, ?date=2026-11-20 previews another day.
-  var LAUNCH = new Date(2026, 10, 10); // Overlap #1
   var now = new Date(), override = null;
   try {
     var q = new URLSearchParams(location.search).get("date");
     if (q && /^\d{4}-\d{2}-\d{2}$/.test(q)) override = q;
   } catch (e) {}
   var realToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  var today, dayNumber, isoDate, todays;
+  var today, isoDate, todays;
   function toIso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
   function puzzleFor(iso) { return PUZZLES.filter(function (p) { return p.date === iso; })[0] || E.generate(iso) || PUZZLES[0]; }
   function setDate(iso) {
     today = new Date(iso + "T00:00:00");
     isoDate = toIso(today);
-    dayNumber = Math.round((today - LAUNCH) / 864e5) + 1;
     todays = puzzleFor(isoDate);
   }
   setDate(override || toIso(realToday));
@@ -589,7 +586,7 @@
     if (isoDate !== toIso(realToday)) return;
     var st = loadStats();
     if (st.days[isoDate]) return; // already recorded
-    st.days[isoDate] = { won: solvedCount() === n * m, misses: S.missCount, points: rarityPoints(), n: dayNumber };
+    st.days[isoDate] = { won: solvedCount() === n * m, misses: S.missCount, points: rarityPoints() };
     saveStats(st);
   }
   function computeStats() {
@@ -683,7 +680,7 @@
 
   function shareText() {
     var solved = solvedCount(), lines = [];
-    var head = "Overlap #" + dayNumber + " — " + solved + "/" + (n * m) + ", " + S.missCount + (S.missCount === 1 ? " miss" : " misses");
+    var head = "Overlap · " + today.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + " — " + solved + "/" + (n * m) + ", " + S.missCount + (S.missCount === 1 ? " miss" : " misses");
     for (var r = 0; r < n; r++) {
       var line = "";
       for (var c = 0; c < m; c++) {
@@ -712,7 +709,7 @@
   }
 
   function renderAll() {
-    $("title").textContent = "#" + dayNumber + " · " + P.title + (n > 3 ? " (" + n + "×" + m + ")" : "");
+    $("title").textContent = P.title + (n > 3 ? " (" + n + "×" + m + ")" : "");
     $("note").textContent = P.note;
     $("helpGuesses").textContent = totalGuesses(P);
     renderDate(); renderStatus(); renderGrid(); renderEntry(); renderResults();
@@ -858,7 +855,6 @@
     $("admin").hidden = !admin.on;
     if (!admin.on) return;
     $("adDate").value = isoDate;
-    $("adNum").value = dayNumber;
     $("adShow").checked = admin.show;
     var a = getAnalysis();
     var source = P.generated ? (P.locked ? "Locked" : "Generated live") + " (" + P.day + " tier)" + (P.onTarget === false ? ", off difficulty target" : "") : "Hand-written";
@@ -879,10 +875,6 @@
   $("adNext").onclick = function () { shiftDay(1); };
   $("adToday").onclick = function () { goTo(toIso(realToday)); };
   $("adDate").onchange = function () { if (this.value) goTo(this.value); };
-  $("adNum").onchange = function () {
-    var num = parseInt(this.value, 10); if (!(num >= 1)) return;
-    var d = new Date(LAUNCH); d.setDate(d.getDate() + num - 1); goTo(toIso(d));
-  };
   $("adShow").onchange = function () { admin.show = this.checked; if (!admin.show) hidePeek(); renderGrid(); };
 
   // Admin: list every accepted answer for one cell.
