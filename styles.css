@@ -97,6 +97,7 @@ h1 .o2 { margin-left: -0.3em; color: var(--accent); mix-blend-mode: multiply; }
 
 /* ---------- 4. Puzzle info ---------- */
 
+.layout { margin-top: 12px; }   /* space between the header and the game */
 .date { margin: 16px 0 4px; font-size: 11px; color: var(--muted); font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
 
 .intro { margin-bottom: 12px; }
@@ -332,8 +333,8 @@ dialog .close-btn { width: 100%; padding: 12px; }
   body { padding: 20px 28px; height: 100dvh; overflow: hidden; }
   .game { max-width: 1040px; display: flex; flex-direction: column; height: 100%; }
   .layout { flex: 1; min-height: 0; display: grid; grid-template-columns: auto minmax(320px, 400px);
-    grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "board info" "board panel"; column-gap: 36px; margin-top: 10px; }
-  .board { grid-area: board; width: min(600px, calc((100dvh - 240px) * 1.2), calc(100vw - 500px)); align-self: start; }
+    grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "board info" "board panel"; column-gap: 36px; margin-top: 40px; }
+  .board { grid-area: board; width: min(600px, calc((100dvh - 270px) * 1.2), calc(100vw - 500px)); align-self: start; }
   .info { grid-area: info; }
   .info .date { margin-top: 4px; }
   .panel { grid-area: panel; min-height: 0; overflow-y: auto; padding: 0 6px 12px; margin: 0 -6px; scrollbar-width: thin; }
