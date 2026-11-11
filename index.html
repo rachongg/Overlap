@@ -13,7 +13,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=7a13e8f9">
+<link rel="stylesheet" href="styles.css?v=7fda78ca">
 </head>
 <body>
 <main class="game">
@@ -77,9 +77,15 @@
         <div class="preview" id="preview"></div>
         <form id="form" autocomplete="off">
           <input id="input" maxlength="16" placeholder="Pick a cell" aria-label="Your word" disabled spellcheck="false">
+          <button class="hint-btn" id="hintBtn" type="button" hidden aria-label="Hint: reveal a letter, costs 1 guess">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 17h6M10 20.5h4"/>
+              <path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V17h5.2v-1.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>
+            </svg>
+            <span>Hint</span>
+          </button>
           <button class="primary" id="go" disabled>Guess</button>
         </form>
-        <button class="ghost hintbtn" id="hintBtn" type="button" hidden>💡 Hint · reveals a letter, costs 1 guess</button>
         <div class="msg" id="msg" aria-live="polite"></div>
       </section>
 
@@ -137,7 +143,6 @@
       <li><b>Any real answer counts.</b> Rarer answers get rarer colors. <a href="#" id="helpRarity">Rarity guide</a></li>
       <li><b>What's a trap?</b> A cell where a tempting word fits, but that word is needed in another cell. Traps are tagged <span class="badge trap">trap</span> in the answer review after you finish.</li>
       <li><b>Need a nudge?</b> Hint reveals one letter of the selected cell's answer. Each hint costs a guess.</li>
-      <li><b>Change your mind?</b> Tap a solved cell to free its word. It costs a guess.</li>
     </ul>
   </details>
 
@@ -151,6 +156,6 @@
 <script src="puzzles.js?v=4ff9f812"></script>  <!-- data:  hand-written puzzles -->
 <script src="locked.js?v=6d9f5cff"></script>   <!-- data:  generated puzzles locked to dates -->
 <script src="engine.js?v=6538f60c"></script>   <!-- rules: checking answers, analysing and generating puzzles -->
-<script src="game.js?v=5ae5e0cc"></script>     <!-- page:  state, drawing, clicks and keys -->
+<script src="game.js?v=49a17362"></script>     <!-- page:  state, drawing, clicks and keys -->
 </body>
 </html>

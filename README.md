@@ -46,10 +46,10 @@ A daily compound-word grid. Each cell needs one word that joins both its row and
   Rare (purple, a less obvious word making two everyday compounds) and Ultra rare (gold, uses an unusual compound).
   A ↻ in the corner means the cell took more than one try. Tapping the legend under the grid opens the rarity guide.
   Rarity is estimated from the word list (`OverlapEngine.rarity`). With real players, swap it for the share of players who gave each answer.
-- **Changing your mind.** Tapping a solved cell frees its word for 1 guess.
+- **Placed words stay put.** There's no taking a word back. The placement checks above mean you never need to.
 - **Hints.** With a cell selected, Hint reveals one more letter of a word that fits there (`F _ _ _`, then `F A _ _`), for 1 guess each.
   It never shows the whole word and can't spend your last guess. The hinted word is always one that can legally go there, preferring the intended answer. The share card notes how many hints were used.
-- **Dictionary definitions.** 📖 on a solved cell's panel, or next to any row in the answer review, shows both compounds' definitions from Wiktionary, with a link to the full entry.
+- **Dictionary definitions.** After the game, 📖 Define next to each row in the answer review shows both compounds' definitions from Wiktionary, with a link to the full entry. The other words listed there can be tapped too. Nothing is defined during play, so it can't give answers away.
   Looked up only when tapped (just the compound, e.g. "snowfall", is sent to Wiktionary) and cached for the session. If Wiktionary is busy, it says so and the next tap tries again.
 - **Direction marker:** `SUN·` means the header comes first, and `·BALL` means it comes last.
 - **Stats and streaks:** after each puzzle, and from the chart button in the header: played, win %, current and best streak, and a chart of misses per solve.

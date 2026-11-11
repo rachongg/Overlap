@@ -9,7 +9,7 @@
 //    2. Which day          today's date, the date on screen, finding its puzzle
 //    3. Game state         the puzzle on screen and the player's progress in it
 //    4. Rarity             colors for less expected answers
-//    5. Moves              select a cell, guess, free a word, arrow keys
+//    5. Moves              select a cell, guess, arrow keys
 //    6. Drawing the page   title, guess pips, grid, entry box
 //    7. Results            end-of-game panel, share text, countdown
 //    8. Stats and streaks
@@ -356,12 +356,9 @@
     // Repeats are free: explain, don't charge a guess.
     const usedAt = whereUsed(word);
     if (usedAt >= 0) {
-      // Answers can't be repeated. Say so, and point out when a cell depends on this word.
-      const onlyHere = isOnlyAnswer(at) && analysis().cells[at].cands[0] === word;
-      const onlyThere = isOnlyAnswer(usedAt);
-      setMessage(
-        onlyHere ? `${word} is already used in ${cellName(usedAt)}. Answers can't be repeated. Tap that cell to free it (costs a guess).`
-        : onlyThere ? `${word} is already used in ${cellName(usedAt)}, where it's the only answer. Answers can't be repeated.`
+      // Answers can't be repeated. Say so, and note when it's that cell's only answer.
+      setMessage(isOnlyAnswer(usedAt)
+        ? `${word} is already used in ${cellName(usedAt)}, where it's the only answer. Answers can't be repeated.`
         : `${word} is already used in ${cellName(usedAt)}. Answers can't be repeated.`, "info");
       animate(usedAt, "pop");
       return;
@@ -417,24 +414,6 @@
     }
   }
 
-  // Taking a placed word back costs a guess, so traps still bite but never strand the player.
-  function freeSelectedCell() {
-    if (selected === null || !progress.cells[selected].word || progress.over) return;
-    const at = selected, word = progress.cells[at].word;
-    const message = `${word} is free again. That cost a guess.`;
-    progress.cells[at].word = null;
-    progress.guessesUsed++; progress.missCount++;
-    progress.history.push("miss");
-    if (guessesLeft() <= 0) progress.over = true;
-    saveProgress();
-    setMessage(message, "info");
-
-    if (progress.over) { selected = null; renderAll(); return; }
-
-    renderStatus();
-    select(at); // redraws the grid and entry box, and clears the message
-    setMessage(message, "info");
-  }
 
   function showGameOver() {
     selected = null;
@@ -465,7 +444,7 @@
   }
 
   // The row of pips, one per guess, filled in the order the guesses were made:
-  // green for a right answer, red for a miss (or a freed word), clear for a guess not used yet.
+  // green for a right answer, red for a miss, yellow for a hint, clear for a guess not used yet.
   function renderStatus() {
     let html = "";
     for (let i = 0; i < totalGuesses(); i++) html += `<div class="pip ${progress.history[i] || ""}"></div>`;
@@ -553,16 +532,11 @@
       return;
     }
 
-    // A solved cell: offer to take its word back instead of the typing box.
+    // A solved cell: just show its word. (Definitions wait for the answer review at the end.)
     const placed = progress.cells[selected].word;
     $("form").hidden = !!placed;
     if (placed) {
-      $("preview").innerHTML = `<div class="hint">${placed} is placed here. Free it up to use ${placed} somewhere else?<br>` +
-        `<button class="defbtn" id="defBtn">📖 Define</button> ` +
-        `<button class="ghost freebtn" id="freeBtn">Free up ${placed} · costs 1 guess</button></div>`;
-      $("freeBtn").onclick = freeSelectedCell;
-      const at = selected;
-      $("defBtn").onclick = () => showDefinitions(at, placed);
+      $("preview").innerHTML = `<div class="hint">${placed} is placed here.</div>`;
       return;
     }
 
