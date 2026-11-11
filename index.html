@@ -96,6 +96,7 @@
   .icon-btn { border: 0; background: var(--card); box-shadow: var(--shadow); border-radius: 999px; width: 36px; height: 36px; font-weight: 800; color: var(--accent); }
 
   .days { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 14px 0 12px; }
+  .note:empty { display: none; }
   .date { margin: 16px 0 4px; font-size: 11px; color: var(--muted); font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
   .countdown { margin-top: 12px; text-align: center; font-size: 14px; color: var(--muted); }
   .countdown b { font-family: var(--font-display); font-variant-numeric: tabular-nums; color: var(--ink); font-size: 18px; display: block; margin-top: 2px; }
@@ -367,9 +368,9 @@
 <div class="toast" id="toast"></div>
 
 <script src="words.js?v=e38c9738"></script>
-<script src="engine.js?v=b6682766"></script>
-<script src="puzzles.js?v=46b7166a"></script>
-<script src="locked.js?v=79d895a7"></script>
+<script src="engine.js?v=45531111"></script>
+<script src="puzzles.js?v=6dd3ddde"></script>
+<script src="locked.js?v=72aa54da"></script>
 <script>
 (function () {
   var E = OverlapEngine;
@@ -710,7 +711,7 @@
 
   function renderAll() {
     $("title").textContent = P.title + (n > 3 ? " (" + n + "×" + m + ")" : "");
-    $("note").textContent = P.note;
+    $("note").textContent = P.note || "";
     $("helpGuesses").textContent = totalGuesses(P);
     renderDate(); renderStatus(); renderGrid(); renderEntry(); renderResults();
   }

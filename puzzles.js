@@ -16,7 +16,7 @@ var OVERLAP_PUZZLES = [
   },
   {
     date: "2026-11-11", day: "Wed", title: "Weather Report",
-    note: "Trap cells. The obvious answer is often needed somewhere else.",
+    note: "",
     rows: [{ word: "SEA", dir: "pre" }, { word: "SNOW", dir: "pre" }, { word: "RAIN", dir: "pre" }],
     cols: [{ word: "WATER", dir: "pre" }, { word: "AIR", dir: "pre" }, { word: "FOOT", dir: "pre" }],
     answers: [
