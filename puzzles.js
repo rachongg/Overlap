@@ -24,28 +24,5 @@ var OVERLAP_PUZZLES = [
       ["LINE", "FIELD", "BALL"],
       ["PROOF", "DROP", "FALL"]
     ]
-  },
-  {
-    date: "2026-11-13", day: "Fri", title: "Flipped",
-    note: "Headers come after the word you write: ___BALL, ___MAN.",
-    rows: [{ word: "BALL", dir: "post" }, { word: "LIGHT", dir: "post" }, { word: "HOUSE", dir: "post" }],
-    cols: [{ word: "BOARD", dir: "post" }, { word: "MAN", dir: "post" }, { word: "FLY", dir: "post" }],
-    answers: [
-      ["SNOW", "STICK", "BUTTER"],
-      ["HEAD", "FOOT", "BLACK"],
-      ["WHITE", "FIRE", "GREEN"]
-    ]
-  },
-  {
-    date: "2026-11-15", day: "Sun", title: "The Big One",
-    note: "A 4×4 grid. Start with the cells that have only one answer.",
-    rows: [{ word: "FIRE", dir: "pre" }, { word: "HEAD", dir: "pre" }, { word: "FOOT", dir: "pre" }, { word: "SNOW", dir: "pre" }],
-    cols: [{ word: "BLACK", dir: "pre" }, { word: "BACK", dir: "pre" }, { word: "HAND", dir: "pre" }, { word: "WATER", dir: "pre" }],
-    answers: [
-      ["FLY", "SIDE", "WORK", "PROOF"],
-      ["BOARD", "ACHE", "STAND", "WAY"],
-      ["LIGHT", "REST", "HOLD", "FALL"],
-      ["BIRD", "DROP", "BALL", "LINE"]
-    ]
   }
 ];

@@ -13,7 +13,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=788d1351">
+<link rel="stylesheet" href="styles.css?v=67fd88d7">
 </head>
 <body>
 <main class="game">
@@ -99,7 +99,7 @@
 
 <dialog id="rarityGuide">
   <h2>Rarity</h2>
-  <p>Every answer that fits gets credit. The less expected the answer, the rarer its color and the more rarity points it scores.</p>
+  <p>Every answer that fits gets credit. The less expected the answer, the rarer its color.</p>
   <div id="tierList"></div>
   <p class="fine">Rarity is estimated from Overlap's word list for now. Once enough people play, it will be based on how many players gave each answer.</p>
   <button class="primary close-btn" data-close>Got it</button>
@@ -117,7 +117,7 @@
 
   <ol class="steps">
     <li><span><b>Tap a cell</b> and type a word.</span></li>
-    <li><span><b>Use each word once.</b></span></li>
+    <li><span><b>Answers can't be repeated.</b> If a word is the only answer for a cell, it can only go there.</span></li>
     <li><span><b><span id="helpGuesses">12</span> guesses.</b></span></li>
   </ol>
 
@@ -126,7 +126,8 @@
     <ul>
       <li><b>The dot shows the order.</b> SUN· goes first (sunlight). ·BALL goes last (football).</li>
       <li><b>Any real answer counts.</b> Rarer answers get rarer colors. <a href="#" id="helpRarity">Rarity guide</a></li>
-      <li><b>Stuck?</b> Tap a solved cell to free its word. It costs a guess.</li>
+      <li><b>One word, many cells.</b> A word can fit several cells, but you can only place it once. The game won't let you use a word where it would leave another cell without an answer.</li>
+      <li><b>Change your mind?</b> Tap a solved cell to free its word. It costs a guess.</li>
       <li><b>New grid daily.</b></li>
     </ul>
   </details>
@@ -137,10 +138,10 @@
 <div class="toast" id="toast"></div>
 
 <!-- Scripts, in the order they depend on each other. Run node tools/bundle.js after changing any of them. -->
-<script src="words.js?v=e38c9738"></script>    <!-- data:  the compound list -->
-<script src="puzzles.js?v=6dd3ddde"></script>  <!-- data:  hand-written puzzles -->
-<script src="locked.js?v=72aa54da"></script>   <!-- data:  generated puzzles locked to dates -->
+<script src="words.js?v=3324dd4a"></script>    <!-- data:  the compound list -->
+<script src="puzzles.js?v=4ff9f812"></script>  <!-- data:  hand-written puzzles -->
+<script src="locked.js?v=6d9f5cff"></script>   <!-- data:  generated puzzles locked to dates -->
 <script src="engine.js?v=6538f60c"></script>   <!-- rules: checking answers, analysing and generating puzzles -->
-<script src="game.js?v=9144b360"></script>     <!-- page:  state, drawing, clicks and keys -->
+<script src="game.js?v=47b26f6c"></script>     <!-- page:  state, drawing, clicks and keys -->
 </body>
 </html>

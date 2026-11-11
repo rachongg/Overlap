@@ -21,6 +21,7 @@ A daily compound-word grid. Each cell needs one word that joins both its row and
 | `tools/bundle.js` | Run after any change: refreshes the version stamps in `index.html` and rebuilds `overlap.html` |
 | `tools/check.js` | Puzzle-writing helper (see below) |
 | `tools/lock.js` | Locks upcoming days (see below) |
+| `tools/report.js` | Writes `PUZZLE_ANSWERS.md`: every dated puzzle's answers, compounds, alternatives and only-answer cells |
 | `tools/export.js` | Writes `compounds.csv` and `COMPOUNDS.md`, the full list of accepted compounds, for review |
 | `tools/load.js` | Shared by the tools: loads the word list, engine and puzzles into node |
 
@@ -36,14 +37,16 @@ A daily compound-word grid. Each cell needs one word that joins both its row and
 - **Guesses:** cells + grid size. That's 12 for a 3×3 (3 spare) and 20 for a 4×4 (4 spare).
 - **A miss costs a guess.** The cell stays open, and the player is told which header failed.
 - **Guess pills:** one per guess, clear until used. Each guess fills the next pill: green if it was right, red if it was a miss.
-- **Duplicates are free.** Typing a word that's already placed shows where it is and costs nothing.
-- **Any listed answer counts, and rarer answers score more.** Solved cells are colored by rarity:
-  Common (green, the intended answer, 0 pts), Uncommon (blue ●, another everyday answer, 1 pt),
-  Rare (purple ◆, a less obvious word making two everyday compounds, 2 pts) and Ultra rare (gold ✦, uses an unusual compound, 3 pts).
+- **Answers can't be repeated.** Typing a word that's already placed costs nothing; the message says where it is, and whether a cell needs it as its only answer.
+- **A word only goes where it can.** If a word is the only answer for a cell, it can't be placed anywhere else. More generally, a correct word is refused if placing it would leave any other cell with no possible answer.
+  The player is told why (*"FALL works here (snowfall, waterfall), but it can't be used here. It's the only answer for RAIN × FOOT."*) and isn't charged a guess. So the puzzle can never reach a dead end.
+  The answer review tags "only answer" cells and explains each trap ("FALL also fits here, but it's the only answer for RAIN × FOOT").
+- **Any listed answer counts.** Solved cells are colored by rarity (no points):
+  Common (green, the intended answer), Uncommon (blue, another everyday answer),
+  Rare (purple, a less obvious word making two everyday compounds) and Ultra rare (gold, uses an unusual compound).
   A ↻ in the corner means the cell took more than one try. Tapping the legend under the grid opens the rarity guide.
   Rarity is estimated from the word list (`OverlapEngine.rarity`). With real players, swap it for the share of players who gave each answer.
-- **Sprung traps never strand the player.** If a placement leaves another cell with no possible word, the game says so.
-  Tapping a solved cell frees its word for 1 guess. Without this, a single early trap makes the puzzle unwinnable.
+- **Changing your mind.** Tapping a solved cell frees its word for 1 guess.
 - **Direction marker:** `SUN·` means the header comes first, and `·BALL` means it comes last.
 - **Stats and streaks:** after each puzzle, and from the chart button in the header: played, win %, current and best streak, and a chart of misses per solve.
   Only the real day's puzzle counts, so admin previews don't. Stats are stored in each player's browser.

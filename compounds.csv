@@ -167,7 +167,7 @@ BALL,header first,POINT,ballpoint,common
 BALL,header first,ROOM,ballroom,common
 BALL,header last,BASE,baseball,common
 BALL,header last,BASKET,basketball,common
-BALL,header last,BEACH,beachball,common
+BALL,header last,BEACH,beach ball,common
 BALL,header last,BLACK,blackball,common
 BALL,header last,BUTTER,butterball,obscure
 BALL,header last,CANNON,cannonball,common
@@ -198,7 +198,7 @@ BALL,header last,RUBBER,rubber ball,common
 BALL,header last,SCREW,screwball,common
 BALL,header last,SNOW,snowball,common
 BALL,header last,SOFT,softball,common
-BALL,header last,STICK,stickball,common
+BALL,header last,STICK,stickball,obscure
 BALL,header last,TENNIS,tennis ball,common
 BALL,header last,VOLLEY,volleyball,common
 BALLET,header first,SHOE,ballet shoe,common
@@ -231,7 +231,7 @@ BANK,header last,SNOW,snowbank,common
 BAR,header first,BELL,barbell,common
 BAR,header first,CODE,barcode,common
 BAR,header first,GRAPH,bar graph,common
-BAR,header first,ROOM,barroom,common
+BAR,header first,ROOM,barroom,obscure
 BAR,header first,STOOL,barstool,common
 BAR,header first,TENDER,bartender,common
 BAR,header last,CANDY,candy bar,common
@@ -279,7 +279,7 @@ BATH,header last,MUD,mud bath,common
 BATTLE,header first,FIELD,battlefield,common
 BATTLE,header first,GROUND,battleground,common
 BATTLE,header first,SHIP,battleship,common
-BEACH,header first,BALL,beachball,common
+BEACH,header first,BALL,beach ball,common
 BEACH,header first,CHAIR,beach chair,common
 BEACH,header first,COMBER,beachcomber,common
 BEACH,header first,FRONT,beachfront,common
@@ -302,7 +302,7 @@ BEAT,header last,HEART,heartbeat,common
 BEAUTY,header first,SPOT,beauty spot,common
 BED,header first,BUG,bedbug,common
 BED,header first,FRAME,bed frame,common
-BED,header first,HEAD,bedhead,common
+BED,header first,HEAD,bedhead,obscure
 BED,header first,PAN,bedpan,common
 BED,header first,POST,bedpost,common
 BED,header first,REST,bed rest,common
@@ -369,10 +369,10 @@ BIG,header first,BANG,big bang,common
 BIG,header first,CAT,big cat,common
 BIG,header first,DEAL,big deal,common
 BIG,header first,MOUTH,bigmouth,common
-BIG,header first,SHOT,bigshot,common
+BIG,header first,SHOT,big shot,common
 BIG,header first,TIME,big time,common
 BIG,header first,TOP,big top,common
-BIG,header first,WHEEL,big wheel,common
+BIG,header first,WHEEL,big wheel,obscure
 BIG,header first,WIG,bigwig,common
 BIKE,header first,LOCK,bike lock,common
 BIKE,header first,SHOP,bike shop,common
@@ -399,7 +399,7 @@ BIRD,header last,JAIL,jailbird,common
 BIRD,header last,LADY,ladybird,common
 BIRD,header last,LOVE,lovebird,common
 BIRD,header last,SEA,seabird,common
-BIRD,header last,SNOW,snowbird,common
+BIRD,header last,SNOW,snowbird,obscure
 BIRD,header last,SONG,songbird,common
 BIRTH,header first,DAY,birthday,common
 BIRTH,header first,MARK,birthmark,common
@@ -418,12 +418,12 @@ BLACK,header first,BERRY,blackberry,common
 BLACK,header first,BIRD,blackbird,common
 BLACK,header first,BOARD,blackboard,common
 BLACK,header first,EYE,black eye,common
-BLACK,header first,FLY,blackfly,common
+BLACK,header first,FLY,blackfly,obscure
 BLACK,header first,HEAD,blackhead,common
 BLACK,header first,HOLE,black hole,common
 BLACK,header first,ICE,black ice,common
 BLACK,header first,JACK,blackjack,common
-BLACK,header first,LIGHT,blacklight,common
+BLACK,header first,LIGHT,black light,common
 BLACK,header first,LIST,blacklist,common
 BLACK,header first,MAGIC,black magic,common
 BLACK,header first,MAIL,blackmail,common
@@ -569,7 +569,7 @@ BOOK,header first,MARK,bookmark,common
 BOOK,header first,SELLER,bookseller,common
 BOOK,header first,SHELF,bookshelf,common
 BOOK,header first,SHOP,bookshop,common
-BOOK,header first,STAND,bookstand,common
+BOOK,header first,STAND,bookstand,obscure
 BOOK,header first,STORE,bookstore,common
 BOOK,header first,WORM,bookworm,common
 BOOK,header last,CHECK,checkbook,common
@@ -614,7 +614,7 @@ BOW,header first,TIE,bowtie,common
 BOW,header last,CROSS,crossbow,common
 BOW,header last,RAIN,rainbow,common
 BOWL,header last,CEREAL,cereal bowl,common
-BOWL,header last,DUST,dust bowl,common
+BOWL,header last,DUST,dust bowl,obscure
 BOWL,header last,FISH,fishbowl,common
 BOWL,header last,FRUIT,fruit bowl,common
 BOWL,header last,MIXING,mixing bowl,common
@@ -841,7 +841,7 @@ CAR,header first,FARE,carfare,obscure
 CAR,header first,JACK,carjack,common
 CAR,header first,KEY,car key,common
 CAR,header first,LOAD,carload,common
-CAR,header first,PARK,carpark,common
+CAR,header first,PARK,carpark,obscure
 CAR,header first,POOL,carpool,common
 CAR,header first,PORT,carport,common
 CAR,header first,RIDE,car ride,common
@@ -1036,7 +1036,7 @@ COAT,header last,RAIN,raincoat,common
 COAT,header last,RED,redcoat,common
 COAT,header last,SUGAR,sugarcoat,common
 COAT,header last,TAIL,tailcoat,common
-COAT,header last,TOP,topcoat,common
+COAT,header last,TOP,topcoat,obscure
 COAT,header last,TRENCH,trench coat,common
 COAT,header last,TURN,turncoat,common
 COAT,header last,UNDER,undercoat,common
@@ -1210,14 +1210,14 @@ DAY,header last,BIRTH,birthday,common
 DAY,header last,EARTH,earth day,common
 DAY,header last,FLAG,flag day,common
 DAY,header last,MARKET,market day,common
-DAY,header last,MATCH,match day,common
+DAY,header last,MATCH,match day,obscure
 DAY,header last,MID,midday,common
 DAY,header last,PAY,payday,common
 DAY,header last,SCHOOL,school day,common
 DAY,header last,SNOW,snow day,common
 DAY,header last,SOME,someday,common
 DAY,header last,TRASH,trash day,common
-DAY,header last,WASH,wash day,common
+DAY,header last,WASH,wash day,obscure
 DAY,header last,WEDDING,wedding day,common
 DAY,header last,WEEK,weekday,common
 DAYS,header last,DOG,dog days,common
@@ -1286,7 +1286,7 @@ DOG,header last,GUARD,guard dog,common
 DOG,header last,GUIDE,guide dog,common
 DOG,header last,HOT,hotdog,common
 DOG,header last,LAP,lapdog,common
-DOG,header last,SEA,sea dog,common
+DOG,header last,SEA,sea dog,obscure
 DOG,header last,SHEEP,sheepdog,common
 DOG,header last,SLED,sled dog,common
 DOG,header last,TOP,top dog,common
@@ -1386,7 +1386,7 @@ DUMB,header first,BELL,dumbbell,common
 DUMP,header first,TRUCK,dump truck,common
 DUNE,header last,SAND,sand dune,common
 DUST,header first,BIN,dustbin,common
-DUST,header first,BOWL,dust bowl,common
+DUST,header first,BOWL,dust bowl,obscure
 DUST,header first,CLOTH,dustcloth,common
 DUST,header first,JACKET,dust jacket,common
 DUST,header first,PAN,dustpan,common
@@ -1572,7 +1572,7 @@ FIRE,header first,SALE,fire sale,common
 FIRE,header first,SIDE,fireside,common
 FIRE,header first,STARTER,firestarter,obscure
 FIRE,header first,STORM,firestorm,common
-FIRE,header first,TRAP,firetrap,common
+FIRE,header first,TRAP,firetrap,obscure
 FIRE,header first,TRUCK,fire truck,common
 FIRE,header first,WALL,firewall,common
 FIRE,header first,WOOD,firewood,common
@@ -1668,13 +1668,13 @@ FLY,header first,SWATTER,fly swatter,common
 FLY,header first,TRAP,flytrap,common
 FLY,header first,WEIGHT,flyweight,common
 FLY,header first,WHEEL,flywheel,common
-FLY,header last,BLACK,blackfly,common
+FLY,header last,BLACK,blackfly,obscure
 FLY,header last,BUTTER,butterfly,common
 FLY,header last,CRANE,cranefly,common
 FLY,header last,DRAGON,dragonfly,common
 FLY,header last,FIRE,firefly,common
 FLY,header last,FRUIT,fruit fly,common
-FLY,header last,GREEN,greenfly,common
+FLY,header last,GREEN,greenfly,obscure
 FLY,header last,HORSE,horsefly,common
 FLY,header last,HOUSE,housefly,common
 FLY,header last,MAY,mayfly,common
@@ -1707,7 +1707,7 @@ FOOT,header first,BRIDGE,footbridge,common
 FOOT,header first,FALL,footfall,common
 FOOT,header first,HILL,foothill,common
 FOOT,header first,HOLD,foothold,common
-FOOT,header first,LIGHT,footlight,common
+FOOT,header first,LIGHT,footlight,obscure
 FOOT,header first,LIGHTS,footlights,obscure
 FOOT,header first,LOCKER,footlocker,obscure
 FOOT,header first,MAN,footman,obscure
@@ -1929,7 +1929,7 @@ GREEN,header first,BEAN,green bean,common
 GREEN,header first,BELT,greenbelt,obscure
 GREEN,header first,CARD,green card,common
 GREEN,header first,FIELD,greenfield,obscure
-GREEN,header first,FLY,greenfly,common
+GREEN,header first,FLY,greenfly,obscure
 GREEN,header first,GROCER,greengrocer,common
 GREEN,header first,HORN,greenhorn,common
 GREEN,header first,HOUSE,greenhouse,common
@@ -1980,7 +1980,7 @@ GUIDE,header first,POST,guidepost,common
 GULL,header last,SEA,seagull,common
 GUM,header first,BALL,gumball,common
 GUM,header first,DROP,gumdrop,common
-GUM,header first,SHOE,gumshoe,common
+GUM,header first,SHOE,gumshoe,obscure
 GUM,header first,TREE,gum tree,common
 GUMMY,header first,WORM,gummy worm,common
 GUN,header first,BOAT,gunboat,common
@@ -1999,7 +1999,6 @@ GUN,header last,NAIL,nail gun,common
 GUN,header last,POP,popgun,common
 GUN,header last,SHOT,shotgun,common
 GUN,header last,SQUIRT,squirt gun,common
-GUN,header last,TOP,top gun,common
 GUN,header last,WATER,water gun,common
 HAIL,header first,STONE,hailstone,common
 HAIL,header first,STORM,hailstorm,common
@@ -2054,7 +2053,7 @@ HAND,header first,SOME,handsome,common
 HAND,header first,SPRING,handspring,obscure
 HAND,header first,STAND,handstand,common
 HAND,header first,TOWEL,hand towel,common
-HAND,header first,WORK,handwork,common
+HAND,header first,WORK,handwork,obscure
 HAND,header first,WRITING,handwriting,common
 HAND,header last,BACK,backhand,common
 HAND,header last,FARM,farmhand,common
@@ -2121,7 +2120,7 @@ HEAD,header first,WIND,headwind,common
 HEAD,header first,WORD,headword,obscure
 HEAD,header last,AIR,airhead,common
 HEAD,header last,ARROW,arrowhead,common
-HEAD,header last,BED,bedhead,common
+HEAD,header last,BED,bedhead,obscure
 HEAD,header last,BLACK,blackhead,common
 HEAD,header last,BLOCK,blockhead,common
 HEAD,header last,BONE,bonehead,common
@@ -2268,7 +2267,7 @@ HOT,header first,HOUSE,hothouse,common
 HOT,header first,KEY,hotkey,common
 HOT,header first,LINE,hotline,common
 HOT,header first,PLATE,hotplate,common
-HOT,header first,POT,hotpot,common
+HOT,header first,POT,hotpot,obscure
 HOT,header first,ROD,hotrod,common
 HOT,header first,SAUCE,hot sauce,common
 HOT,header first,SEAT,hot seat,common
@@ -2309,7 +2308,7 @@ HOUSE,header last,GUEST,guesthouse,common
 HOUSE,header last,HAUNTED,haunted house,common
 HOUSE,header last,HEN,henhouse,common
 HOUSE,header last,HOT,hothouse,common
-HOUSE,header last,ICE,icehouse,common
+HOUSE,header last,ICE,icehouse,obscure
 HOUSE,header last,LIGHT,lighthouse,common
 HOUSE,header last,OPEN,open house,common
 HOUSE,header last,OUT,outhouse,common
@@ -2327,7 +2326,6 @@ HOUSE,header last,TOWN,townhouse,common
 HOUSE,header last,TREE,treehouse,common
 HOUSE,header last,WARE,warehouse,common
 HOUSE,header last,WHEEL,wheelhouse,common
-HOUSE,header last,WHITE,white house,common
 HUB,header first,CAP,hubcap,common
 HUMP,header first,BACK,humpback,common
 HUNT,header last,MAN,manhunt,common
@@ -2341,7 +2339,7 @@ ICE,header first,BOX,icebox,common
 ICE,header first,CAP,icecap,common
 ICE,header first,CREAM,ice cream,common
 ICE,header first,CUBE,ice cube,common
-ICE,header first,HOUSE,icehouse,common
+ICE,header first,HOUSE,icehouse,obscure
 ICE,header first,MAKER,ice maker,common
 ICE,header first,PACK,ice pack,common
 ICE,header first,PICK,ice pick,common
@@ -2578,14 +2576,14 @@ LIGHT,header first,SWITCH,light switch,common
 LIGHT,header first,WEIGHT,lightweight,common
 LIGHT,header first,YEAR,light year,common
 LIGHT,header last,BACK,backlight,common
-LIGHT,header last,BLACK,blacklight,common
+LIGHT,header last,BLACK,black light,common
 LIGHT,header last,CANDLE,candlelight,common
 LIGHT,header last,DAY,daylight,common
 LIGHT,header last,FIRE,firelight,common
 LIGHT,header last,FLASH,flashlight,common
 LIGHT,header last,FLOOD,floodlight,common
 LIGHT,header last,FOG,fog light,common
-LIGHT,header last,FOOT,footlight,common
+LIGHT,header last,FOOT,footlight,obscure
 LIGHT,header last,GAS,gaslight,common
 LIGHT,header last,GREEN,green light,common
 LIGHT,header last,HEAD,headlight,common
@@ -2688,8 +2686,8 @@ LOCK,header last,HEAD,headlock,common
 LOCK,header last,PAD,padlock,common
 LOCK,header last,WED,wedlock,common
 LOCKER,header last,FOOT,footlocker,obscure
-LODE,header first,STAR,lodestar,common
-LODE,header first,STONE,lodestone,common
+LODE,header first,STAR,lodestar,obscure
+LODE,header first,STONE,lodestone,obscure
 LOFT,header last,HAY,hayloft,common
 LOG,header first,BOOK,logbook,common
 LOG,header first,CABIN,log cabin,common
@@ -2839,7 +2837,7 @@ MAT,header last,BATH,bathmat,common
 MAT,header last,DOOR,doormat,common
 MATCH,header first,BOOK,matchbook,common
 MATCH,header first,BOX,matchbox,common
-MATCH,header first,DAY,match day,common
+MATCH,header first,DAY,match day,obscure
 MATCH,header first,MAKER,matchmaker,common
 MATCH,header first,POINT,match point,common
 MATCH,header first,STICK,matchstick,common
@@ -3029,7 +3027,7 @@ NIGHT,header first,OWL,night owl,common
 NIGHT,header first,SHADE,nightshade,common
 NIGHT,header first,SHIFT,night shift,common
 NIGHT,header first,SKY,night sky,common
-NIGHT,header first,SPOT,nightspot,common
+NIGHT,header first,SPOT,nightspot,obscure
 NIGHT,header first,STAND,nightstand,common
 NIGHT,header first,TIME,nighttime,common
 NIGHT,header first,WATCH,night watch,common
@@ -3221,7 +3219,7 @@ PARK,header first,LAND,parkland,common
 PARK,header first,RANGER,park ranger,common
 PARK,header first,WAY,parkway,common
 PARK,header last,BALL,ballpark,common
-PARK,header last,CAR,carpark,common
+PARK,header last,CAR,carpark,obscure
 PARK,header last,DOG,dog park,common
 PARK,header last,NATIONAL,national park,common
 PARK,header last,SKATE,skate park,common
@@ -3343,7 +3341,7 @@ PIN,header first,HOLE,pinhole,common
 PIN,header first,POINT,pinpoint,common
 PIN,header first,STRIPE,pinstripe,common
 PIN,header first,WHEEL,pinwheel,common
-PIN,header first,WORM,pinworm,common
+PIN,header first,WORM,pinworm,obscure
 PIN,header last,HAIR,hairpin,common
 PIN,header last,HAT,hatpin,common
 PINE,header first,APPLE,pineapple,common
@@ -3492,7 +3490,7 @@ POT,header last,CRACK,crackpot,common
 POT,header last,CROCK,crock pot,common
 POT,header last,FLOWER,flowerpot,common
 POT,header last,HONEY,honeypot,common
-POT,header last,HOT,hotpot,common
+POT,header last,HOT,hotpot,obscure
 POT,header last,JACK,jackpot,common
 POT,header last,MELTING,melting pot,common
 POT,header last,TEA,teapot,common
@@ -3718,7 +3716,7 @@ ROOM,header first,KEY,room key,common
 ROOM,header first,MATE,roommate,common
 ROOM,header first,SERVICE,room service,common
 ROOM,header last,BALL,ballroom,common
-ROOM,header last,BAR,barroom,common
+ROOM,header last,BAR,barroom,obscure
 ROOM,header last,BATH,bathroom,common
 ROOM,header last,BED,bedroom,common
 ROOM,header last,BOARD,boardroom,common
@@ -3878,7 +3876,7 @@ SEA,header first,BIRD,seabird,common
 SEA,header first,BOARD,seaboard,common
 SEA,header first,BREEZE,sea breeze,common
 SEA,header first,CHANGE,sea change,common
-SEA,header first,DOG,sea dog,common
+SEA,header first,DOG,sea dog,obscure
 SEA,header first,FARING,seafaring,obscure
 SEA,header first,FLOOR,seafloor,common
 SEA,header first,FOOD,seafood,common
@@ -4019,7 +4017,7 @@ SHOE,header first,STRING,shoestring,common
 SHOE,header first,TREE,shoe tree,common
 SHOE,header last,BALLET,ballet shoe,common
 SHOE,header last,DRESS,dress shoe,common
-SHOE,header last,GUM,gumshoe,common
+SHOE,header last,GUM,gumshoe,obscure
 SHOE,header last,HORSE,horseshoe,common
 SHOE,header last,OVER,overshoe,obscure
 SHOE,header last,RUNNING,running shoe,common
@@ -4064,7 +4062,7 @@ SHORT,header first,STORY,short story,common
 SHORT,header first,TERM,short term,common
 SHORT,header first,WAVE,shortwave,common
 SHOT,header first,GUN,shotgun,common
-SHOT,header last,BIG,bigshot,common
+SHOT,header last,BIG,big shot,common
 SHOT,header last,BLOOD,bloodshot,common
 SHOT,header last,BUCK,buckshot,common
 SHOT,header last,EAR,earshot,common
@@ -4146,7 +4144,7 @@ SIDE,header last,RING,ringside,common
 SIDE,header last,RIVER,riverside,common
 SIDE,header last,ROAD,roadside,common
 SIDE,header last,SEA,seaside,common
-SIDE,header last,TOP,topside,common
+SIDE,header last,TOP,topside,obscure
 SIDE,header last,UP,upside,common
 SIDE,header last,WATER,waterside,common
 SIDE,header last,WAY,wayside,common
@@ -4200,7 +4198,7 @@ SKY,header first,LINE,skyline,common
 SKY,header first,ROCKET,skyrocket,common
 SKY,header first,SCRAPER,skyscraper,common
 SKY,header first,WALK,skywalk,common
-SKY,header first,WRITER,skywriter,common
+SKY,header first,WRITER,skywriter,obscure
 SKY,header last,NIGHT,night sky,common
 SLAM,header last,GRAND,grand slam,common
 SLAP,header first,STICK,slapstick,common
@@ -4251,7 +4249,7 @@ SNAP,header last,GINGER,ginger snap,common
 SNOW,header first,ANGEL,snow angel,common
 SNOW,header first,BALL,snowball,common
 SNOW,header first,BANK,snowbank,common
-SNOW,header first,BIRD,snowbird,common
+SNOW,header first,BIRD,snowbird,obscure
 SNOW,header first,BLIND,snowblind,common
 SNOW,header first,BOARD,snowboard,common
 SNOW,header first,BOOTS,snow boots,common
@@ -4275,7 +4273,7 @@ SOAP,header first,BAR,soap bar,common
 SOAP,header first,BOX,soapbox,common
 SOAP,header first,DISH,soap dish,common
 SOAP,header first,OPERA,soap opera,common
-SOAP,header first,STONE,soapstone,common
+SOAP,header first,STONE,soapstone,obscure
 SOAP,header first,SUDS,soapsuds,common
 SOAP,header last,DISH,dish soap,common
 SOCK,header first,DRAWER,sock drawer,common
@@ -4357,7 +4355,7 @@ SPOT,header last,BALD,bald spot,common
 SPOT,header last,BEAUTY,beauty spot,common
 SPOT,header last,BLIND,blind spot,common
 SPOT,header last,HOT,hotspot,common
-SPOT,header last,NIGHT,nightspot,common
+SPOT,header last,NIGHT,nightspot,obscure
 SPOT,header last,PARKING,parking spot,common
 SPOT,header last,SOFT,soft spot,common
 SPOT,header last,SUN,sunspot,common
@@ -4395,7 +4393,7 @@ STALL,header last,MARKET,market stall,common
 STAMP,header last,RUBBER,rubber stamp,common
 STAND,header first,POINT,standpoint,common
 STAND,header last,BAND,bandstand,common
-STAND,header last,BOOK,bookstand,common
+STAND,header last,BOOK,bookstand,obscure
 STAND,header last,CAKE,cake stand,common
 STAND,header last,COAT,coat stand,common
 STAND,header last,FARM,farm stand,common
@@ -4425,7 +4423,7 @@ STAR,header first,STRUCK,starstruck,common
 STAR,header last,FILM,film star,common
 STAR,header last,GOLD,gold star,common
 STAR,header last,GUEST,guest star,common
-STAR,header last,LODE,lodestar,common
+STAR,header last,LODE,lodestar,obscure
 STAR,header last,LUCKY,lucky star,common
 STAR,header last,MEGA,megastar,common
 STAR,header last,MORNING,morning star,common
@@ -4465,7 +4463,7 @@ STEP,header last,FOOT,footstep,common
 STEP,header last,SIDE,sidestep,common
 STEPPING,header first,STONE,stepping stone,common
 STEPS,header last,BABY,baby steps,common
-STICK,header first,BALL,stickball,common
+STICK,header first,BALL,stickball,obscure
 STICK,header first,FIGURE,stick figure,common
 STICK,header first,MAN,stickman,common
 STICK,header first,SHIFT,stick shift,common
@@ -4519,12 +4517,12 @@ STONE,header last,IRON,ironstone,obscure
 STONE,header last,KEY,keystone,common
 STONE,header last,KIDNEY,kidney stone,common
 STONE,header last,LIME,limestone,common
-STONE,header last,LODE,lodestone,common
+STONE,header last,LODE,lodestone,obscure
 STONE,header last,MILE,milestone,common
 STONE,header last,MILL,millstone,common
 STONE,header last,MOON,moonstone,common
 STONE,header last,SAND,sandstone,common
-STONE,header last,SOAP,soapstone,common
+STONE,header last,SOAP,soapstone,obscure
 STONE,header last,STEPPING,stepping stone,common
 STONE,header last,TOMB,tombstone,common
 STONE,header last,TOUCH,touchstone,common
@@ -4930,12 +4928,11 @@ TOOTH,header last,BABY,baby tooth,common
 TOOTH,header last,MILK,milk tooth,common
 TOOTH,header last,SAW,sawtooth,common
 TOOTH,header last,SWEET,sweet tooth,common
-TOP,header first,COAT,topcoat,common
+TOP,header first,COAT,topcoat,obscure
 TOP,header first,DOG,top dog,common
-TOP,header first,GUN,top gun,common
 TOP,header first,HAT,top hat,common
 TOP,header first,NOTCH,top notch,common
-TOP,header first,SIDE,topside,common
+TOP,header first,SIDE,topside,obscure
 TOP,header first,SOIL,topsoil,common
 TOP,header first,SPIN,topspin,common
 TOP,header last,BIG,big top,common
@@ -5002,7 +4999,7 @@ TRAP,header first,DOOR,trapdoor,common
 TRAP,header last,BEAR,beartrap,common
 TRAP,header last,BOOBY,booby trap,common
 TRAP,header last,DEATH,death trap,common
-TRAP,header last,FIRE,firetrap,common
+TRAP,header last,FIRE,firetrap,obscure
 TRAP,header last,FLY,flytrap,common
 TRAP,header last,HONEY,honey trap,obscure
 TRAP,header last,LOBSTER,lobster trap,common
@@ -5161,7 +5158,7 @@ WARNING,header first,SHOT,warning shot,common
 WASH,header first,BASIN,washbasin,common
 WASH,header first,BOARD,washboard,common
 WASH,header first,CLOTH,washcloth,common
-WASH,header first,DAY,wash day,common
+WASH,header first,DAY,wash day,obscure
 WASH,header first,OUT,washout,common
 WASH,header first,ROOM,washroom,common
 WASH,header first,TUB,washtub,common
@@ -5323,7 +5320,7 @@ WHEEL,header first,BARROW,wheelbarrow,common
 WHEEL,header first,BASE,wheelbase,common
 WHEEL,header first,CHAIR,wheelchair,common
 WHEEL,header first,HOUSE,wheelhouse,common
-WHEEL,header last,BIG,big wheel,common
+WHEEL,header last,BIG,big wheel,obscure
 WHEEL,header last,CART,cartwheel,common
 WHEEL,header last,COG,cogwheel,common
 WHEEL,header last,COLOR,color wheel,common
@@ -5344,7 +5341,6 @@ WHIRL,header first,WIND,whirlwind,common
 WHISTLE,header last,WOLF,wolf whistle,common
 WHITE,header first,BOARD,whiteboard,common
 WHITE,header first,COLLAR,white collar,common
-WHITE,header first,HOUSE,white house,common
 WHITE,header first,LIE,white lie,common
 WHITE,header first,NOISE,white noise,common
 WHITE,header first,PAPER,white paper,common
@@ -5461,7 +5457,7 @@ WORK,header last,FOOT,footwork,common
 WORK,header last,FRAME,framework,common
 WORK,header last,GROUND,groundwork,common
 WORK,header last,GUESS,guesswork,common
-WORK,header last,HAND,handwork,common
+WORK,header last,HAND,handwork,obscure
 WORK,header last,HOME,homework,common
 WORK,header last,HOUSE,housework,common
 WORK,header last,IRON,ironwork,common
@@ -5492,7 +5488,7 @@ WORM,header last,GUMMY,gummy worm,common
 WORM,header last,HOOK,hookworm,common
 WORM,header last,INCH,inchworm,common
 WORM,header last,MEAL,mealworm,common
-WORM,header last,PIN,pinworm,common
+WORM,header last,PIN,pinworm,obscure
 WORM,header last,RING,ringworm,common
 WORM,header last,ROUND,roundworm,common
 WORM,header last,SILK,silkworm,common
@@ -5511,7 +5507,7 @@ WRITER,header last,COPY,copywriter,common
 WRITER,header last,GHOST,ghostwriter,common
 WRITER,header last,SCREEN,screenwriter,common
 WRITER,header last,SCRIPT,scriptwriter,common
-WRITER,header last,SKY,skywriter,common
+WRITER,header last,SKY,skywriter,obscure
 WRITER,header last,SONG,songwriter,common
 WRITER,header last,SPEECH,speechwriter,common
 WRITER,header last,TYPE,typewriter,common

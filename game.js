@@ -8,7 +8,7 @@
 //    1. Setup              engine, puzzle list, small helpers, browser storage
 //    2. Which day          today's date, the date on screen, finding its puzzle
 //    3. Game state         the puzzle on screen and the player's progress in it
-//    4. Rarity             colors and points for less expected answers
+//    4. Rarity             colors for less expected answers
 //    5. Moves              select a cell, guess, free a word, arrow keys
 //    6. Drawing the page   title, guess pips, grid, entry box
 //    7. Results            end-of-game panel, share text, countdown
@@ -129,6 +129,7 @@
   const rowHeader = (i) => puzzle.rows[Math.floor(i / colCount)];
   const colHeader = (i) => puzzle.cols[i % colCount];
   const keyAnswer = (i) => puzzle.answers[Math.floor(i / colCount)][i % colCount];
+  const keyIndexOf = (word) => puzzle.answers.flat().indexOf(word); // which cell the key uses this word for
   const cellName = (i) => rowHeader(i).word + " × " + colHeader(i).word;
   const cellElement = (i) => $("grid").querySelector('.cell[data-i="' + i + '"]');
 
@@ -142,23 +143,49 @@
   // The number of the cell holding this word, or -1.
   function whereUsed(word) { return progress.cells.findIndex((cell) => cell.word === word); }
 
+  function isOnlyAnswer(i) { return analysis().cells[i].cands.length === 1; }
+
   // Every accepted word per cell, the traps and the solution count. Slow, so worked out once per puzzle.
   function analysis() { return cachedAnalysis || (cachedAnalysis = Engine.analyse(puzzle, 20000)); }
 
-  // Open cells whose every valid word is already placed elsewhere (a sprung trap).
-  function deadCells() {
-    const dead = [];
-    analysis().cells.forEach((cell, i) => {
-      if (!progress.cells[i].word && cell.cands.every((word) => whereUsed(word) >= 0)) dead.push(i);
-    });
-    return dead;
+  // Before a correct word goes into cell `at`, check every other open cell could still be
+  // filled with its own different word. Returns null if it's fine, or { cell, only } naming
+  // the cell that would be stranded (only: true when this word is that cell's only answer).
+  // This is what keeps a puzzle from ever reaching a "no word left" dead end.
+  function wouldStrand(at, word) {
+    const cells = analysis().cells;
+    const open = cells.map((_, i) => i).filter((i) => i !== at && !progress.cells[i].word);
+
+    const onlyHere = open.find((i) => cells[i].cands.length === 1 && cells[i].cands[0] === word);
+    if (onlyHere !== undefined) return { cell: onlyHere, only: true };
+
+    const taken = new Set(progress.cells.map((cell) => cell.word).filter(Boolean)).add(word);
+    const options = new Map(open.map((i) => [i, cells[i].cands.filter((w) => !taken.has(w))]));
+
+    // Match each open cell to a distinct word (augmenting paths); a cell that can't be matched is stranded.
+    const holder = new Map(); // word -> cell using it
+    let involved;              // cells in the last failed search: the group that's short of words
+    const assign = (i, seen) => {
+      involved.add(i);
+      return options.get(i).some((w) => {
+        if (seen.has(w)) return false;
+        seen.add(w);
+        if (!holder.has(w) || assign(holder.get(w), seen)) { holder.set(w, i); return true; }
+        return false;
+      });
+    };
+    const stuck = open.sort((a, b) => options.get(a).length - options.get(b).length)
+      .find((i) => { involved = new Set(); return !assign(i, new Set()); });
+    if (stuck === undefined) return null;
+    // Name the cell in that group that wanted this word, since that's the one it visibly takes from.
+    const wanted = [...involved].find((i) => cells[i].cands.includes(word));
+    return { cell: wanted !== undefined ? wanted : stuck, only: false };
   }
 
   // ---------------------------------------------------------------------------
   // 4. Rarity
   // ---------------------------------------------------------------------------
 
-  const RARITY_POINTS = { common: 0, uncommon: 1, rare: 2, ultra: 3 };
 
   // Shown in the rarity guide: [answer, compound with one header, compound with the other]
   const RARITY_EXAMPLES = {
@@ -176,10 +203,6 @@
     const counts = { common: 0, uncommon: 0, rare: 0, ultra: 0 };
     progress.cells.forEach((cell, i) => { if (cell.word) counts[rarityOf(i)]++; });
     return counts;
-  }
-  function rarityPoints() {
-    const counts = rarityCounts();
-    return Object.keys(counts).reduce((sum, id) => sum + counts[id] * RARITY_POINTS[id], 0);
   }
 
   // ---------------------------------------------------------------------------
@@ -226,7 +249,13 @@
     // Repeats are free: explain, don't charge a guess.
     const usedAt = whereUsed(word);
     if (usedAt >= 0) {
-      setMessage(`${word} is already used in ${cellName(usedAt)}. Each word goes in once.`, "info");
+      // Answers can't be repeated. Say so, and point out when a cell depends on this word.
+      const onlyHere = isOnlyAnswer(at) && analysis().cells[at].cands[0] === word;
+      const onlyThere = isOnlyAnswer(usedAt);
+      setMessage(
+        onlyHere ? `${word} is the only answer here, but it's already used in ${cellName(usedAt)}. Answers can't be repeated. Tap that cell to free it (costs a guess).`
+        : onlyThere ? `${word} is already used in ${cellName(usedAt)}, where it's the only answer. Answers can't be repeated.`
+        : `${word} is already used in ${cellName(usedAt)}. Answers can't be repeated.`, "info");
       animate(usedAt, "pop");
       return;
     }
@@ -238,6 +267,18 @@
     // A real guess. It's right if the word makes a compound with both headers.
     const withRow = Engine.compound(rowHeader(at), word), withCol = Engine.compound(colHeader(at), word);
     const correct = withRow && withCol;
+
+    // Right word, wrong place: it's needed elsewhere. Explain, don't place it, don't charge a guess.
+    // (Skipped if the puzzle was already stuck, e.g. progress saved before this check existed.)
+    const strand = correct && !wouldStrand(-1, null) && wouldStrand(at, word);
+    if (strand) {
+      setMessage(strand.only
+        ? `${word} works here (${withRow}, ${withCol}), but it can't be used here. It's the only answer for ${cellName(strand.cell)}.`
+        : `${word} works here (${withRow}, ${withCol}), but it can't be used here. ${cellName(strand.cell)} would be left without an answer.`, "info");
+      animate(strand.cell, "pop");
+      $("input").value = ""; renderEntry();
+      return;
+    }
     progress.guessesUsed++; cell.attempts++;
     progress.history.push(correct ? "hit" : "miss");
     if (correct) {
@@ -263,10 +304,6 @@
       selectFirstOpen(at + 1);
       animate(at, "pop");
       $("input").focus({ preventScroll: true });
-      const dead = deadCells();
-      if (dead.length) {
-        setMessage(`✓ ${withRow} + ${withCol}. Heads up: no word is left for ${cellName(dead[0])}. Tap a solved cell to free its word.`, "info");
-      }
     } else {
       renderGrid(); renderEntry();
       animate(at, "shake");
@@ -343,7 +380,7 @@
   }
 
   function renderGrid() {
-    const grid = $("grid"), dead = deadCells();
+    const grid = $("grid");
     grid.className = "grid n" + rowCount;
     grid.style.gridTemplateColumns = `minmax(64px, 0.9fr) repeat(${colCount}, 1fr)`;
     let html = `<div class="corner">${solvedCount()}/${cellCount()}<br>solved</div>`;
@@ -352,13 +389,13 @@
       html += headerCellHTML(header, "row");
       for (let c = 0; c < colCount; c++) {
         const i = r * colCount + c;
-        html += cellHTML(i, dead.includes(i));
+        html += cellHTML(i);
       }
     });
     grid.innerHTML = html;
   }
 
-  function cellHTML(i, isDead) {
+  function cellHTML(i) {
     const cell = progress.cells[i];
     const classes = ["cell"];
     const missMarks = cell.misses.length ? `<div class="tries">${"×".repeat(cell.misses.length)}</div>` : "";
@@ -382,7 +419,6 @@
     }
 
     if (selected === i) classes.push("sel");
-    if (!progress.over && isDead) { classes.push("dead"); inner += '<div class="deadtag">no word left</div>'; }
 
     const label = cellName(i) + (cell.word ? `, solved: ${cell.word} (${rarityLabel(rarityOf(i))})` : ", empty");
     return `<button class="${classes.join(" ")}" data-i="${i}" role="gridcell" aria-label="${label}"` +
@@ -464,10 +500,6 @@
       `<div class="share" id="shareText">${shareText()}</div>` +
       '<div class="row-btns"><button class="primary" id="copyBtn">Copy result</button></div>' +
       '<div class="countdown" id="countdown"></div>' +
-      '<div class="scores">' +
-        `<div class="score"><b>${progress.missCount}</b><span>Simple score: misses (lower wins)</span></div>` +
-        `<div class="score"><b>${rarityPoints()}</b><span>Rarity points (higher = more creative)</span></div>` +
-      "</div>" +
       (isPreview() ? "" : `<div class="stats-block"><h3>Your stats</h3>${statsHTML()}</div>`) +
       `<div class="review"><h3>Answer review</h3>${analysis().cells.map(reviewRowHTML).join("")}</div>`;
 
@@ -482,11 +514,19 @@
     const others = cell.cands.filter((word) => word !== mine && word !== intended && !trapWords.includes(word));
 
     const badges = (mine ? rarityBadge(rarityOf(i)) : '<span class="badge miss">unsolved</span>') +
+      (cell.cands.length === 1 ? '<span class="badge only">only answer</span>' : "") +
       (trapWords.length ? '<span class="badge trap">trap</span>' : "");
     const keyNote = mine !== intended ? ` <span class="key-note">(key: ${intended})</span>` : "";
 
     const notes = [];
-    if (trapWords.length) notes.push(trapWords.join(", ") + " fits here but is needed elsewhere");
+    // A trap word fits here too, but the key needs it in another cell (and answers can't repeat).
+    [...new Set(trapWords)].forEach((word) => {
+      const j = keyIndexOf(word);
+      if (j < 0) return;
+      notes.push(isOnlyAnswer(j)
+        ? `${word} also fits here, but it's the only answer for ${cellName(j)}`
+        : `${word} also fits here, but it's needed for ${cellName(j)}`);
+    });
     if (others.length) notes.push("also valid: " + others.slice(0, 6).join(", ").toLowerCase());
 
     return `<div class="rv"><div><span class="k">${cellName(i)}</span>: ${mine || "—"}${keyNote}${badges}</div>` +
@@ -547,7 +587,7 @@
   // 8. Stats and streaks
   // ---------------------------------------------------------------------------
   // Only the real day's puzzle counts (not previews of other dates).
-  // Saved as { days: { "2026-11-21": { won, misses, points } } }.
+  // Saved as { days: { "2026-11-21": { won, misses } } }.
 
   let statsInMemory = null; // keeps stats for this visit if the browser won't store them
   function loadStats() { return load(STORE.stats, null) || statsInMemory || { days: {} }; }
@@ -557,7 +597,7 @@
     if (isPreview()) return;
     const stats = loadStats();
     if (stats.days[shownIso]) return; // already recorded
-    stats.days[shownIso] = { won: solvedCount() === cellCount(), misses: progress.missCount, points: rarityPoints() };
+    stats.days[shownIso] = { won: solvedCount() === cellCount(), misses: progress.missCount };
     saveStats(stats);
   }
 
@@ -624,7 +664,7 @@
       const [answer, first, second] = RARITY_EXAMPLES[tier.id];
       return `<div class="tier rar-${tier.id}">` +
         `<div class="mini"><b>${answer}</b><span>${first}<br>${second}</span></div>` +
-        `<div><h3>${tier.label} <small>${plural(RARITY_POINTS[tier.id], "point")}</small></h3><p>${tier.desc}</p></div></div>`;
+        `<div><h3>${tier.label}</h3><p>${tier.desc}</p></div></div>`;
     }).join("");
     $("rarityGuide").showModal();
   }
