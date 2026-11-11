@@ -7,21 +7,21 @@ var OVERLAP_PUZZLES = [
     date: "2026-11-10", day: "Mon", title: "Warm-up",
     note: "Common headers. Every header comes before the word you write.",
     rows: [{ word: "FIRE", dir: "pre" }, { word: "HEAD", dir: "pre" }, { word: "FOOT", dir: "pre" }],
-    cols: [{ word: "SUN", dir: "pre" }, { word: "BACK", dir: "pre" }, { word: "HAND", dir: "pre" }],
+    cols: [{ word: "SNOW", dir: "pre" }, { word: "BACK", dir: "pre" }, { word: "HAND", dir: "pre" }],
     answers: [
-      ["LIGHT", "WATER", "BALL"],
-      ["DRESS", "ACHE", "STAND"],
-      ["BATH", "REST", "HOLD"]
+      ["MAN", "LIGHT", "BALL"],
+      ["BOARD", "ACHE", "STAND"],
+      ["FALL", "REST", "HOLD"]
     ]
   },
   {
     date: "2026-11-11", day: "Wed", title: "Weather Report",
     note: "Trap cells. The obvious answer is often needed somewhere else.",
     rows: [{ word: "SEA", dir: "pre" }, { word: "SNOW", dir: "pre" }, { word: "RAIN", dir: "pre" }],
-    cols: [{ word: "WATER", dir: "pre" }, { word: "AIR", dir: "pre" }, { word: "STAR", dir: "pre" }],
+    cols: [{ word: "WATER", dir: "pre" }, { word: "AIR", dir: "pre" }, { word: "FOOT", dir: "pre" }],
     answers: [
-      ["FRONT", "PORT", "FISH"],
-      ["LINE", "FIELD", "BOARD"],
+      ["FRONT", "PORT", "BOARD"],
+      ["LINE", "FIELD", "BALL"],
       ["PROOF", "DROP", "FALL"]
     ]
   },
@@ -31,21 +31,21 @@ var OVERLAP_PUZZLES = [
     rows: [{ word: "BALL", dir: "post" }, { word: "LIGHT", dir: "post" }, { word: "HOUSE", dir: "post" }],
     cols: [{ word: "BOARD", dir: "post" }, { word: "MAN", dir: "post" }, { word: "FLY", dir: "post" }],
     answers: [
-      ["SNOW", "FOOT", "BUTTER"],
-      ["HEAD", "FIRE", "BLACK"],
-      ["WHITE", "ICE", "GREEN"]
+      ["SNOW", "STICK", "BUTTER"],
+      ["HEAD", "FOOT", "BLACK"],
+      ["WHITE", "FIRE", "GREEN"]
     ]
   },
   {
     date: "2026-11-15", day: "Sun", title: "The Big One",
     note: "A 4×4 grid. Start with the cells that have only one answer.",
     rows: [{ word: "FIRE", dir: "pre" }, { word: "HEAD", dir: "pre" }, { word: "FOOT", dir: "pre" }, { word: "SNOW", dir: "pre" }],
-    cols: [{ word: "SUN", dir: "pre" }, { word: "BACK", dir: "pre" }, { word: "HAND", dir: "pre" }, { word: "WATER", dir: "pre" }],
+    cols: [{ word: "BLACK", dir: "pre" }, { word: "BACK", dir: "pre" }, { word: "HAND", dir: "pre" }, { word: "WATER", dir: "pre" }],
     answers: [
-      ["LIGHT", "WATER", "WORK", "PROOF"],
-      ["DRESS", "ACHE", "STAND", "WAY"],
-      ["BATH", "REST", "HOLD", "FALL"],
-      ["SUIT", "BOARD", "BALL", "LINE"]
+      ["FLY", "SIDE", "WORK", "PROOF"],
+      ["BOARD", "ACHE", "STAND", "WAY"],
+      ["LIGHT", "REST", "HOLD", "FALL"],
+      ["BIRD", "DROP", "BALL", "LINE"]
     ]
   }
 ];

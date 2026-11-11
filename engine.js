@@ -32,6 +32,21 @@ var OverlapEngine = (function () {
     }
   }
 
+  // Review pass from words.js: drop bad pairs, show some as two words, demote others.
+  function applyReview(review) {
+    if (!review) return;
+    var each = function (list, fn) {
+      String(list || "").split(/\s+/).filter(Boolean).forEach(function (pair) {
+        var p = pair.split("+"), key = norm(p[0]) + "|" + norm(p[1]);
+        if (index[key]) fn(key, p);
+      });
+    };
+    each(review.remove, function (key) { delete index[key]; });
+    each(review.phrase, function (key, p) { index[key].d = (p[0] + " " + p[1]).toLowerCase(); });
+    each(review.closed, function (key, p) { index[key].d = (p[0] + p[1]).toLowerCase(); });
+    each(review.obscure, function (key) { index[key].c = false; });
+  }
+
   function partnerEntry(map, h) { return map[h] || (map[h] = { all: new Set(), common: new Set() }); }
 
   function build(words) {
@@ -46,6 +61,7 @@ var OverlapEngine = (function () {
         var e = parseEntry(raw); add(e.w, h, e.phrase, e.obscure);
       });
     });
+    applyReview(words.REVIEW);
     partnerSets = { pre: {}, post: {} };
     Object.keys(index).forEach(function (k) {
       var p = k.split("|"), common = index[k].c;

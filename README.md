@@ -15,6 +15,8 @@ A daily compound-word grid. Each cell needs one word that joins both its row and
 | `puzzles.js` | Hand-written grids for specific dates (launch week) |
 | `locked.js` | Generated grids locked to dates by `tools/lock.js`. These never change. Any date not in either file is generated live |
 | `tools/lock.js` | Locks upcoming days (see below) |
+| `tools/export.js` | Writes `compounds.csv` and `COMPOUNDS.md`, the full list of accepted compounds, for review |
+| `favicon.svg` | The two-overlapping-O icon (also inlined in `index.html`) |
 | `engine.js` | Answer checking, puzzle analysis and the daily generator, used by both the game and the tools |
 | `tools/check.js` | Puzzle-writing helper (see below) |
 
@@ -93,6 +95,17 @@ node tools/lock.js 2027-01-09 30    # lock 30 days from Jan 9
 Locked days are saved in `locked.js` and never change, even if `words.js` changes later. Only unlocked dates are re-rolled by word-list edits.
 Days are generated in order. Each one avoids headers from the past 7 days and answers from the past 2. If that's too strict for a given day, the window shrinks.
 Nov 10, 2026 – Jan 8, 2027 is currently locked. Run the tool again before then, then rebuild with `node tools/bundle.js`.
+
+## Reviewing the word list
+
+`COMPOUNDS.md` (readable on GitHub) and `compounds.csv` (for a spreadsheet) list every accepted compound under both of its words.
+To fix one, edit the `REVIEW` section near the bottom of `words.js`:
+- `remove`: not a real everyday compound, a brand name, or a fragment like CRAN-berry
+- `phrase`: shown as two words (best man)
+- `closed`: shown as one word (tailwind)
+- `obscure`: accepted as a guess, never the intended answer
+
+Then run `node tools/check.js --quiet`. If any locked days break, re-lock them with `node tools/lock.js <first broken date> <days> --force`. Finally run `node tools/export.js` and `node tools/bundle.js`.
 
 ## Open questions — current answers
 
