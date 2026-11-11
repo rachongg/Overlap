@@ -631,7 +631,8 @@
     const badges = (mine ? rarityBadge(rarityOf(i)) : '<span class="badge miss">unsolved</span>') +
       (cell.cands.length === 1 ? '<span class="badge only">only answer</span>' : "") +
       (trapWords.length ? '<span class="badge trap" title="Trap: a word that fits here is needed in another cell">trap</span>' : "");
-    const keyNote = mine !== intended ? ` <span class="key-note">(key: ${intended})</span>` : "";
+    // Unsolved cells show the key answer itself; solved-with-another-word cells note the key.
+    const keyNote = mine && mine !== intended ? ` <span class="key-note">(key: ${intended})</span>` : "";
 
     // A word chip; tapping it shows that word's two compounds in the dictionary.
     const chip = (word, note) => `<button class="chip" data-def="${i}" data-word="${word}" title="Definitions">` +
@@ -651,7 +652,7 @@
     const defWord = mine || intended;
     const define = `<button class="defbtn" data-def="${i}" data-word="${defWord}">📖 Define</button>`;
     return `<div class="rv"><div class="rv-head"><div><span class="k">${cellName(i)}</span>` +
-      `<span class="ans">${mine || "—"}</span>${keyNote}${badges}</div>${define}</div>` +
+      `<span class="ans">${mine || intended}</span>${keyNote}${badges}</div>${define}</div>` +
       lists + "</div>";
   }
 
