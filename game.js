@@ -98,10 +98,11 @@
     for (let i = 0; i < p.rows.length * p.cols.length; i++) {
       cells.push({ word: null,     // the word placed here
                    misses: [],     // wrong words tried here
-                   attempts: 0 }); // guesses spent here, right or wrong
+                   attempts: 0,    // guesses spent here, right or wrong
+                   hint: null });  // { word, shown }: the hinted word and how many letters are revealed
     }
-    return { cells, guessesUsed: 0, missCount: 0, over: false,
-             history: [] };        // one "hit" or "miss" per guess spent, in order (colors the pips)
+    return { cells, guessesUsed: 0, missCount: 0, over: false, hintsUsed: 0,
+             history: [] };        // one "hit", "miss" or "hint" per guess spent, in order (colors the pips)
   }
 
   // Progress is saved per date and per exact grid, so if a puzzle is ever corrected, players start it fresh.
@@ -180,6 +181,112 @@
     // Name the cell in that group that wanted this word, since that's the one it visibly takes from.
     const wanted = [...involved].find((i) => cells[i].cands.includes(word));
     return { cell: wanted !== undefined ? wanted : stuck, only: false };
+  }
+
+  // --- hints ---
+  // A hint reveals one more letter of a word that fits the selected cell, for one guess.
+  // The hinted word is always one that can legally go there (not used, doesn't strand another cell),
+  // preferring the intended answer. A hint can't spend your last guess, and never shows the whole word.
+  function hintWordFor(i) {
+    const current = progress.cells[i].hint;
+    const legal = (w) => whereUsed(w) < 0 && !wouldStrand(i, w);
+    if (current && legal(current.word)) return current.word;
+    const options = analysis().cells[i].cands.filter(legal);
+    const key = keyAnswer(i);
+    return options.includes(key) ? key
+      : options.find((w) => Engine.isCommon(rowHeader(i), w) && Engine.isCommon(colHeader(i), w)) || options[0] || null;
+  }
+  function hintPattern(hint) { return hint.word.split("").map((ch, k) => (k < hint.shown ? ch : "_")).join(" "); }
+  function canHint(i) {
+    const cell = progress.cells[i];
+    if (progress.over || cell.word || guessesLeft() <= 1) return false;
+    const word = hintWordFor(i);
+    return !!word && !(cell.hint && cell.hint.word === word && cell.hint.shown >= word.length - 1);
+  }
+  function useHint() {
+    if (selected === null || !canHint(selected)) return;
+    const cell = progress.cells[selected], word = hintWordFor(selected);
+    cell.hint = { word, shown: cell.hint && cell.hint.word === word ? cell.hint.shown + 1 : 1 };
+    progress.guessesUsed++; progress.hintsUsed = (progress.hintsUsed || 0) + 1;
+    progress.history.push("hint");
+    saveProgress();
+    renderStatus(); renderGrid(); renderEntry();
+    setMessage(`Hint: ${hintPattern(cell.hint)} (${word.length} letters). That cost a guess.`, "info");
+    $("input").focus({ preventScroll: true });
+  }
+
+  // --- dictionary definitions (Wiktionary), to show answers are real words ---
+  // Fetched only when the player asks, cached for the session. Text is inserted as plain text.
+  const definitionCache = new Map();
+  function plainText(html) { return new DOMParser().parseFromString(html || "", "text/html").body.textContent.trim(); }
+  function lookUp(term) {
+    if (definitionCache.has(term)) return definitionCache.get(term);
+    const request = (async () => {
+      const url = "https://en.wiktionary.org/api/rest_v1/page/definition/" + encodeURIComponent(term.replace(/ /g, "_"));
+      const res = await fetch(url);
+      if (res.status === 404) return null;                 // genuinely no entry
+      if (!res.ok) throw new Error("dictionary " + res.status); // busy or offline: say so, retry later
+      const data = await res.json();
+      const senses = [];
+      (data.en || []).forEach((entry) => (entry.definitions || []).forEach((d) => {
+        const text = plainText(d.definition);
+        if (text) senses.push({ pos: entry.partOfSpeech || "", text });
+      }));
+      if (!senses.length) return null;
+      // "Alternative spelling of snow line." -> show snow line's entry instead.
+      const alt = senses[0].text.match(/^Alternative (?:spelling|form|letter-case form) of (.+?)\.?$/i);
+      if (alt && alt[1].toLowerCase() !== term) {
+        const target = await lookUp(alt[1].toLowerCase());
+        if (target) return Object.assign({}, target, { via: alt[1] });
+      }
+      return { senses: senses.slice(0, 2) };
+    })().catch(() => {
+      definitionCache.delete(term); // don't remember failures, so the next tap tries again
+      return { error: true };
+    });
+    definitionCache.set(term, request);
+    return request;
+  }
+  function wiktionaryLink(term) { return "https://en.wiktionary.org/wiki/" + encodeURIComponent(term.replace(/ /g, "_")); }
+
+  // Opens the dictionary popup for a word placed in cell i (both of its compounds).
+  function showDefinitions(i, word) {
+    const terms = [Engine.compound(rowHeader(i), word), Engine.compound(colHeader(i), word)].filter(Boolean);
+    const body = $("defBody");
+    body.textContent = "";
+    $("defTitle").textContent = word;
+    terms.forEach((term) => {
+      const block = document.createElement("div");
+      block.className = "def";
+      const head = document.createElement("h3");
+      head.textContent = term;
+      const text = document.createElement("div");
+      text.className = "def-text";
+      text.textContent = "Looking it up…";
+      const link = document.createElement("a");
+      link.href = wiktionaryLink(term); link.target = "_blank"; link.rel = "noopener";
+      link.textContent = "Wiktionary ↗";
+      block.append(head, text, link);
+      body.append(block);
+      lookUp(term).then((entry) => {
+        text.textContent = "";
+        if (!entry) { text.textContent = "No dictionary entry found."; return; }
+        if (entry.error) { text.textContent = "Couldn't reach the dictionary just now. Close this and try again in a moment."; return; }
+        if (entry.via) {
+          const via = document.createElement("div");
+          via.className = "def-via";
+          via.textContent = `Also written “${entry.via}”`;
+          text.append(via);
+        }
+        entry.senses.forEach((sense) => {
+          const line = document.createElement("p");
+          if (sense.pos) { const pos = document.createElement("i"); pos.textContent = sense.pos.toLowerCase() + " "; line.append(pos); }
+          line.append(sense.text);
+          text.append(line);
+        });
+      });
+    });
+    $("defDialog").showModal();
   }
 
   // ---------------------------------------------------------------------------
@@ -398,7 +505,8 @@
   function cellHTML(i) {
     const cell = progress.cells[i];
     const classes = ["cell"];
-    const missMarks = cell.misses.length ? `<div class="tries">${"×".repeat(cell.misses.length)}</div>` : "";
+    const missMarks = (cell.hint && !cell.word ? `<div class="hintpat">${hintPattern(cell.hint)}</div>` : "") +
+      (cell.misses.length ? `<div class="tries">${"×".repeat(cell.misses.length)}</div>` : "");
     let inner;
 
     if (cell.word) {
@@ -438,6 +546,7 @@
     if (progress.over) { $("entry").hidden = true; return; }
     $("entry").hidden = false; $("form").hidden = false;
 
+    $("hintBtn").hidden = true;
     if (selected === null) {
       $("preview").innerHTML = '<div class="hint">Tap a cell to start.</div>';
       input.disabled = true; button.disabled = true; input.placeholder = "Pick a cell";
@@ -449,14 +558,20 @@
     $("form").hidden = !!placed;
     if (placed) {
       $("preview").innerHTML = `<div class="hint">${placed} is placed here. Free it up to use ${placed} somewhere else?<br>` +
+        `<button class="defbtn" id="defBtn">📖 Define</button> ` +
         `<button class="ghost freebtn" id="freeBtn">Free up ${placed} · costs 1 guess</button></div>`;
       $("freeBtn").onclick = freeSelectedCell;
+      const at = selected;
+      $("defBtn").onclick = () => showDefinitions(at, placed);
       return;
     }
 
     const word = Engine.norm(input.value);
     $("preview").innerHTML = previewHTML(rowHeader(selected), word) + previewHTML(colHeader(selected), word);
     input.disabled = false; button.disabled = !word; input.placeholder = "Type a word";
+    $("hintBtn").hidden = false;
+    $("hintBtn").disabled = !canHint(selected);
+    $("hintBtn").title = guessesLeft() <= 1 ? "Hints can't use your last guess" : "Reveal a letter · costs 1 guess";
   }
 
   // --- small feedback ---
@@ -504,39 +619,52 @@
       `<div class="review"><h3>Answer review</h3>${analysis().cells.map(reviewRowHTML).join("")}</div>`;
 
     $("copyBtn").onclick = copyShareText;
+    box.onclick = (e) => {
+      const btn = e.target.closest("[data-def]");
+      if (btn) showDefinitions(+btn.dataset.def, btn.dataset.word);
+    };
     startCountdown();
   }
 
   // One line of the answer review: what the player wrote, the key, and what else would have worked.
   function reviewRowHTML(cell, i) {
     const mine = progress.cells[i].word, intended = keyAnswer(i);
-    const trapWords = analysis().traps.filter((t) => t.r === cell.r && t.c === cell.c).map((t) => t.word);
+    const trapWords = [...new Set(analysis().traps.filter((t) => t.r === cell.r && t.c === cell.c).map((t) => t.word))];
     const others = cell.cands.filter((word) => word !== mine && word !== intended && !trapWords.includes(word));
 
     const badges = (mine ? rarityBadge(rarityOf(i)) : '<span class="badge miss">unsolved</span>') +
       (cell.cands.length === 1 ? '<span class="badge only">only answer</span>' : "") +
-      (trapWords.length ? '<span class="badge trap">trap</span>' : "");
+      (trapWords.length ? '<span class="badge trap" title="Trap: a word that fits here is needed in another cell">trap</span>' : "");
     const keyNote = mine !== intended ? ` <span class="key-note">(key: ${intended})</span>` : "";
 
-    const notes = [];
-    // A trap word fits here too, but the key needs it in another cell (and answers can't repeat).
-    [...new Set(trapWords)].forEach((word) => {
-      const j = keyIndexOf(word);
-      if (j < 0) return;
-      notes.push(isOnlyAnswer(j)
-        ? `${word} also fits here, but it's the only answer for ${cellName(j)}`
-        : `${word} also fits here, but it's needed for ${cellName(j)}`);
-    });
-    if (others.length) notes.push("also valid: " + others.slice(0, 6).join(", ").toLowerCase());
+    // A word chip; tapping it shows that word's two compounds in the dictionary.
+    const chip = (word, note) => `<button class="chip" data-def="${i}" data-word="${word}" title="Definitions">` +
+      `${word}${note ? `<small>(${note})</small>` : ""}</button>`;
 
-    return `<div class="rv"><div><span class="k">${cellName(i)}</span>: ${mine || "—"}${keyNote}${badges}</div>` +
-      (notes.length ? `<div class="alt">${notes.join(" · ")}</div>` : "") + "</div>";
+    let lists = "";
+    if (others.length) {
+      lists += `<div class="chips"><span class="chips-label">Also works here:</span>${others.map((w) => chip(w)).join("")}</div>`;
+    }
+    // Words that fit here too, but the key needs them in another cell (answers can't repeat).
+    const elsewhere = trapWords.map((word) => {
+      const j = keyIndexOf(word);
+      return j < 0 ? "" : chip(word, (isOnlyAnswer(j) ? "only answer for " : "for ") + cellName(j));
+    }).join("");
+    if (elsewhere) lists += `<div class="chips"><span class="chips-label">Needed elsewhere:</span>${elsewhere}</div>`;
+
+    const defWord = mine || intended;
+    const define = `<button class="defbtn" data-def="${i}" data-word="${defWord}">📖 Define</button>`;
+    return `<div class="rv"><div class="rv-head"><div><span class="k">${cellName(i)}</span>` +
+      `<span class="ans">${mine || "—"}</span>${keyNote}${badges}</div>${define}</div>` +
+      lists + "</div>";
   }
+
 
   // The text players paste to friends: 🟩 first try, 🟨 took more than one try, ⬜ unsolved.
   function shareText() {
     const day = shownDate.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-    const lines = [`Overlap · ${day} — ${solvedCount()}/${cellCount()}, ${missesText()}`];
+    const hints = progress.hintsUsed ? ` · ${plural(progress.hintsUsed, "hint")}` : "";
+    const lines = [`Overlap · ${day} — ${solvedCount()}/${cellCount()}, ${missesText()}${hints}`];
     for (let r = 0; r < rowCount; r++) {
       lines.push(progress.cells.slice(r * colCount, (r + 1) * colCount)
         .map((cell) => !cell.word ? "⬜" : cell.attempts > 1 ? "🟨" : "🟩").join(""));
@@ -764,6 +892,7 @@
 
   // The entry box
   $("form").addEventListener("submit", (e) => { e.preventDefault(); guess(); });
+  $("hintBtn").onclick = useHint;
   $("input").addEventListener("input", () => { setMessage("", ""); renderEntry(); });
   $("input").addEventListener("keydown", (e) => {
     // Up and down always move between cells. Left and right only do when the box is empty,

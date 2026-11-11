@@ -126,6 +126,7 @@ h1 .o2 { margin-left: -0.3em; color: var(--accent); mix-blend-mode: multiply; }
 .pip { flex: 1; height: 8px; border-radius: 4px; background: transparent; box-shadow: inset 0 0 0 1.5px var(--frame); transition: background .2s, box-shadow .2s; }
 .pip.hit { background: var(--green); box-shadow: none; }
 .pip.miss { background: var(--red); box-shadow: none; }
+.pip.hint { background: var(--yellow); box-shadow: none; }
 
 
 /* ---------- 5. Board ---------- */
@@ -228,9 +229,9 @@ h1 .o2 { margin-left: -0.3em; color: var(--accent); mix-blend-mode: multiply; }
 .review h3 { font-size: 11px; margin: 0 0 8px; color: var(--muted); font-weight: 800; text-transform: uppercase; letter-spacing: .1em; }
 .rv { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .rv:last-child { border-bottom: 0; }
-.rv .k { font-weight: 700; }
+.rv .k { display: block; font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .02em; }
+.rv .ans { font-family: var(--font-display); font-weight: 800; font-size: 19px; letter-spacing: .02em; margin-right: 2px; }
 .rv .key-note { color: var(--muted); }
-.rv .alt { color: var(--muted); font-size: 13px; margin-top: 2px; }
 
 
 /* ---------- 8. Stats ---------- */
@@ -355,6 +356,36 @@ dialog .close-btn { width: 100%; padding: 12px; }
   .panel { grid-area: panel; min-height: 0; overflow-y: auto; padding: 0 6px 12px; margin: 0 -6px; scrollbar-width: thin; }
   .panel .entry { margin-top: 4px; }
 }
+
+/* Hints */
+.hintbtn { display: block; width: 100%; margin-top: 8px; padding: 9px; font-size: 14px; color: var(--ink); }
+.hintbtn:disabled { opacity: .45; cursor: default; }
+.cell .hintpat { font-family: var(--font-display); font-weight: 800; font-size: clamp(11px, 2.6vw, 14px); letter-spacing: .08em; color: var(--yellow); }
+
+/* Dictionary definitions */
+#defDialog { max-width: 400px; }
+.def { padding: 10px 0; border-top: 1px solid var(--line); }
+.def h3 { margin: 0 0 4px; font-family: var(--font-display); font-weight: 800; font-size: 17px; }
+.def-text p { margin: 4px 0; font-size: 14px; line-height: 1.45; }
+.def-text i { color: var(--muted); }
+.def-via { font-size: 12px; color: var(--muted); }
+.def a { font-size: 12px; font-weight: 800; color: var(--accent); }
+/* Define button: a clear pill so it reads as tappable */
+.defbtn { flex: none; border: 1.5px solid var(--accent); background: var(--card); color: var(--accent); border-radius: 999px;
+  padding: 4px 11px; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+.defbtn:hover { background: var(--accent); color: var(--accent-ink); }
+.rv-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+/* Other answers as word chips (tap one for its definitions) */
+.chips { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 0; margin-top: 4px; }
+.chips-label { font-size: 12px; color: var(--muted); font-weight: 700; margin-right: 6px; }
+.chip { border: 0; background: none; color: var(--ink); padding: 0; font: inherit; font-size: 13px; font-weight: 700; letter-spacing: .02em; cursor: pointer; }
+.chip + .chip::before { content: "·"; color: var(--muted); margin: 0 7px; font-weight: 700; }
+.chip:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.chip small { font-weight: 600; font-size: 11px; color: var(--muted); margin-left: 4px; letter-spacing: 0; }
+
+/* How to play: compound word definition under the example */
+.compound-note { font-size: 13px; color: var(--muted); margin: -6px 0 14px; line-height: 1.4; }
+.tips .badge { margin-left: 2px; }
 </style>
 </head>
 <body>
@@ -421,6 +452,7 @@ dialog .close-btn { width: 100%; padding: 12px; }
           <input id="input" maxlength="16" placeholder="Pick a cell" aria-label="Your word" disabled spellcheck="false">
           <button class="primary" id="go" disabled>Guess</button>
         </form>
+        <button class="ghost hintbtn" id="hintBtn" type="button" hidden>💡 Hint · reveals a letter, costs 1 guess</button>
         <div class="msg" id="msg" aria-live="polite"></div>
       </section>
 
@@ -433,6 +465,13 @@ dialog .close-btn { width: 100%; padding: 12px; }
 </main>
 
 <!-- Dialogs -->
+<dialog id="defDialog">
+  <h2 id="defTitle"></h2>
+  <div id="defBody"></div>
+  <p class="fine">Definitions from Wiktionary, the free dictionary.</p>
+  <button class="primary" style="width:100%;padding:12px;margin-top:6px" onclick="this.closest('dialog').close()">Close</button>
+</dialog>
+
 <dialog id="statsDialog">
   <h2>Your stats</h2>
   <div id="statsBody"></div>
@@ -449,13 +488,14 @@ dialog .close-btn { width: 100%; padding: 12px; }
 
 <dialog id="help">
   <h2>How to play</h2>
-  <p class="lead">Find one word that fits <b>both</b> headers.</p>
+  <p class="lead">Overlap is a <b>compound word</b> puzzle. Find one word that joins <b>both</b> headers to make two compound words.</p>
 
-  <div class="demo" aria-label="Example: FIRE and SUN both join LIGHT">
-    <div class="demo-row"><span class="demo-h">FIRE<span class="slot">·</span></span><span class="demo-plus">+</span><span class="demo-h">SUN<span class="slot">·</span></span></div>
+  <div class="demo" aria-label="Example: SNOW and FOOT both join BALL">
+    <div class="demo-row"><span class="demo-h">SNOW<span class="slot">·</span></span><span class="demo-plus">+</span><span class="demo-h">FOOT<span class="slot">·</span></span></div>
     <div class="demo-arrow">↓</div>
-    <div class="demo-cell"><b>LIGHT</b><span>firelight · sunlight</span></div>
+    <div class="demo-cell"><b>BALL</b><span>snowball · football</span></div>
   </div>
+  <p class="compound-note">A compound word is two words joined together, like <i>snowball</i>, or a familiar two-word phrase, like <i>bus stop</i>.</p>
 
   <ol class="steps">
     <li><span><b>Tap a cell</b> and type a word.</span></li>
@@ -466,11 +506,11 @@ dialog .close-btn { width: 100%; padding: 12px; }
   <details class="tips">
     <summary>More tips</summary>
     <ul>
-      <li><b>The dot shows the order.</b> SUN· goes first (sunlight). ·BALL goes last (football).</li>
+      <li><b>The dot shows the order.</b> <b>TEA<span class="slot">·</span></b> goes first (teacup), <b><span class="slot">·</span>CAKE</b> goes last (cupcake).</li>
       <li><b>Any real answer counts.</b> Rarer answers get rarer colors. <a href="#" id="helpRarity">Rarity guide</a></li>
-      <li><b>One word, many cells.</b> A word can fit several cells, but you can only place it once. The game won't let you use a word where it would leave another cell without an answer.</li>
+      <li><b>What's a trap?</b> A cell where a tempting word fits, but that word is needed in another cell. Traps are tagged <span class="badge trap">trap</span> in the answer review after you finish.</li>
+      <li><b>Need a nudge?</b> Hint reveals one letter of the selected cell's answer. Each hint costs a guess.</li>
       <li><b>Change your mind?</b> Tap a solved cell to free its word. It costs a guess.</li>
-      <li><b>New grid daily.</b></li>
     </ul>
   </details>
 
@@ -1589,10 +1629,11 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
     for (let i = 0; i < p.rows.length * p.cols.length; i++) {
       cells.push({ word: null,     // the word placed here
                    misses: [],     // wrong words tried here
-                   attempts: 0 }); // guesses spent here, right or wrong
+                   attempts: 0,    // guesses spent here, right or wrong
+                   hint: null });  // { word, shown }: the hinted word and how many letters are revealed
     }
-    return { cells, guessesUsed: 0, missCount: 0, over: false,
-             history: [] };        // one "hit" or "miss" per guess spent, in order (colors the pips)
+    return { cells, guessesUsed: 0, missCount: 0, over: false, hintsUsed: 0,
+             history: [] };        // one "hit", "miss" or "hint" per guess spent, in order (colors the pips)
   }
 
   // Progress is saved per date and per exact grid, so if a puzzle is ever corrected, players start it fresh.
@@ -1671,6 +1712,112 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
     // Name the cell in that group that wanted this word, since that's the one it visibly takes from.
     const wanted = [...involved].find((i) => cells[i].cands.includes(word));
     return { cell: wanted !== undefined ? wanted : stuck, only: false };
+  }
+
+  // --- hints ---
+  // A hint reveals one more letter of a word that fits the selected cell, for one guess.
+  // The hinted word is always one that can legally go there (not used, doesn't strand another cell),
+  // preferring the intended answer. A hint can't spend your last guess, and never shows the whole word.
+  function hintWordFor(i) {
+    const current = progress.cells[i].hint;
+    const legal = (w) => whereUsed(w) < 0 && !wouldStrand(i, w);
+    if (current && legal(current.word)) return current.word;
+    const options = analysis().cells[i].cands.filter(legal);
+    const key = keyAnswer(i);
+    return options.includes(key) ? key
+      : options.find((w) => Engine.isCommon(rowHeader(i), w) && Engine.isCommon(colHeader(i), w)) || options[0] || null;
+  }
+  function hintPattern(hint) { return hint.word.split("").map((ch, k) => (k < hint.shown ? ch : "_")).join(" "); }
+  function canHint(i) {
+    const cell = progress.cells[i];
+    if (progress.over || cell.word || guessesLeft() <= 1) return false;
+    const word = hintWordFor(i);
+    return !!word && !(cell.hint && cell.hint.word === word && cell.hint.shown >= word.length - 1);
+  }
+  function useHint() {
+    if (selected === null || !canHint(selected)) return;
+    const cell = progress.cells[selected], word = hintWordFor(selected);
+    cell.hint = { word, shown: cell.hint && cell.hint.word === word ? cell.hint.shown + 1 : 1 };
+    progress.guessesUsed++; progress.hintsUsed = (progress.hintsUsed || 0) + 1;
+    progress.history.push("hint");
+    saveProgress();
+    renderStatus(); renderGrid(); renderEntry();
+    setMessage(`Hint: ${hintPattern(cell.hint)} (${word.length} letters). That cost a guess.`, "info");
+    $("input").focus({ preventScroll: true });
+  }
+
+  // --- dictionary definitions (Wiktionary), to show answers are real words ---
+  // Fetched only when the player asks, cached for the session. Text is inserted as plain text.
+  const definitionCache = new Map();
+  function plainText(html) { return new DOMParser().parseFromString(html || "", "text/html").body.textContent.trim(); }
+  function lookUp(term) {
+    if (definitionCache.has(term)) return definitionCache.get(term);
+    const request = (async () => {
+      const url = "https://en.wiktionary.org/api/rest_v1/page/definition/" + encodeURIComponent(term.replace(/ /g, "_"));
+      const res = await fetch(url);
+      if (res.status === 404) return null;                 // genuinely no entry
+      if (!res.ok) throw new Error("dictionary " + res.status); // busy or offline: say so, retry later
+      const data = await res.json();
+      const senses = [];
+      (data.en || []).forEach((entry) => (entry.definitions || []).forEach((d) => {
+        const text = plainText(d.definition);
+        if (text) senses.push({ pos: entry.partOfSpeech || "", text });
+      }));
+      if (!senses.length) return null;
+      // "Alternative spelling of snow line." -> show snow line's entry instead.
+      const alt = senses[0].text.match(/^Alternative (?:spelling|form|letter-case form) of (.+?)\.?$/i);
+      if (alt && alt[1].toLowerCase() !== term) {
+        const target = await lookUp(alt[1].toLowerCase());
+        if (target) return Object.assign({}, target, { via: alt[1] });
+      }
+      return { senses: senses.slice(0, 2) };
+    })().catch(() => {
+      definitionCache.delete(term); // don't remember failures, so the next tap tries again
+      return { error: true };
+    });
+    definitionCache.set(term, request);
+    return request;
+  }
+  function wiktionaryLink(term) { return "https://en.wiktionary.org/wiki/" + encodeURIComponent(term.replace(/ /g, "_")); }
+
+  // Opens the dictionary popup for a word placed in cell i (both of its compounds).
+  function showDefinitions(i, word) {
+    const terms = [Engine.compound(rowHeader(i), word), Engine.compound(colHeader(i), word)].filter(Boolean);
+    const body = $("defBody");
+    body.textContent = "";
+    $("defTitle").textContent = word;
+    terms.forEach((term) => {
+      const block = document.createElement("div");
+      block.className = "def";
+      const head = document.createElement("h3");
+      head.textContent = term;
+      const text = document.createElement("div");
+      text.className = "def-text";
+      text.textContent = "Looking it up…";
+      const link = document.createElement("a");
+      link.href = wiktionaryLink(term); link.target = "_blank"; link.rel = "noopener";
+      link.textContent = "Wiktionary ↗";
+      block.append(head, text, link);
+      body.append(block);
+      lookUp(term).then((entry) => {
+        text.textContent = "";
+        if (!entry) { text.textContent = "No dictionary entry found."; return; }
+        if (entry.error) { text.textContent = "Couldn't reach the dictionary just now. Close this and try again in a moment."; return; }
+        if (entry.via) {
+          const via = document.createElement("div");
+          via.className = "def-via";
+          via.textContent = `Also written “${entry.via}”`;
+          text.append(via);
+        }
+        entry.senses.forEach((sense) => {
+          const line = document.createElement("p");
+          if (sense.pos) { const pos = document.createElement("i"); pos.textContent = sense.pos.toLowerCase() + " "; line.append(pos); }
+          line.append(sense.text);
+          text.append(line);
+        });
+      });
+    });
+    $("defDialog").showModal();
   }
 
   // ---------------------------------------------------------------------------
@@ -1889,7 +2036,8 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
   function cellHTML(i) {
     const cell = progress.cells[i];
     const classes = ["cell"];
-    const missMarks = cell.misses.length ? `<div class="tries">${"×".repeat(cell.misses.length)}</div>` : "";
+    const missMarks = (cell.hint && !cell.word ? `<div class="hintpat">${hintPattern(cell.hint)}</div>` : "") +
+      (cell.misses.length ? `<div class="tries">${"×".repeat(cell.misses.length)}</div>` : "");
     let inner;
 
     if (cell.word) {
@@ -1929,6 +2077,7 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
     if (progress.over) { $("entry").hidden = true; return; }
     $("entry").hidden = false; $("form").hidden = false;
 
+    $("hintBtn").hidden = true;
     if (selected === null) {
       $("preview").innerHTML = '<div class="hint">Tap a cell to start.</div>';
       input.disabled = true; button.disabled = true; input.placeholder = "Pick a cell";
@@ -1940,14 +2089,20 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
     $("form").hidden = !!placed;
     if (placed) {
       $("preview").innerHTML = `<div class="hint">${placed} is placed here. Free it up to use ${placed} somewhere else?<br>` +
+        `<button class="defbtn" id="defBtn">📖 Define</button> ` +
         `<button class="ghost freebtn" id="freeBtn">Free up ${placed} · costs 1 guess</button></div>`;
       $("freeBtn").onclick = freeSelectedCell;
+      const at = selected;
+      $("defBtn").onclick = () => showDefinitions(at, placed);
       return;
     }
 
     const word = Engine.norm(input.value);
     $("preview").innerHTML = previewHTML(rowHeader(selected), word) + previewHTML(colHeader(selected), word);
     input.disabled = false; button.disabled = !word; input.placeholder = "Type a word";
+    $("hintBtn").hidden = false;
+    $("hintBtn").disabled = !canHint(selected);
+    $("hintBtn").title = guessesLeft() <= 1 ? "Hints can't use your last guess" : "Reveal a letter · costs 1 guess";
   }
 
   // --- small feedback ---
@@ -1995,39 +2150,52 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
       `<div class="review"><h3>Answer review</h3>${analysis().cells.map(reviewRowHTML).join("")}</div>`;
 
     $("copyBtn").onclick = copyShareText;
+    box.onclick = (e) => {
+      const btn = e.target.closest("[data-def]");
+      if (btn) showDefinitions(+btn.dataset.def, btn.dataset.word);
+    };
     startCountdown();
   }
 
   // One line of the answer review: what the player wrote, the key, and what else would have worked.
   function reviewRowHTML(cell, i) {
     const mine = progress.cells[i].word, intended = keyAnswer(i);
-    const trapWords = analysis().traps.filter((t) => t.r === cell.r && t.c === cell.c).map((t) => t.word);
+    const trapWords = [...new Set(analysis().traps.filter((t) => t.r === cell.r && t.c === cell.c).map((t) => t.word))];
     const others = cell.cands.filter((word) => word !== mine && word !== intended && !trapWords.includes(word));
 
     const badges = (mine ? rarityBadge(rarityOf(i)) : '<span class="badge miss">unsolved</span>') +
       (cell.cands.length === 1 ? '<span class="badge only">only answer</span>' : "") +
-      (trapWords.length ? '<span class="badge trap">trap</span>' : "");
+      (trapWords.length ? '<span class="badge trap" title="Trap: a word that fits here is needed in another cell">trap</span>' : "");
     const keyNote = mine !== intended ? ` <span class="key-note">(key: ${intended})</span>` : "";
 
-    const notes = [];
-    // A trap word fits here too, but the key needs it in another cell (and answers can't repeat).
-    [...new Set(trapWords)].forEach((word) => {
-      const j = keyIndexOf(word);
-      if (j < 0) return;
-      notes.push(isOnlyAnswer(j)
-        ? `${word} also fits here, but it's the only answer for ${cellName(j)}`
-        : `${word} also fits here, but it's needed for ${cellName(j)}`);
-    });
-    if (others.length) notes.push("also valid: " + others.slice(0, 6).join(", ").toLowerCase());
+    // A word chip; tapping it shows that word's two compounds in the dictionary.
+    const chip = (word, note) => `<button class="chip" data-def="${i}" data-word="${word}" title="Definitions">` +
+      `${word}${note ? `<small>(${note})</small>` : ""}</button>`;
 
-    return `<div class="rv"><div><span class="k">${cellName(i)}</span>: ${mine || "—"}${keyNote}${badges}</div>` +
-      (notes.length ? `<div class="alt">${notes.join(" · ")}</div>` : "") + "</div>";
+    let lists = "";
+    if (others.length) {
+      lists += `<div class="chips"><span class="chips-label">Also works here:</span>${others.map((w) => chip(w)).join("")}</div>`;
+    }
+    // Words that fit here too, but the key needs them in another cell (answers can't repeat).
+    const elsewhere = trapWords.map((word) => {
+      const j = keyIndexOf(word);
+      return j < 0 ? "" : chip(word, (isOnlyAnswer(j) ? "only answer for " : "for ") + cellName(j));
+    }).join("");
+    if (elsewhere) lists += `<div class="chips"><span class="chips-label">Needed elsewhere:</span>${elsewhere}</div>`;
+
+    const defWord = mine || intended;
+    const define = `<button class="defbtn" data-def="${i}" data-word="${defWord}">📖 Define</button>`;
+    return `<div class="rv"><div class="rv-head"><div><span class="k">${cellName(i)}</span>` +
+      `<span class="ans">${mine || "—"}</span>${keyNote}${badges}</div>${define}</div>` +
+      lists + "</div>";
   }
+
 
   // The text players paste to friends: 🟩 first try, 🟨 took more than one try, ⬜ unsolved.
   function shareText() {
     const day = shownDate.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-    const lines = [`Overlap · ${day} — ${solvedCount()}/${cellCount()}, ${missesText()}`];
+    const hints = progress.hintsUsed ? ` · ${plural(progress.hintsUsed, "hint")}` : "";
+    const lines = [`Overlap · ${day} — ${solvedCount()}/${cellCount()}, ${missesText()}${hints}`];
     for (let r = 0; r < rowCount; r++) {
       lines.push(progress.cells.slice(r * colCount, (r + 1) * colCount)
         .map((cell) => !cell.word ? "⬜" : cell.attempts > 1 ? "🟨" : "🟩").join(""));
@@ -2255,6 +2423,7 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
 
   // The entry box
   $("form").addEventListener("submit", (e) => { e.preventDefault(); guess(); });
+  $("hintBtn").onclick = useHint;
   $("input").addEventListener("input", () => { setMessage("", ""); renderEntry(); });
   $("input").addEventListener("keydown", (e) => {
     // Up and down always move between cells. Left and right only do when the box is empty,
