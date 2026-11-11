@@ -415,6 +415,19 @@
   }
 
 
+  // Take a placed word back out so it can go somewhere else. Free: no guess is used.
+  // Taking a word out only adds options, so it can never strand another cell.
+  function takeOutSelected() {
+    if (selected === null || progress.over) return;
+    const at = selected, cell = progress.cells[at], word = cell.word;
+    if (!word) return;
+    cell.word = null;
+    cell.attempts = cell.misses.length; // the removed word no longer counts as a try here
+    saveProgress();
+    select(at); // redraws the grid and the typing box for this now-empty cell
+    setMessage(`${word} taken out. You can use it somewhere else.`, "info");
+  }
+
   function showGameOver() {
     selected = null;
     renderAll();
@@ -508,6 +521,13 @@
 
     if (selected === i) classes.push("sel");
 
+    // A selected solved cell gets a small trash icon in its corner to take the word out.
+    if (cell.word && selected === i && !progress.over) {
+      inner += `<span class="cell-trash" data-takeout="${i}" role="button" aria-label="Take out ${cell.word}" title="Take out ${cell.word}">` +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h8a1.5 1.5 0 0 0 1.5-1.5L18.5 7M9 7V4.5h6V7"/></svg></span>';
+    }
+
     const label = cellName(i) + (cell.word ? `, solved: ${cell.word} (${rarityLabel(rarityOf(i))})` : ", empty");
     return `<button class="${classes.join(" ")}" data-i="${i}" role="gridcell" aria-label="${label}"` +
       `${progress.over ? " disabled" : ""}>${inner}</button>`;
@@ -533,7 +553,8 @@
       return;
     }
 
-    // A solved cell: just show its word. (Definitions wait for the answer review at the end.)
+    // A solved cell: just show its word. The trash icon on the cell takes it out.
+    // (Definitions wait for the answer review at the end.)
     const placed = progress.cells[selected].word;
     $("form").hidden = !!placed;
     if (placed) {
@@ -861,6 +882,8 @@
   $("grid").addEventListener("click", (e) => {
     const peekLink = e.target.closest("[data-peek]");
     if (peekLink) { e.stopPropagation(); togglePeek(+peekLink.dataset.peek); return; }
+    const trash = e.target.closest("[data-takeout]");
+    if (trash) { e.stopPropagation(); selected = +trash.dataset.takeout; takeOutSelected(); return; }
     const cell = e.target.closest(".cell");
     if (cell && !cell.disabled) select(+cell.dataset.i);
   });

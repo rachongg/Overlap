@@ -392,6 +392,10 @@ dialog .close-btn { width: 100%; padding: 12px; }
 /* How to play: compound word definition under the example */
 .compound-note { font-size: 13px; color: var(--muted); margin: -6px 0 14px; line-height: 1.4; }
 .tips .badge { margin-left: 2px; }
+.cell-trash { position: absolute; top: 5px; right: 5px; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center;
+  color: var(--muted); background: var(--card); box-shadow: 0 1px 3px rgba(67,54,79,.18); cursor: pointer; }
+.cell-trash svg { width: 15px; height: 15px; }
+.cell-trash:hover { color: var(--red); }
 </style>
 </head>
 <body>
@@ -521,6 +525,7 @@ dialog .close-btn { width: 100%; padding: 12px; }
       <li><b>The dot shows the order.</b> <b>TEA<span class="slot">·</span></b> goes first (teacup), <b><span class="slot">·</span>CAKE</b> goes last (cupcake).</li>
       <li><b>Any real answer counts.</b> Rarer answers get rarer colors. <a href="#" id="helpRarity">Rarity guide</a></li>
       <li><b>What's a trap?</b> A cell where a tempting word fits, but that word is needed in another cell. Traps are tagged <span class="badge trap">trap</span> in the answer review after you finish.</li>
+      <li><b>Changed your mind?</b> Select a solved cell and tap the trash icon to take its word out and use it somewhere else. It's free.</li>
       <li><b>Need a nudge?</b> Hint reveals one letter of the selected cell's answer. Each hint costs a guess.</li>
     </ul>
   </details>
@@ -1957,6 +1962,19 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
   }
 
 
+  // Take a placed word back out so it can go somewhere else. Free: no guess is used.
+  // Taking a word out only adds options, so it can never strand another cell.
+  function takeOutSelected() {
+    if (selected === null || progress.over) return;
+    const at = selected, cell = progress.cells[at], word = cell.word;
+    if (!word) return;
+    cell.word = null;
+    cell.attempts = cell.misses.length; // the removed word no longer counts as a try here
+    saveProgress();
+    select(at); // redraws the grid and the typing box for this now-empty cell
+    setMessage(`${word} taken out. You can use it somewhere else.`, "info");
+  }
+
   function showGameOver() {
     selected = null;
     renderAll();
@@ -2050,6 +2068,13 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
 
     if (selected === i) classes.push("sel");
 
+    // A selected solved cell gets a small trash icon in its corner to take the word out.
+    if (cell.word && selected === i && !progress.over) {
+      inner += `<span class="cell-trash" data-takeout="${i}" role="button" aria-label="Take out ${cell.word}" title="Take out ${cell.word}">` +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h8a1.5 1.5 0 0 0 1.5-1.5L18.5 7M9 7V4.5h6V7"/></svg></span>';
+    }
+
     const label = cellName(i) + (cell.word ? `, solved: ${cell.word} (${rarityLabel(rarityOf(i))})` : ", empty");
     return `<button class="${classes.join(" ")}" data-i="${i}" role="gridcell" aria-label="${label}"` +
       `${progress.over ? " disabled" : ""}>${inner}</button>`;
@@ -2075,7 +2100,8 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
       return;
     }
 
-    // A solved cell: just show its word. (Definitions wait for the answer review at the end.)
+    // A solved cell: just show its word. The trash icon on the cell takes it out.
+    // (Definitions wait for the answer review at the end.)
     const placed = progress.cells[selected].word;
     $("form").hidden = !!placed;
     if (placed) {
@@ -2403,6 +2429,8 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
   $("grid").addEventListener("click", (e) => {
     const peekLink = e.target.closest("[data-peek]");
     if (peekLink) { e.stopPropagation(); togglePeek(+peekLink.dataset.peek); return; }
+    const trash = e.target.closest("[data-takeout]");
+    if (trash) { e.stopPropagation(); selected = +trash.dataset.takeout; takeOutSelected(); return; }
     const cell = e.target.closest(".cell");
     if (cell && !cell.disabled) select(+cell.dataset.i);
   });
