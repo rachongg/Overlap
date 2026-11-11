@@ -1,0 +1,101 @@
+# Overlap
+
+A daily compound-word grid. Each cell needs one word that joins both its row and column headers
+(FIRE· × SUN· → LIGHT: firelight, sunlight). Each word can be used only once.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `index.html` | The game (loads the three scripts below; needs a local server) |
+| `overlap.html` | Same game as one file. Open it directly or send it around. Rebuild with `node tools/bundle.js` |
+| `words.js` | The curated compound and phrase list (the answer list) |
+| `puzzles.js` | Hand-written grids for specific dates (launch week) |
+| `locked.js` | Generated grids locked to dates by `tools/lock.js`. These never change. Any date not in either file is generated live |
+| `tools/lock.js` | Locks upcoming days (see below) |
+| `engine.js` | Answer checking, puzzle analysis and the daily generator, used by both the game and the tools |
+| `tools/check.js` | Puzzle-writing helper (see below) |
+
+## Rules as built
+
+- **One puzzle per day.** The puzzle changes at local midnight, and the results show a countdown to the next one.
+  Numbering starts at #1 on Nov 10, 2026. If `puzzles.js` has a puzzle dated today, that one is used.
+  Otherwise the generator builds one from the date. Everyone gets the same grid, with no server needed.
+  For testing, add `?date=2026-11-21` to the URL to preview another day.
+
+- **Guesses:** cells + grid size. That's 12 for a 3×3 (3 spare) and 20 for a 4×4 (4 spare).
+- **A miss costs a guess.** The cell stays open, and the player is told which header failed.
+- **Duplicates are free.** Typing a word that's already placed shows where it is and costs nothing.
+- **Any listed answer counts, and rarer answers score more.** Solved cells are colored by rarity:
+  Common (green, the intended answer, 0 pts), Uncommon (blue ●, another everyday answer, 1 pt),
+  Rare (purple ◆, a less obvious word making two everyday compounds, 2 pts) and Ultra rare (gold ✦, uses an unusual compound, 3 pts).
+  A ↻ in the corner means the cell took more than one try. Tapping the legend under the grid opens the rarity guide.
+  Rarity is estimated from the word list (`OverlapEngine.rarity`). With real players, swap it for the share of players who gave each answer.
+- **Sprung traps never strand the player.** If a placement leaves another cell with no possible word, the game says so.
+  Tapping a solved cell frees its word for 1 guess. Without this, a single early trap makes the puzzle unwinnable.
+- **Direction marker:** `SUN·` means the header comes first, and `·BALL` means it comes last.
+- **Stats and streaks:** after each puzzle, and from the chart button in the header: played, win %, current and best streak, and a chart of misses per solve.
+  Only the real day's puzzle counts, so admin previews don't. Stats are stored in each player's browser.
+- **Share card:** 🟩 solved on the first try, 🟨 took more than one try, ⬜ unsolved. A last line counts rare finds, e.g. `🔵 1 uncommon · 🟣 2 rare · ✨ 1 ultra rare`.
+
+## Writing puzzles
+
+```bash
+node tools/check.js explore SEA,SNOW,RAIN WATER,AIR,STAR    # candidates for a draft grid (^BALL = header after)
+node tools/check.js                                         # validate every puzzle in puzzles.js
+```
+
+The checker confirms that the answer key is valid and has no repeated words. It also counts the full solutions and lists the trap cells.
+A good method: look for cells with only one candidate. Those force a chain of answers, and the most obvious word at the start of that chain becomes the trap.
+Wednesday #13 is built this way. RAIN×STAR can only be FALL, so the snowfall/waterfall reflex costs you.
+Fewer total solutions makes a tighter, harder grid (Wed 41, Fri 486, Mon 1,126).
+
+## Admin mode
+
+To turn it on, tap the Overlap logo 5 times, or add `?admin` to the URL. It stays on until you press Exit.
+- Go to any puzzle by date (picker or ‹ › buttons) or by number. Today jumps back.
+- Show answers puts the answer key in every open cell, with a count of other accepted answers.
+- The stats line shows whether the puzzle is hand-written or generated, its number of full solutions, its one-answer cells and its trap cells.
+- Progress is saved separately for each date, so you can play past or future puzzles.
+
+This is a testing tool, not a lock. The answers are in the page code, so a determined player could find them either way.
+
+## Daily generator
+
+The weekday sets the difficulty:
+
+| Day | Grid | Target |
+|---|---|---|
+| Mon | 3×3, headers first | Popular headers, every cell has 2+ good answers, lots of solutions |
+| Tue | 3×3, headers first | Medium |
+| Wed | 3×3, headers first | At least 1 cell with only one answer, 3+ trap cells |
+| Thu | 3×3, headers first | 2+ cells with only one answer, 40 or fewer total solutions |
+| Fri | 3×3, headers after | ___BALL, ___MAN |
+| Sat | 3×3, mixed | Both directions in the rows and the columns |
+| Sun | 4×4, headers first | At least 1 cell with only one answer |
+
+The answer key only uses common compounds. Entries tagged `?` in `words.js` (starfall, sea fish) still count when a player guesses them, but they're never the intended answer.
+Short filler words (UP, OUT, OVER) are never answers or headers.
+
+```bash
+node tools/check.js generate 2026-11-16 14    # preview two weeks of generated grids with difficulty stats
+```
+
+### Locking upcoming days
+
+```bash
+node tools/lock.js                  # lock the next 60 days from today
+node tools/lock.js 2027-01-09 30    # lock 30 days from Jan 9
+```
+
+Locked days are saved in `locked.js` and never change, even if `words.js` changes later. Only unlocked dates are re-rolled by word-list edits.
+Days are generated in order. Each one avoids headers from the past 7 days and answers from the past 2. If that's too strict for a given day, the window shrinks.
+Nov 10, 2026 – Jan 8, 2027 is currently locked. Run the tool again before then, then rebuild with `node tools/bundle.js`.
+
+## Open questions — current answers
+
+- **Name:** Overlap is still the working name. The logo uses two overlapping O's.
+- **Answer list:** `words.js` is hand-curated in both directions (`PRE` = header + word, `POST` = word + header).
+  `~word` marks a two-word phrase (fire drill). To handle disputes, log rejected guesses and review the most common ones each week.
+  If a rejected guess is reasonable, add it to the list. Because the engine accepts anything on the list, adding a word never breaks the answer key.
+- **Rarity scoring:** built as an estimate from the word list. True rarity (like Immaculate Grid's) needs a backend that counts answers across players.

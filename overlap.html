@@ -1,0 +1,1761 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Overlap</title>
+<script>
+  // Apply the saved theme before first paint. Light is the default.
+  try { if (localStorage.getItem("overlap:theme") === "dark") document.documentElement.setAttribute("data-theme", "dark"); } catch (e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* Palette shared with Catdoku: soft lavender ink, pink accent, pastel region colors. Light by default; the header button switches to dark. */
+  :root {
+    color-scheme: light;
+    --bg: #F7F1F6; --card: #FFFFFF; --ink: #43364F; --muted: #85779A; --line: #EADFEA; --tile: #FFFBF7;
+    --frame: #9C86A8; --grid-frame: #DCCFE3; --cell-line: #F3ECF3; --accent: #E784A8; --accent-ink: #FFFFFF; --focus: #E784A8;
+    --green: #5FAF6E; --green-bg: #DDF4D6; --yellow: #D9A23A; --yellow-bg: #FFF6CC;
+    --red: #E2506E; --reveal-bg: #F0EADF;
+    --r1: #FFDCE3; --r2: #FFE6CF; --r3: #FFF6CC; --r5: #CFF1EC; --r6: #D6E6FF; --r7: #E7DDFF; --r8: #FCDCF2; --r9: #F0EADF;
+    --shadow: 0 1px 0 rgba(67,54,79,.04), 0 8px 24px rgba(180,140,190,.18);
+    /* rarity: common / uncommon / rare / ultra rare */
+    --rc-bg: #EBF8E6; --rc-bd: #8FCB99; --ru-bg: #E6EFFF; --ru-bd: #93B4EA;
+    --rr-bg: #F1EBFF; --rr-bd: #B6A1EA; --rx-bg: #FFF4D9; --rx-bd: #E8C06A;
+    --font-display: "M PLUS Rounded 1c", "Nunito", ui-rounded, system-ui, sans-serif;
+    --font-body: "Nunito", ui-rounded, system-ui, -apple-system, sans-serif;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --rc-bg: #3E5640; --rc-bd: #8FD69B; --ru-bg: #33435E; --ru-bd: #8FB4F0;
+    --rr-bg: #43385E; --rr-bd: #B9A2F5; --rx-bg: #55452A; --rx-bd: #F0C46A;
+    --bg: #1E1A24; --card: #2A2531; --ink: #F4ECF6; --muted: #B7A9C4; --line: #3A3243; --tile: #2F2937;
+    --frame: #5E4F6A; --grid-frame: #463C50; --cell-line: #322B39; --accent: #F2A6C2; --accent-ink: #3A1626; --focus: #F2A6C2;
+    --green: #8FD69B; --green-bg: #3E5640; --yellow: #F0CF6A; --yellow-bg: #5A5338;
+    --red: #FF7F98; --reveal-bg: #332C3A;
+    --r1: #7C5662; --r2: #7C6450; --r3: #767052; --r5: #4E6F6B; --r6: #556887; --r7: #675C85; --r8: #7A5674; --r9: #6A645B;
+    --shadow: 0 1px 0 rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+  }
+  :root[data-theme="dark"] h1 .o2 { mix-blend-mode: normal; opacity: .85; }
+  .head-btns { display: flex; gap: 8px; }
+  .admin { margin-top: 14px; background: var(--card); border: 2px dashed var(--accent); border-radius: 16px; padding: 10px 12px; box-shadow: var(--shadow); font-size: 14px; }
+  .admin-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .admin-row b { color: var(--accent); text-transform: uppercase; letter-spacing: .1em; font-size: 11px; margin-right: 4px; }
+  .admin .ghost { padding: 6px 10px; min-width: 34px; }
+  .admin input[type="date"], .admin input[type="number"] { font: inherit; font-weight: 700; color: var(--ink); background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px; padding: 5px 8px; }
+  .admin input[type="number"] { width: 64px; margin-left: 2px; }
+  .admin label { font-weight: 800; display: inline-flex; align-items: center; gap: 4px; }
+  .admin .toggle { margin: 0 4px; }
+  .admin-stats { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .cell .w.key { opacity: .5; }
+  .cell .c.alts { color: var(--accent); font-weight: 800; }
+  .cell .c.alts.more { text-decoration: underline; text-underline-offset: 2px; cursor: pointer; border-radius: 6px; padding: 1px 4px; }
+  .cell .c.alts.more:hover, .cell .c.alts.more.on { background: var(--accent); color: var(--accent-ink); text-decoration: none; }
+  .peek { margin-top: 12px; background: var(--card); border: 2px dashed var(--accent); border-radius: 16px; padding: 12px 14px; box-shadow: var(--shadow); font-size: 14px; }
+  .peek-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .peek-head b { font-family: var(--font-display); font-weight: 800; }
+  .peek-close { border: 0; background: none; font-size: 20px; line-height: 1; color: var(--muted); padding: 2px 6px; }
+  .peek ul { list-style: none; margin: 0; padding: 0; }
+  .peek li { padding: 6px 0; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+  .peek li .pw { font-family: var(--font-display); font-weight: 800; min-width: 64px; }
+  .peek li .pc { color: var(--muted); }
+  .peek li.is-key .pw { color: var(--green); }
+  .icon-btn svg { width: 18px; height: 18px; display: block; margin: auto; }
+  .icon-btn .moon { display: none; }
+  :root[data-theme="dark"] .icon-btn .sun { display: none; }
+  :root[data-theme="dark"] .icon-btn .moon { display: block; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink);
+    font-family: var(--font-body); display: flex; justify-content: center; padding: 20px 16px 48px; }
+  .game { width: 100%; max-width: 480px; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  header { display: flex; justify-content: space-between; align-items: center; }
+  h1 { font-family: var(--font-display); font-weight: 800; font-size: 30px; margin: 0; letter-spacing: -0.01em; line-height: 1; }
+  h1 .o2 { margin-left: -0.3em; color: var(--accent); mix-blend-mode: multiply; }
+  .icon-btn { border: 0; background: var(--card); box-shadow: var(--shadow); border-radius: 999px; width: 36px; height: 36px; font-weight: 800; color: var(--accent); }
+
+  .days { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 14px 0 12px; }
+  .date { margin: 16px 0 4px; font-size: 11px; color: var(--muted); font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+  .countdown { margin-top: 12px; text-align: center; font-size: 14px; color: var(--muted); }
+  .countdown b { font-family: var(--font-display); font-variant-numeric: tabular-nums; color: var(--ink); font-size: 18px; display: block; margin-top: 2px; }
+
+  .intro { margin-bottom: 12px; }
+  .intro .title { font-family: var(--font-display); font-weight: 800; font-size: 19px; }
+  .intro .note { font-size: 14px; color: var(--muted); margin-top: 2px; }
+
+  .status { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; font-size: 13px; color: var(--muted); }
+  .pips { display: flex; gap: 3px; flex: 1; max-width: 260px; }
+  .pip { flex: 1; height: 7px; border-radius: 4px; background: var(--frame); opacity: 1; transition: background .2s, opacity .2s; }
+  .pip.used { background: var(--line); opacity: 1; }
+  .pip.miss { background: var(--red); opacity: .8; }
+
+  .grid { display: grid; gap: 6px; background: var(--tile); border: 4px solid var(--grid-frame); border-radius: 24px; padding: 8px; box-shadow: var(--shadow); }
+  .hdr { display: flex; align-items: center; justify-content: center; text-align: center; background: transparent;
+    border-radius: 12px; font-family: var(--font-display); font-weight: 800; font-size: 14px; letter-spacing: .03em; padding: 6px 2px; min-height: 44px; line-height: 1.1; }
+  /* The dot marks which side the answer goes on: SUN● = SUN comes first. */
+  .slot { display: inline-block; width: .5em; height: .5em; border-radius: 50%; background: var(--accent);
+    margin: 0 .22em; vertical-align: .12em; font-size: inherit; overflow: hidden; text-indent: -99em; flex: none; }
+  .hdr.row { padding: 6px 4px; }
+  .hdr.long { font-size: 12px; letter-spacing: .01em; }
+  .grid.n4 .hdr.long { font-size: 10.5px; }
+  .hdr { overflow-wrap: anywhere; min-width: 0; }
+  .corner { display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--muted); text-align: center; line-height: 1.2; }
+  .cell { aspect-ratio: 1; border: 1.5px solid var(--cell-line); background: var(--card); border-radius: 14px; padding: 4px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; min-width: 0;
+    transition: transform .12s, border-color .15s, background .2s; }
+  .cell:hover:not(:disabled) { border-color: var(--muted); }
+  .cell.sel { border-color: var(--focus); box-shadow: 0 0 0 2px var(--focus); }
+  .cell:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .cell .w { font-family: var(--font-display); font-weight: 800; font-size: clamp(12px, 3.6vw, 17px); letter-spacing: .02em; word-break: break-word; }
+  .cell .c { font-size: clamp(9px, 2.4vw, 11px); color: var(--muted); margin-top: 2px; line-height: 1.25; }
+  .cell .tries { font-size: 12px; color: var(--red); font-weight: 800; }
+  .cell { position: relative; }
+  .rar-common { --t-bg: var(--rc-bg); --t-bd: var(--rc-bd); }
+  .rar-uncommon { --t-bg: var(--ru-bg); --t-bd: var(--ru-bd); }
+  .rar-rare { --t-bg: var(--rr-bg); --t-bd: var(--rr-bd); }
+  .rar-ultra { --t-bg: var(--rx-bg); --t-bd: var(--rx-bd); }
+  .cell.solved { background: var(--t-bg); border-color: var(--t-bd); }
+  .cell.retry::after { content: "↻"; position: absolute; top: 3px; right: 7px; font-size: 12px; color: var(--muted); }
+  .badge.rar { background: var(--t-bg); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--t-bd); }
+  .legend { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 12px; margin: 10px auto 0; border: 0; background: none;
+    font-size: 12px; font-weight: 700; color: var(--muted); padding: 4px 8px; border-radius: 10px; }
+  .legend:hover { background: var(--card); }
+  .legend .sw { display: inline-flex; align-items: center; gap: 5px; }
+  .legend .sw i { width: 12px; height: 12px; border-radius: 4px; background: var(--t-bg); box-shadow: inset 0 0 0 2px var(--t-bd); }
+  .legend .info { color: var(--accent); font-weight: 800; }
+  .tier { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+  .tier .mini { aspect-ratio: 1; border-radius: 12px; border: 2px solid var(--t-bd); background: var(--t-bg); position: relative;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .tier .mini b { font-family: var(--font-display); font-weight: 800; font-size: 13px; }
+  .tier .mini span { font-size: 9px; color: var(--muted); line-height: 1.2; }
+  .tier h3 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 16px; display: flex; gap: 8px; align-items: baseline; }
+  .tier h3 small { font-family: var(--font-body); font-size: 12px; color: var(--muted); font-weight: 700; }
+  .tier p { margin: 2px 0 0; font-size: 14px; }
+  .fine { font-size: 13px; color: var(--muted); margin-top: 10px; }
+  .cell.revealed { background: var(--reveal-bg); border-style: dashed; }
+  .cell.revealed .w { color: var(--muted); }
+  .cell:disabled { cursor: default; }
+  .cell.dead { border-color: var(--red); border-style: dashed; }
+  .cell .deadtag { font-size: 10px; color: var(--red); font-weight: 600; line-height: 1.2; }
+  .freebtn { margin-top: 10px; padding: 10px 14px; color: var(--ink); }
+  .grid.n4 .cell .c { display: none; }
+  .grid.n4 .hdr { font-size: 12px; }
+  @keyframes shake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-5px) } 75% { transform: translateX(5px) } }
+  .shake { animation: shake .25s 2; }
+  @keyframes pop { 50% { transform: scale(1.06) } }
+  .pop { animation: pop .25s; }
+
+  .entry { margin-top: 14px; background: var(--card); border-radius: 18px; padding: 14px; box-shadow: var(--shadow); }
+  .entry .preview { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font-family: var(--font-display); font-weight: 700; font-size: 15px; margin-bottom: 10px; }
+  .entry .preview span { background: var(--bg); border-radius: 10px; padding: 4px 10px; }
+  .entry .preview .blank { color: var(--accent); }
+  .entry form { display: flex; gap: 8px; }
+  .entry input { flex: 1; min-width: 0; font: inherit; font-family: var(--font-display); font-size: 18px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
+    padding: 11px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); }
+  .entry input:focus { outline: none; border-color: var(--focus); }
+  .primary { border: 0; border-radius: 12px; padding: 0 18px; font-weight: 800; font-size: 16px; background: var(--accent); color: var(--accent-ink); }
+  .primary:disabled { opacity: .4; }
+  .msg { min-height: 20px; margin-top: 8px; font-size: 14px; text-align: center; }
+  .msg.good { color: var(--green); } .msg.bad { color: var(--red); } .msg.info { color: var(--muted); }
+  .hint { color: var(--muted); font-size: 14px; text-align: center; padding: 8px 0; }
+
+  .results { margin-top: 14px; background: var(--card); border-radius: 20px; padding: 18px; box-shadow: var(--shadow); }
+  .results h2 { margin: 0 0 4px; font-family: var(--font-display); font-weight: 800; font-size: 26px; }
+  .results .sub { color: var(--muted); font-size: 14px; margin-bottom: 12px; }
+  .share { font-family: var(--font-body); font-weight: 700; background: var(--bg); border-radius: 12px; padding: 12px; white-space: pre; font-size: 15px; line-height: 1.35; margin-bottom: 10px; }
+  .row-btns { display: flex; gap: 8px; }
+  .row-btns button { flex: 1; padding: 11px; }
+  .ghost { border: 0; background: var(--card); box-shadow: var(--shadow); border-radius: 12px; font-weight: 800; }
+  .stats-nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; margin: 8px 0 14px; }
+  .stats-nums b { display: block; font-family: var(--font-display); font-weight: 800; font-size: 26px; line-height: 1.1; }
+  .stats-nums span { font-size: 11px; color: var(--muted); font-weight: 700; line-height: 1.2; display: block; }
+  .dist h3 { font-size: 11px; margin: 0 0 6px; color: var(--muted); font-weight: 800; text-transform: uppercase; letter-spacing: .1em; text-align: left; }
+  .dist-row { display: grid; grid-template-columns: 62px 1fr; gap: 8px; align-items: center; margin-bottom: 4px; font-size: 12px; font-weight: 800; }
+  .dist-row .lbl { text-align: right; color: var(--muted); }
+  .dist-bar { height: 20px; min-width: 22px; border-radius: 6px; background: var(--grid-frame); color: var(--ink); font-size: 12px;
+    display: flex; align-items: center; justify-content: flex-end; padding: 0 7px; }
+  .dist-bar.today { background: var(--accent); color: var(--accent-ink); }
+  .stats-note { font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .results .stats-block { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .results .stats-block > h3 { font-size: 11px; margin: 0; color: var(--muted); font-weight: 800; text-transform: uppercase; letter-spacing: .1em; }
+  #statsDialog { max-width: 380px; }
+  .scores { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+  .score { background: var(--bg); border-radius: 14px; padding: 10px 12px; }
+  .score b { font-family: var(--font-display); font-weight: 800; font-size: 24px; display: block; }
+  .score span { font-size: 12px; color: var(--muted); }
+  .review { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+  .review h3 { font-size: 11px; margin: 0 0 8px; color: var(--muted); font-weight: 800; text-transform: uppercase; letter-spacing: .1em; }
+  .rv { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .rv:last-child { border-bottom: 0; }
+  .rv .k { font-weight: 700; }
+  .rv .alt { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 1px 7px; margin-left: 6px; vertical-align: 1px; }
+  .badge.off { background: var(--green-bg); color: var(--green); }
+  .badge.trap { background: var(--yellow-bg); color: var(--yellow); }
+  .badge.miss { background: var(--reveal-bg); color: var(--muted); }
+
+  dialog { border: 0; box-shadow: var(--shadow); border-radius: 20px; background: var(--card); color: var(--ink); max-width: 420px; width: calc(100% - 32px); padding: 20px; }
+  dialog::backdrop { background: rgba(67,54,79,.35); }
+  dialog h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 800; font-size: 26px; }
+  dialog p, dialog li { font-size: 15px; line-height: 1.45; }
+  dialog ul { padding-left: 18px; }
+  #help { max-width: 360px; text-align: center; }
+  #help .lead { font-size: 17px; margin: 0 0 14px; }
+  .demo { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-bottom: 16px; }
+  .demo-row { display: flex; align-items: center; gap: 8px; }
+  .demo-h { font-family: var(--font-display); font-weight: 800; font-size: 15px; letter-spacing: .03em; }
+  .demo-plus, .demo-arrow { color: var(--muted); font-weight: 800; }
+  .demo-cell { display: flex; flex-direction: column; align-items: center; background: var(--rc-bg); border: 1.5px solid var(--rc-bd);
+    border-radius: 14px; padding: 10px 18px; }
+  .demo-cell b { font-family: var(--font-display); font-weight: 800; font-size: 18px; }
+  .demo-cell span { font-size: 12px; color: var(--muted); }
+  .steps { list-style: none; counter-reset: step; padding: 0; margin: 0 auto 14px; text-align: left; display: inline-flex; flex-direction: column; gap: 8px; }
+  .steps li { counter-increment: step; display: flex; align-items: center; gap: 10px; font-size: 16px; }
+  .steps li::before { content: counter(step); flex: none; width: 24px; height: 24px; border-radius: 999px; display: grid; place-items: center;
+    background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: 13px; }
+  .tips { text-align: left; background: var(--bg); border-radius: 12px; padding: 8px 12px; margin-bottom: 14px; }
+  .tips summary { cursor: pointer; font-weight: 800; color: var(--muted); font-size: 14px; }
+  .tips ul { margin: 8px 0 4px; padding-left: 16px; }
+  .tips li { font-size: 14px; margin-bottom: 4px; }
+  .tips a { color: var(--accent); font-weight: 800; }
+  #help .play { width: 100%; padding: 12px; }
+  .ex { font-family: var(--font-display); font-weight: 700; background: var(--bg); border-radius: 10px; padding: 10px; font-size: 14px; }
+  .foot { margin-top: 18px; text-align: center; font-size: 12px; color: var(--muted); }
+  .foot button { border: 0; background: none; text-decoration: underline; color: var(--muted); font-size: 12px; }
+  .toast { position: fixed; left: 50%; top: 20px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px;
+    border-radius: 999px; font-size: 14px; font-weight: 800; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<main class="game">
+  <header>
+    <h1>O<span class="o2">O</span>verlap</h1>
+    <div class="head-btns">
+      <button class="icon-btn" id="statsBtn" aria-label="Your stats" title="Stats">
+        <svg viewBox="0 0 24 24" fill="currentColor"><rect x="3.5" y="12" width="4" height="8" rx="1.3"/><rect x="10" y="6" width="4" height="14" rx="1.3"/><rect x="16.5" y="9" width="4" height="11" rx="1.3"/></svg>
+      </button>
+      <button class="icon-btn" id="themeBtn" aria-label="Switch to dark mode" title="Light / dark mode">
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+        <svg class="moon" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1z"/></svg>
+      </button>
+      <button class="icon-btn" id="helpBtn" aria-label="How to play">?</button>
+    </div>
+  </header>
+
+  <section class="admin" id="admin" hidden>
+    <div class="admin-row">
+      <b>Admin</b>
+      <button class="ghost" id="adPrev" aria-label="Previous day">‹</button>
+      <input type="date" id="adDate" aria-label="Puzzle date">
+      <button class="ghost" id="adNext" aria-label="Next day">›</button>
+      <button class="ghost" id="adToday">Today</button>
+    </div>
+    <div class="admin-row">
+      <label>#<input type="number" id="adNum" min="1" aria-label="Puzzle number"></label>
+      <label class="toggle"><input type="checkbox" id="adShow"> Show answers</label>
+      <button class="ghost" id="adReset">Reset</button>
+      <button class="ghost" id="adExit">Exit</button>
+    </div>
+    <div class="admin-stats" id="adStats"></div>
+  </section>
+
+  <div class="date" id="date"></div>
+
+  <section class="intro">
+    <div class="title" id="title"></div>
+    <div class="note" id="note"></div>
+  </section>
+
+  <div class="status">
+    <div class="pips" id="pips" aria-hidden="true"></div>
+    <div id="guessText"></div>
+  </div>
+
+  <div class="grid" id="grid" role="grid"></div>
+  <button class="legend" id="legendBtn" aria-label="Rarity colors guide">
+    <span class="sw rar-common"><i></i>Common</span><span class="sw rar-uncommon"><i></i>Uncommon</span>
+    <span class="sw rar-rare"><i></i>Rare</span><span class="sw rar-ultra"><i></i>Ultra rare</span><span class="info">ⓘ</span>
+  </button>
+  <section class="peek" id="peek" hidden aria-live="polite"></section>
+
+  <section class="entry" id="entry">
+    <div class="preview" id="preview"></div>
+    <form id="form" autocomplete="off">
+      <input id="input" maxlength="16" placeholder="Pick a cell" aria-label="Your word" disabled spellcheck="false">
+      <button class="primary" id="go" disabled>Guess</button>
+    </form>
+    <div class="msg" id="msg" aria-live="polite"></div>
+  </section>
+
+  <section class="results" id="results" hidden></section>
+
+  <div class="foot">Prototype · <button id="resetBtn">Reset this puzzle</button></div>
+</main>
+
+<dialog id="statsDialog">
+  <h2>Your stats</h2>
+  <div id="statsBody"></div>
+  <button class="primary" style="width:100%;padding:12px;margin-top:14px" onclick="this.closest('dialog').close()">Close</button>
+</dialog>
+
+<dialog id="rarityGuide">
+  <h2>Rarity</h2>
+  <p>Every answer that fits gets credit. The less expected the answer, the rarer its color and the more rarity points it scores.</p>
+  <div id="tierList"></div>
+  <p class="fine">Rarity is estimated from Overlap's word list for now. Once enough people play, it will be based on how many players gave each answer.</p>
+  <button class="primary" style="width:100%;padding:12px;margin-top:6px" onclick="this.closest('dialog').close()">Got it</button>
+</dialog>
+
+<dialog id="help">
+  <h2>How to play</h2>
+  <p class="lead">Find one word that fits <b>both</b> headers.</p>
+
+  <div class="demo" aria-label="Example: FIRE and SUN both join LIGHT">
+    <div class="demo-row"><span class="demo-h">FIRE<span class="slot">·</span></span><span class="demo-plus">+</span><span class="demo-h">SUN<span class="slot">·</span></span></div>
+    <div class="demo-arrow">↓</div>
+    <div class="demo-cell"><b>LIGHT</b><span>firelight · sunlight</span></div>
+  </div>
+
+  <ol class="steps">
+    <li><span><b>Tap a cell</b> and type a word.</span></li>
+    <li><span><b>Use each word once.</b></span></li>
+    <li><span><b><span id="helpGuesses">12</span> guesses.</b> A miss costs one.</span></li>
+  </ol>
+
+  <details class="tips">
+    <summary>More tips</summary>
+    <ul>
+      <li><b>The dot shows the order.</b> SUN· goes first (sunlight). ·BALL goes last (football).</li>
+      <li><b>Any real answer counts.</b> Rarer answers get rarer colors. <a href="#" id="helpRarity">Rarity guide</a></li>
+      <li><b>Stuck?</b> Tap a solved cell to free its word. It costs a guess.</li>
+      <li><b>New grid daily.</b></li>
+    </ul>
+  </details>
+
+  <button class="primary play" autofocus onclick="this.closest('dialog').close()">Play</button>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// Overlap — curated compound list.
+// A pair A+B is valid if B is listed under PRE[A] or A is listed under POST[B].
+// Prefixes on a word (in either order):
+//   "~"  written as two words: FIRE "~drill" -> "fire drill"
+//   "?"  valid, but too obscure to be a generated answer key (players still get credit)
+// A compound counts as common if any listing of it is untagged.
+// Shared by index.html (browser) and tools/*.js (node).
+var OVERLAP_WORDS = {
+  // HEADER + word
+  PRE: {
+    AIR: "port plane line bag craft field lock mail man show ship space strike tight wave bed borne brush drop head gun flow lift raid time ?fryer ?ball ?bus ?speed way ~force ~pocket",
+    ARM: "chair band rest pit hole lock ?load",
+    BACK: "ache water rest bone ground pack fire hand side stage yard stroke lash log drop door board bench flip track light seat fill space story up slide stop wash field ?line street talk stab stitch burner beat ?gammon ?hoe ?pedal",
+    BAR: "code tender stool bell ~graph room",
+    BASE: "ball line board ment ~camp ?coat",
+    BATH: "tub room robe mat ~towel ~bomb ~salt water",
+    BED: "room time rock side bug sheet spread post rest roll frame head ridden sore ?pan ?stead",
+    BIRD: "house bath cage song seed brain ~call ~feeder watcher",
+    BIRTH: "day mark place stone right rate",
+    BLACK: "board bird berry mail smith out list jack top hole belt sheep light ball ~market ~magic ~tie eye fly head ~ice ~widow",
+    BLOOD: "hound shed stream line bath shot ~type ~bank ~test ?stone",
+    BLUE: "berry bird print bell grass ~cheese ~moon tooth ~jay",
+    BOOK: "case mark worm shelf store shop keeper end maker let ~club bag binder stand seller ?work ~fair rest ~cover",
+    BOW: "tie string ~legged",
+    BUTTER: "fly cup milk nut scotch fingers ~knife ~dish ball",
+    CANDLE: "light stick wax ~holder",
+    CAR: "pool port park wash pet go jack seat load fare sick ~ride ~show ~key ?toon",
+    CAT: "walk nap fish call ~food ~flap ~burglar",
+    CHEESE: "cake board burger cloth ~ball ~plate ?steak",
+    CLASS: "room mate work ~act",
+    COFFEE: "house ~shop ~table ~cup ~pot ~bean ~break ~mug ~maker",
+    CORN: "flakes field bread starch flower ~dog ~maze row",
+    COW: "boy girl bell hide ~pat",
+    CROSS: "word walk road bow roads fire bar over ~fire",
+    CUP: "board cake ~holder",
+    DAY: "light dream time break bed trip care star ~off ~job ~pack",
+    DOG: "house fight fish ~bed ~food ~walker ~park ~tag ~days ?leg ?sled",
+    DOOR: "bell way step mat knob man stop frame keeper post ~prize handle ?nail ?jamb",
+    DRAGON: "fly ~fruit",
+    EAR: "ring ache drum lobe mark muff phone shot plug wax",
+    EARTH: "quake worm work bound ~day",
+    EGG: "shell head plant nog cup ~timer ~roll ~white",
+    EYE: "ball brow lash lid sight sore witness liner shadow piece glass wash ~candy ~contact",
+    FIRE: "light ball water works place man fighter fly wood arm ~alarm wall house side proof cracker pit storm ~drill ~truck ~escape power ~hose bomb ~hall ~sale ?brand ?bug ?dog ?stone ?box ?trap ?line ?starter ?work",
+    FISH: "bowl bone cake hook net monger ~tank ~market ~stick ~fry ~food ~bait ~tail tail",
+    FLASH: "light back card point bulb ~flood mob",
+    FLOOD: "light gate plain water ~zone",
+    FOOT: "bath rest hold ball print step note path wear work stool hill bridge fall board ~brake ?age ?man ?locker ?lights ?soldier",
+    FREE: "way fall style hand ~kick ~throw ~time",
+    GOLD: "fish smith mine finch ~rush ~medal ~star ~dust leaf field ~bar ~coin",
+    GRASS: "hopper land roots ~skirt",
+    GREEN: "house back field grocer horn room belt ~light ~card ~bean",
+    GUN: "fire shot powder man point smith boat ~fight",
+    HAIR: "cut brush band line dryer net pin piece spray style ~gel ball",
+    HAND: "ball stand hold shake bag book made cuff rail writing out set saw some gun print rest ~brake work ~towel held crafted ~cart ?maiden ?spring ?kerchief ?over",
+    HEAD: "ache dress stand light line band phones board room rest stone master quarters start way wind land set lock first strong shot scarf gear lamp ~count ?hunter ?piece ?case ?note ?wear ?word ?waiter",
+    HEART: "beat break burn land ache ~attack ~throb strings felt",
+    HIGH: "light way land chair ball lands school ~tide ~noon ~jump ~street rise",
+    HOME: "work made town sick land page run stead coming maker owner room school body grown base brew ward ~office ~game plate front ?spun ?stretch",
+    HORSE: "shoe power play back fly man hair radish whip ~race sense box tail ?trade",
+    HOT: "dog cake spot head house line bed plate pot rod shot tub wire ~sauce seat key ~air ~water ~spring ?link ?fix ?desk",
+    HOUSE: "fly boat work hold keeper wife plant party ~music ~call ~guest",
+    ICE: "berg box cap ~cream ~cube skate ~pack ~rink ~age ~storm ~water ~pick ~tea ~bath ?~ball",
+    IRON: "work man clad stone ~age ~horse ~fist",
+    KEY: "board stone hole note pad chain ring word ~card",
+    LAMP: "post shade light",
+    LAND: "fall slide mark lord mine scape lady",
+    LIFE: "boat guard time line style span ~jacket",
+    LIGHT: "house weight year bulb ship ~switch ~show ~speed ~beam ~saber",
+    LIME: "light stone ~green ~juice",
+    MAIL: "box man bag room ~order slot ~carrier ~truck ?merge ?drop ?list ?bomb",
+    MILK: "man shake maid ~bottle ~tooth",
+    MOON: "light beam shine walk stone struck lit rise ~pie ~boots ~dust ~landing ?set ?shot ?roof ?cake ?flower ?glow",
+    NIGHT: "fall gown life mare shade shift club time stand light cap owl ~sky",
+    NOSE: "bleed bag dive ring ~job",
+    NUT: "shell cracker case meg ~butter",
+    OUT: "post cast door side line look fit run break doors house",
+    PAPER: "back weight work clip boy trail ~towel ~plate cut ~route mill bag thin white ~money ?doll ?chase",
+    PASS: "word port book key over",
+    PEA: "nut cock shooter ~soup ~coat",
+    PIG: "pen tail sty skin ~iron ~out",
+    PLAY: "ground house time mate book pen room thing wright ~date list off ~dough boy",
+    POP: "corn ~star ~quiz ~art ~song gun",
+    POST: "man card mark box code age office script war mortem master ~bag game season date ~grad",
+    RAIN: "fall coat bow drop forest storm proof water check maker cloud ~gauge ~boots ~dance ~barrel ~jacket",
+    RED: "head wood neck coat ~carpet ~tape ~light ~wine ~flag",
+    ROAD: "side map block work ~trip house kill runner",
+    ROCK: "fall slide ~star ~garden ~bottom ~band",
+    SAND: "stone paper box castle bar bag storm man pit ~dune",
+    SCHOOL: "house work yard bag teacher boy girl room mate ~bus ~day",
+    SEA: "bed side food shell horse weed gull shore front port water sick lion man salt breeze level wall plane board scape sickness urchin life bird floor ~change ~dog ?~fish ?cow ?fog ?spray ?glass ?faring",
+    SHIP: "wreck yard mate ment shape builder load owner ?deck ?mast",
+    SILVER: "ware smith fish screen ~lining ~spoon",
+    SKY: "light line scraper diver lark rocket ~blue ~high",
+    SNOW: "fall ball man flake board storm drift line plow shoe suit blind mobile cap bank drop globe ~angel boots ~day cone field",
+    SPACE: "ship craft suit walk man ~bar ~age ~station",
+    SPOT: "light check ~on",
+    STAR: "fish light dust ship board gazer struck burst fruit gate ~sign ?let ?lit ?dom ?ling ?fall",
+    STONE: "wall work mason ~age ware ?fly ~cold ~wall",
+    STORM: "cloud ~drain ~chaser ~door trooper",
+    STREET: "light car wise ~lamp ~food ~art ~fight",
+    SUN: "light burn rise set flower glasses shine beam block screen spot stroke tan roof deck lamp bed suit dress day room ~cream ~hat burst ~dial ?bath ?ray ?down ?up ?fish ?blind ?porch",
+    SWORD: "fish play fight sman",
+    TABLE: "cloth spoon top ware land ~tennis ~salt ~manners",
+    TEA: "pot cup spoon bag time room shop cake ~party ~towel kettle leaf ~set ~tray ~break",
+    THUNDER: "storm bolt clap cloud struck",
+    TIME: "line table piece keeper share zone ~bomb ~frame ~out",
+    TOOTH: "brush paste pick ache ~fairy",
+    TREE: "house top line ~frog trunk",
+    WATER: "fall proof melon color front bed side line mark shed slide way works fowl park gun logged cress lily tight bottle wheel ~pistol ~polo ski ~table tower power ?weed",
+    WHITE: "board wash ~house ~water ~noise ~lie ~wine ~collar",
+    WIND: "fall mill pipe shield breaker surf chime sock storm ~tunnel",
+    WOOD: "work land pecker wind shed cutter pile ~chip ~stove",
+    WORK: "shop place load out bench book force station table ~bench ~horse",
+    APPLE: "sauce ~pie ~juice ~tree ~core ~cider",
+    BABY: "sitter ~shower ~tooth ~food ~boom ~monitor ~steps",
+    BALL: "room park point game ~gown boy",
+    BEACH: "ball front ~house ~towel comber ~chair ~hut",
+    BEE: "hive line keeper ~sting",
+    BELL: "boy hop tower ~pepper ~curve ~jar",
+    BIG: "foot mouth wig shot ~top ~deal ~bang ~cat ~wheel",
+    BOARD: "room walk game ~meeting",
+    BODY: "guard builder work ~double ~language ~shop ~bag ~wash",
+    BRAIN: "storm wash wave child ~freeze ~teaser",
+    BREAD: "box crumb winner stick basket ~knife board",
+    BRICK: "work layer yard ~wall",
+    BUS: "stop ~driver ~station boy load ~pass",
+    BUTTON: "hole ~down ~mushroom",
+    CAMP: "fire site ground ~bed ~chair",
+    CANDY: "cane floss ~bar ~store ~apple",
+    CHAIN: "saw ~mail ~link ~store ~reaction ~smoker",
+    CHICKEN: "pox ~wing ~soup ~coop ~feed",
+    CLOCK: "work wise ~tower ~face",
+    CLOUD: "burst ~nine ~cover",
+    COAT: "rack hook ~hanger ~check tail",
+    COOK: "book ware out ~top",
+    COPY: "cat right writer",
+    COTTON: "~ball ~candy wood tail ~bud",
+    CREAM: "~cheese ~puff ~soda",
+    DARK: "room horse ~matter ~side",
+    DEAD: "line lock pan wood bolt beat ~end",
+    DESK: "top ~job ~lamp",
+    DINNER: "time ware ~party ~table ~plate ~bell",
+    DISH: "washer cloth ~towel ~soap ~rack pan",
+    DOLL: "house ~face",
+    DREAM: "land boat catcher ~team ~job",
+    DRUM: "stick beat roll ~kit ~set",
+    DUCK: "bill ling ~pond ~tape",
+    DUST: "pan bin bowl cloth ~storm ~jacket",
+    ELBOW: "room ~grease",
+    FACE: "book lift time plate off ~cloth ~paint ~mask ~value ~wash",
+    FAIR: "way ground play ~game ~trade",
+    FARM: "house land yard hand ~stand",
+    FEATHER: "weight ~bed ~duster",
+    FINGER: "print nail tip board ~food ~paint",
+    FLAG: "pole ship stone ~day",
+    FLOWER: "pot bed ~girl ~shop ~child",
+    FLY: "paper wheel weight ~swatter",
+    FOG: "horn ~light ~bank",
+    FROG: "man ~leg spawn",
+    FRONT: "line man ~door ~page ~row ~desk ~yard runner",
+    FRUIT: "cake ~fly ~salad ~bowl ~bat ~punch",
+    GARDEN: "~party ~hose ~shed ~gnome ~center ~path",
+    GHOST: "writer town ~story ~ship",
+    GIFT: "~card ~shop ~bag ~wrap ~box",
+    GINGER: "bread ~ale ~snap ~beer",
+    GLASS: "house ware ~ceiling ~blower",
+    GOAL: "post keeper ~line ~kick",
+    GOOSE: "bumps berry ~egg",
+    GRAND: "father mother stand child son daughter parent ~piano ~slam",
+    GRAPE: "fruit vine ~juice ~seed",
+    GROUND: "work hog breaking water ~floor ~rules ~zero",
+    GUEST: "house room ~book ~list ~star",
+    HAM: "burger string ~sandwich",
+    HAMMER: "head ~time ~toe",
+    HAT: "box pin trick ~stand ~rack",
+    HAY: "stack wire loft ride ~fever",
+    HONEY: "comb moon bee suckle dew pot ~bun",
+    JACK: "pot knife rabbit hammer ~fruit ~frost box",
+    JELLY: "fish bean ~roll",
+    JUNK: "yard ~food ~mail ~drawer",
+    KITCHEN: "~sink ~table ~towel ~knife ware",
+    KNEE: "cap pad ~deep ~jerk",
+    LADY: "bug bird finger like ship",
+    LAP: "top dog",
+    LEAP: "frog ~year",
+    LEMON: "grass ade ~juice ~tree ~drop ~peel",
+    LETTER: "head box ~opener ~bomb",
+    LIP: "stick ~balm ~gloss ~sync ~service",
+    LOG: "jam book ~cabin ~fire",
+    LOVE: "bird seat ~letter ~song sick ~story ~boat",
+    MAN: "hole hunt power kind made ~cave",
+    MARKET: "place ~stall ~day",
+    MASTER: "mind piece ~class ~key plan",
+    MATCH: "box stick maker point ~day",
+    MEAT: "ball loaf ~pie ~grinder",
+    MOTHER: "board land hood ship ~tongue ~nature",
+    MOUSE: "trap pad hole",
+    MOUTH: "wash piece ~guard ~watering",
+    MUD: "slide flap guard ~pie ~bath",
+    NAIL: "brush file ~polish ~salon ~biter",
+    NECK: "lace tie line band",
+    NEWS: "paper letter room flash cast stand ~anchor ~feed",
+    NOTE: "book pad worthy card ~paper",
+    OIL: "field ~rig skin cloth ~paint ~spill ~change ~tanker",
+    ORANGE: "~juice ~peel ~zest",
+    OVEN: "~mitt ~glove ware proof",
+    PAINT: "brush ball ~can ~roller ~job",
+    PALM: "~tree ~reader ~oil top",
+    PAN: "cake handle ~fry",
+    PARK: "way land ~bench ~ranger",
+    PEACE: "time keeper maker ~sign ~offering",
+    PEANUT: "~butter ~gallery ~shell",
+    PEN: "knife pal manship name ~friend",
+    PEPPER: "mint corn ~spray ~mill",
+    PET: "~shop ~food ~store ~name ~peeve",
+    PHONE: "book ~call ~case ~booth ~number",
+    PICTURE: "~frame ~book ~perfect",
+    PILLOW: "case ~fight ~talk",
+    PIN: "ball point wheel hole stripe cushion",
+    PINE: "apple cone ~tree ~needle",
+    PIPE: "line dream ~cleaner ~organ",
+    PIZZA: "~box ~cutter ~oven ~slice ~crust",
+    POCKET: "book knife money watch ~change",
+    PONY: "tail ~express",
+    POOL: "side ~table ~party ~hall ~noodle",
+    POT: "hole luck belly roast ~holder ~pie",
+    POWER: "house boat ~line ~plant ~nap ~point ~tool",
+    PUMPKIN: "~pie ~patch ~seed",
+    QUARTER: "back master ~final ~deck",
+    QUEEN: "~bee ~size",
+    RAG: "doll time weed ~tag",
+    RAT: "~race trap ~pack",
+    RATTLE: "snake trap",
+    RING: "leader side master tone worm ~finger",
+    ROOF: "top ~rack ~garden ~tile",
+    ROOM: "mate ~service ~key",
+    ROSE: "bud wood ~garden ~bush water",
+    ROUND: "about house table trip ~robin",
+    RUBBER: "~band ~duck ~stamp ~boots",
+    SAFE: "guard keeping house ~haven ~word",
+    SALT: "water ~shaker ~mine ~marsh",
+    SAW: "dust mill horse tooth",
+    SCARE: "crow ~tactic",
+    SCRAP: "book yard heap ~metal ~paper",
+    SCREW: "driver ball ~top",
+    SEAT: "belt ~cushion mate",
+    SHEEP: "dog skin ~shearer",
+    SHOE: "lace horn box string maker ~polish ~shop ~tree",
+    SHOP: "keeper lifter front ~window ~floor talk",
+    SHORT: "fall cake bread cut stop hand list ~story ~term",
+    SIDE: "walk kick line show car step track board burns ~dish ~effect",
+    SILK: "worm ~road ~screen",
+    SLEEP: "walk over wear ~mask",
+    SLIDE: "show ~rule",
+    SMOKE: "stack screen house ~detector ~signal ~bomb",
+    SNAKE: "bite skin pit ~oil ~charmer",
+    SOAP: "box stone suds ~opera ~dish ~bar",
+    SOCK: "~puppet ~drawer",
+    SOUL: "mate food ~music ~searching",
+    SOUND: "track proof check bite board wave ~barrier",
+    SPIDER: "web ~monkey ~plant",
+    SPRING: "board time ~break ~roll ~cleaning ~chicken",
+    STAGE: "coach ~fright ~hand ~door ~name",
+    STEP: "ladder mother father child brother sister son daughter ~stool",
+    STICK: "man ~shift ~figure ball",
+    STOCK: "pile ~market broker holder room yard",
+    STOP: "watch light ~sign gap over",
+    STRAW: "berry ~hat ~poll",
+    SUGAR: "cane ~cube ~bowl ~rush coat",
+    SUIT: "case ~jacket",
+    SUMMER: "time house ~camp ~school ~break",
+    SWEET: "heart bread corn pea ~tooth ~potato ~talk",
+    SWIM: "suit wear ~team ~cap",
+    TAIL: "gate light coat spin bone pipe ~wind",
+    TAX: "payer ~return ~break",
+    TEAR: "drop jerker ~gas",
+    TENNIS: "~ball ~court ~racket ~shoes ~elbow",
+    TEXT: "book ~message",
+    THUMB: "nail tack print screw ~drive ~war",
+    TICKET: "~booth ~office ~stub",
+    TIDE: "water ~pool line mark",
+    TIGHT: "rope wad",
+    TIN: "foil ~can ~roof ~man",
+    TOE: "nail cap hold ~ring",
+    TOILET: "~paper ~seat ~brush ~roll",
+    TOP: "soil ~hat coat side spin notch",
+    TOWN: "house ship ~hall ~square ~center ~crier",
+    TOY: "box ~store ~shop ~soldier",
+    TRAIN: "~station ~track ~set ~wreck spotting",
+    TRASH: "~can ~bag ~talk ~day ~bin",
+    TRUCK: "load ~stop ~driver",
+    TURN: "table pike stile coat key over ~signal",
+    UNDER: "water ground world wear dog cover tow line pass study",
+    WALL: "paper flower ~street ~clock ~socket ~chart",
+    WASH: "cloth room board basin out tub ~day",
+    WASTE: "land water basket paper ~bin",
+    WATCH: "dog man tower word maker band ~list",
+    WAX: "work ~paper ~museum",
+    WEB: "site cam page master ~address ~design",
+    WEDDING: "~cake ~ring ~dress ~day ~party",
+    WEEK: "day end night ~long",
+    WHEEL: "chair barrow base house ~spin",
+    WHIRL: "pool wind",
+    WILD: "life fire flower cat ~card ~west ~goose",
+    WINE: "glass ~cellar ~list ~bar ~tasting ~bottle",
+    WING: "span man nut tip ~chair",
+    WINTER: "time ~coat ~break ~sports",
+    WITCH: "craft ~hunt ~doctor ~hat",
+    WOLF: "~pack ~whistle hound",
+    WRIST: "watch band ~bone",
+    YARD: "stick ~sale ~work",
+    YEAR: "book long ~end ~round",
+    ZIP: "~code line ~tie"
+  },
+  // word + HEADER
+  POST: {
+    BACK: "piggy horse paper hump hatch fall half come set quarter flash",
+    BAG: "hand sand bean ~sleeping tea air school duffel mail ~paper ~gift ~shopping ~punching",
+    BALL: "foot hand fire snow base basket eye meat odd gum moth volley dodge soft net pin hard screw fur high curve fast cannon hair paint ~beach ~golf ~cotton puff butter black ~cheese ~rubber ~crystal",
+    BELL: "door cow blue bar dumb ~church ~sleigh",
+    BERRY: "blue black straw rasp goose cran elder mul",
+    BIRD: "black blue song sea snow lady hum jail ~early",
+    BOARD: "key black white card skate snow surf dash clip cup bill chalk cheese head sound switch score side floor over story mother dart spring out ship wash base bread ~circuit ~chess ~ironing",
+    BOAT: "house row sail steam life gun motor show dream gravy speed tug long love power ~ferry ~fishing ~banana ?paddle",
+    BOOK: "hand note text cook play scrap pass guide work check year story sketch pocket match ~comic ~phone",
+    BOX: "mail post lunch tool juke match gear sand shoe fire ice chatter jack ~music ~pizza",
+    BREAD: "short corn ginger sweet flat ~banana ~garlic",
+    CAKE: "pan cup cheese short fruit ~birthday ~sponge ~carrot ~wedding ~layer ~coffee",
+    CAP: "ice knee night snow ?red hub ~baseball ~thinking",
+    COAT: "rain over top under pea red waist ~trench ~fur",
+    DAY: "birth holi week mid pay dooms sun some to yester ~school ~snow",
+    FALL: "water rain snow foot night land down short wind pit rock free prat",
+    FISH: "star gold sword cat cuttle jelly shell sun dog flat monk ~angel",
+    FLY: "fire butter dragon horse house fruit may black green crane ?saw ?gad",
+    GLASS: "eye hour wine spy sun field ~magnifying ~stained ~looking",
+    HOUSE: "green light ware dog play farm club court boat coffee fire guest hen hot tree power store glass bird doll round out open safe slaughter ice summer full ~haunted",
+    LAND: "home main heart high wonder dream fairy grass farm wood back mother father wet",
+    LIGHT: "sun fire moon star head flash spot day candle high lime street flood twi gas torch search back side foot night sky stop ~traffic tail half mood ~porch lamp black",
+    LINE: "head dead sky shore hot coast base guide hem air life time story pipe neck punch tag ~bottom ~finish",
+    MAN: "snow fire post mail door sales chair fisher police gentle horse sea sports super spokes middle business wing show front hit hench weather gun air milk best cave camera iron hang ~ice ?foot",
+    MARK: "book land post hall trade bench water birth ear ~question ~check",
+    PLACE: "fire market birth work show ~meeting",
+    POINT: "check gun ball pin view stand flash ~match",
+    POST: "sign goal lamp bed guide out fence door gate mile ~trading",
+    ROOM: "bath bed class ball board show store mail head ward tea ~war sun green ~living ~dining ~chat",
+    SHELL: "sea egg nut tortoise bomb ~snail clam ?cockle",
+    SHIP: "space air war star flag friend relation member citizen court ~battle",
+    SIDE: "sea fire bed road river country back in out lake curb near broad hill mountain ring along down up way water off dock cliff pool court",
+    STONE: "head mile key moon sand lime gem grave hail corner brim kidney blood flag hearth touch cobble birth tomb lode mill gall whet flint ~stepping ?rhine",
+    STORM: "snow rain thunder sand hail fire brain wind ice dust",
+    TIME: "bed day night half lunch dinner tea play life past over war show prime summer spring winter part full any some meal peace bath story screen down nap ~big",
+    WAY: "door high gate hall park rail free run stair walk water sub head mid broad cause motor gang alley arch entry drive fair speed ~express",
+    WORD: "pass cross sword buzz by key head catch swear ?watch",
+    WORK: "home foot hand net frame team fire paper house wood art clock guess over metal brick field leg patch case school needle iron stone ground",
+    YARD: "back court grave school church barn ship vine stock junk scrap",
+    APPLE: "pine ~crab ~candy ~big",
+    BAND: "head arm wrist hair broad waist hat ~rubber ~boy ~jazz",
+    BANK: "snow sand river ~blood ~food ~piggy",
+    BEE: "bumble honey ~queen ~spelling ~busy",
+    BONE: "back jaw cheek wish shin collar breast hip ~funny",
+    BOWL: "fish punch sugar dust super ~salad ~mixing ~cereal",
+    BRUSH: "tooth hair paint nail under air ~scrub",
+    BUG: "lady bed litter jitter ~stink ~love",
+    BURN: "sun heart rug wind razor freezer ~slow",
+    CASE: "book brief suit pillow show stair ~head ~lower ~upper ~test ~phone",
+    CHAIR: "arm high wheel push deck ~rocking ~lawn ~beach ~folding ~easy",
+    CLOTH: "dish wash table loin cheese oil sack ~drop",
+    CORN: "pop pepper uni sweet ~candy",
+    CRACKER: "fire nut safe ~graham ~cheese",
+    CUP: "tea butter egg ~world ~coffee ~measuring ~paper",
+    CUT: "hair short under upper cross ~crew ~buzz",
+    DOG: "hot bull sheep watch lap under ~top ~guide ~sea ~guard ~sled",
+    DOOR: "trap back out ~front ~stage ~barn ~screen ~revolving ~next",
+    DRESS: "head ~sun ~wedding ~prom ~cocktail ~evening",
+    DROP: "rain snow tear dew back air ~cough gum ~lemon name",
+    FIELD: "corn air oil mine back battle wheat out mid gold ~left ~right snow",
+    FLOWER: "sun wall cauli corn ~wild may",
+    FOOD: "sea soul ~junk ~pet ~fast ~comfort ~health ~baby ~cat ~dog",
+    FRAME: "time door ~window ~bed ~picture ~photo main",
+    FRUIT: "grape star jack bread passion ~dragon ~kiwi",
+    GAME: "end ~board ~video ~card ~ball ~waiting ~blame",
+    GATE: "flood tail ~garden",
+    GROUND: "back play under fair camp battle fore ~proving ~stomping",
+    GUARD: "life body coast mud shin safe van ~rear ~mouth",
+    GUN: "shot hand pop ~air ~water ~squirt ~top ~machine ~nail ~glue",
+    HEAD: "egg air red block bone figure arrow hot fore spear bulk",
+    HOLE: "key man pot worm arm button pin port loop ~black ~rabbit",
+    JACK: "car black hi lumber flap apple",
+    KNIFE: "pen pocket jack ~butter ~bread ~steak ~kitchen",
+    LACE: "neck shoe boot",
+    LAMP: "head sun ~lava ~desk ~floor ~street ~table",
+    LOCK: "dead air head pad wed grid arm ~bike ~combination",
+    MAKER: "rain home dress match peace ~coffee ~ice ~film",
+    MILL: "wind saw tread ~pepper ~paper ~steel",
+    NAIL: "finger toe thumb hang",
+    NUT: "pea wal chest coco dough hazel butter ~pine wing",
+    PAD: "launch note mouse key knee ~lily ~shoulder ~ink ~heating",
+    PAN: "dust sauce dish ~frying ~cake ~pie ~sheet ~bed",
+    PAPER: "news wall sand fly ~tissue ~toilet ~wrapping ~wax ~scrap ~white ~term",
+    PARK: "car ball ~theme ~water ~national ~skate ~dog",
+    PIE: "mag ~apple ~pumpkin ~cherry ~pot ~mud ~cutie ~sweetie",
+    PIPE: "bag drain stove wind tail",
+    PLANT: "house egg ~power ~spider",
+    POOL: "car whirl cess ~swimming ~tide",
+    POT: "tea flower crack jack hot honey ~coffee ~melting ~crock",
+    PRINT: "foot hand thumb finger news blue ~fine ~small ~paw",
+    PROOF: "water fire rain sound bullet fool child shatter weather",
+    RACE: "~rat ~arms ~drag ~relay ~sack ~space ~boat ~foot ~horse",
+    RING: "ear key ~nose ~onion ~smoke ~engagement ~wedding ~boxing ~mood",
+    ROAD: "rail cross by ~dirt ~toll ~main ~back",
+    ROCK: "bed sham ~punk ~hard ~soft ~moon ~pet",
+    ROOF: "sun ~moon ~tin ~glass",
+    ROPE: "tight ~jump tow",
+    SAUCE: "apple ~soy ~hot ~barbecue ~cheese ~tomato ~fish ~chocolate",
+    SEAT: "back ~car ~front ~window ~aisle ~hot ~toilet ~booster love",
+    SET: "head hand sun on out mind ~chess ~train ~tea ~jet ~drum ~box",
+    SHOE: "horse snow gum ~tennis ~running ~dress ~ballet over",
+    SHOP: "work sweat pawn barber book ~coffee ~gift ~pet ~toy ~candy ~thrift ~flower ~bike ~body",
+    SHOT: "gun hot ear big long mug snap head moon sling buck screen ~flu ~jump ~trick ~parting ~warning",
+    SHOW: "road side air slide ~talk ~game ~car ~puppet ~magic ~fashion ~horse ~dog ~quiz",
+    SKIN: "sheep snake pig bear buck goat oil deer calf mole ~banana ~potato ~thick",
+    SPOT: "sun hot night ~soft ~blind ~sweet ~parking ~bald ~beauty ~weak",
+    STAND: "head hand news band grand kick night hat ~music ~lemonade ~coat ~taxi ~fruit ~cake",
+    STAR: "super mega lode ~pop ~rock ~film ~movie ~north ~gold ~shooting ~rising ~guest ~sea ~morning ~lucky ~co",
+    STICK: "chop drum lip candle match broom joy yard slap ~walking ~hockey ~pogo ~glue ~fish ~carrot",
+    STOOL: "toad foot ~bar ~step",
+    STOP: "door back short ~pit ~bus ~full ~truck ~rest ~non",
+    STRING: "draw bow ham shoe ~purse ~apron heart",
+    SUIT: "swim space snow jump wet law body sweat track play cat pant ~birthday ~business ~monkey ~flight ~diving",
+    TABLE: "time turn ~coffee ~kitchen ~dinner ~picnic ~pool ~card ~round ~side ~dressing ~water ~periodic ~end work",
+    TAIL: "pony cock pig fish cotton fox rat dove bob coat cat horse shirt ~swallow",
+    TANK: "~think ~fish ~gas ~septic ~fuel ~water ~oxygen ~shark",
+    TIE: "bow neck hog ~zip ~twist ~cable ~hair ~black",
+    TOWER: "watch ~clock ~bell ~water ~control ~ivory ~radio ~cell",
+    TRAP: "mouse fly bear rat fire man ~sand ~speed ~tourist ~booby ~death ~lobster ~honey",
+    TRAY: "ash ~ice ~tea ~serving ~baking ~litter ~lunch ~paint",
+    TREE: "~apple ~palm ~pine ~family ~christmas ~oak ~gum ~shoe ~money ~cherry ~lemon ~olive ~maple ~shade",
+    TRUCK: "~fire ~garbage ~dump ~tow ~food ~monster ~mail ~pickup ~delivery ~moving ~milk",
+    WALK: "cross board side cat moon sleep space jay sky cake ~power ~nature",
+    WASH: "mouth white car hog back eye brain stone ~body ~face",
+    WATCH: "wrist stop bird ~pocket ~night ~neighborhood smart",
+    WAVE: "micro air brain shock ~heat ~tidal ~sound ~new ~crime ~radio short long",
+    WHEEL: "fly cart water pin cog ~steering ~ferris ~big ~spinning ~fifth ~color ~paddle ~hamster ~wagon",
+    WORM: "book earth silk glow ring tape hook inch wood meal flat round pin ~gummy",
+    WRITER: "type ghost copy speech song screen under sky script"
+  }
+};
+
+</script>
+<script>
+// Overlap — answer checking, puzzle analysis and the daily generator.
+// Works in the browser and in node.
+// A header is { word: "SUN", dir: "pre" | "post" }.
+//   pre:  header comes first  -> SUN + LIGHT = sunlight
+//   post: header comes second -> FOOT + BALL = football
+var OverlapEngine = (function () {
+  var index = null;       // "A|B" -> { d: display, c: common? }
+  var partnerSets = null; // { pre: {H: {all:Set, common:Set}}, post: {...} }
+  var hub = null;         // word -> how many headers it pairs with; used to keep generated grids varied
+
+  // Short connecting words make dull answer keys (backup, handout). Valid as guesses, never as keys or headers.
+  var KEY_STOP = { UP: 1, OUT: 1, DOWN: 1, IN: 1, OFF: 1, OVER: 1, ON: 1, BY: 1, SOME: 1, ANY: 1, TO: 1, GO: 1, COME: 1, SET: 1 };
+
+  function norm(s) { return String(s || "").toUpperCase().replace(/[^A-Z]/g, ""); }
+
+  function parseEntry(w) {
+    var phrase = false, obscure = false;
+    while (w && (w[0] === "~" || w[0] === "?")) { if (w[0] === "~") phrase = true; else obscure = true; w = w.slice(1); }
+    return { w: w, phrase: phrase, obscure: obscure };
+  }
+
+  function add(a, b, phrase, obscure) {
+    var A = norm(a), B = norm(b);
+    if (!A || !B || A === B) return;
+    var key = A + "|" + B;
+    var display = (phrase ? a + " " + b : a + b).toLowerCase().replace(/-/g, "");
+    var prev = index[key];
+    if (!prev) index[key] = { d: display, c: !obscure };
+    else {
+      if (!phrase) prev.d = display; // prefer the closed one-word form
+      if (!obscure) prev.c = true;
+    }
+  }
+
+  function partnerEntry(map, h) { return map[h] || (map[h] = { all: new Set(), common: new Set() }); }
+
+  function build(words) {
+    index = {};
+    Object.keys(words.PRE).forEach(function (h) {
+      words.PRE[h].split(/\s+/).filter(Boolean).forEach(function (raw) {
+        var e = parseEntry(raw); add(h, e.w, e.phrase, e.obscure);
+      });
+    });
+    Object.keys(words.POST).forEach(function (h) {
+      words.POST[h].split(/\s+/).filter(Boolean).forEach(function (raw) {
+        var e = parseEntry(raw); add(e.w, h, e.phrase, e.obscure);
+      });
+    });
+    partnerSets = { pre: {}, post: {} };
+    Object.keys(index).forEach(function (k) {
+      var p = k.split("|"), common = index[k].c;
+      var a = partnerEntry(partnerSets.pre, p[0]); a.all.add(p[1]); if (common) a.common.add(p[1]);
+      var b = partnerEntry(partnerSets.post, p[1]); b.all.add(p[0]); if (common) b.common.add(p[0]);
+    });
+    hub = {};
+    ["pre", "post"].forEach(function (dir) {
+      Object.keys(partnerSets[dir]).forEach(function (h) {
+        partnerSets[dir][h].common.forEach(function (w) { hub[w] = (hub[w] || 0) + 1; });
+      });
+    });
+    return index;
+  }
+
+  function keyFor(header, word) {
+    var W = norm(word);
+    return header.dir === "post" ? W + "|" + header.word : header.word + "|" + W;
+  }
+  // The compound's display form ("sunlight", "fire drill") or null.
+  function compound(header, word) { var e = index[keyFor(header, word)]; return e ? e.d : null; }
+
+  function pset(header, which) {
+    var e = partnerSets[header.dir === "post" ? "post" : "pre"][header.word];
+    return e ? e[which] : new Set();
+  }
+  function intersect(a, b) {
+    var out = [];
+    if (a.size > b.size) { var t = a; a = b; b = t; }
+    a.forEach(function (w) { if (b.has(w)) out.push(w); });
+    return out.sort();
+  }
+  // Every listed word that works with both headers.
+  function candidates(rowH, colH) { return intersect(pset(rowH, "all"), pset(colH, "all")); }
+  // Words fit to be a generated answer key: common compounds only, no filler words, not a header.
+  function keyCandidates(rowH, colH, headerWords) {
+    return intersect(pset(rowH, "common"), pset(colH, "common")).filter(function (w) {
+      return !KEY_STOP[w] && !headerWords[w];
+    });
+  }
+
+  // Analyse a puzzle: candidates per cell, number of complete distinct-word solutions,
+  // whether the answer key is valid, and which cells are traps.
+  function analyse(puzzle, limit) {
+    limit = limit || 100000;
+    var R = puzzle.rows, C = puzzle.cols, n = R.length, m = C.length;
+    var cells = [], problems = [];
+    for (var r = 0; r < n; r++) for (var c = 0; c < m; c++) {
+      cells.push({ r: r, c: c, cands: candidates(R[r], C[c]), answer: norm(puzzle.answers[r][c]) });
+    }
+    cells.forEach(function (cell) {
+      if (cell.cands.indexOf(cell.answer) < 0) problems.push("Answer " + cell.answer + " is not valid for " + R[cell.r].word + " / " + C[cell.c].word);
+      if (!cell.cands.length) problems.push("No valid answer at all for " + R[cell.r].word + " / " + C[cell.c].word);
+    });
+    var key = cells.map(function (c) { return c.answer; });
+    if (new Set(key).size !== key.length) problems.push("Answer key repeats a word");
+
+    var order = cells.slice().sort(function (a, b) { return a.cands.length - b.cands.length; });
+    var used = {}, count = 0;
+    (function dfs(i) {
+      if (count >= limit) return;
+      if (i === order.length) { count++; return; }
+      order[i].cands.forEach(function (w) {
+        if (used[w] || count >= limit) return;
+        used[w] = true; dfs(i + 1); used[w] = false;
+      });
+    })(0);
+
+    // A trap: the cell accepts a word that the key needs somewhere else.
+    var traps = [];
+    cells.forEach(function (cell, i) {
+      cell.cands.forEach(function (w) {
+        var j = key.indexOf(w);
+        if (j >= 0 && j !== i) traps.push({ r: cell.r, c: cell.c, word: w, neededAt: { r: cells[j].r, c: cells[j].c } });
+      });
+    });
+    var forced = cells.filter(function (c) { return c.cands.length === 1; }).length;
+    var trapCells = new Set(traps.map(function (t) { return t.r + "," + t.c; })).size;
+
+    return { cells: cells, solutions: count, capped: count >= limit, traps: traps, trapCells: trapCells, forced: forced, problems: problems };
+  }
+
+  // ---------------- daily generator ----------------
+
+  function hash(str) {
+    var h = 2166136261;
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function rng(seedStr) {
+    var a = hash(seedStr);
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function shuffle(arr, rand) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rand() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+
+  // Random order that pushes very common words (LIGHT, MAN, BACK...) toward the back,
+  // so they still appear but don't dominate every grid.
+  function varietyOrder(words, rand, strength) {
+    return words.map(function (w) { return { w: w, s: rand() + strength * Math.log(1 + (hub[w] || 0)) }; })
+      .sort(function (a, b) { return a.s - b.s; }).map(function (x) { return x.w; });
+  }
+  function weightedPick(words, rand) {
+    var weights = words.map(function (w) { return 1 / Math.sqrt(1 + (hub[w] || 0)); });
+    var total = weights.reduce(function (a, b) { return a + b; }, 0), x = rand() * total;
+    for (var i = 0; i < words.length; i++) { x -= weights[i]; if (x <= 0) return words[i]; }
+    return words[words.length - 1];
+  }
+
+  // Difficulty by weekday (0 = Sunday). Each rule is checked against the full analysis.
+  var TIERS = [
+    { name: "Sun", title: "The Big One", note: "A 4×4 grid. Start with the cells that have only one answer.",
+      size: 4, dirs: "pre", minPartners: 10, minKeyCands: 1, ok: function (a) { return a.forced >= 1 && a.solutions >= 2; } },
+    { name: "Mon", title: "Warm-up", note: "Common headers. Every header comes before the word you write.",
+      size: 3, dirs: "pre", minPartners: 10, minKeyCands: 2, ok: function (a) { return a.solutions >= 60 && a.forced === 0; } },
+    { name: "Tue", title: "Steady", note: "Every header comes before the word you write.",
+      size: 3, dirs: "pre", minPartners: 7, minKeyCands: 1, ok: function (a) { return a.solutions >= 15; } },
+    { name: "Wed", title: "Trap Day", note: "Trap cells. The obvious answer is often needed somewhere else.",
+      size: 3, dirs: "pre", minPartners: 5, minKeyCands: 1, ok: function (a) { return a.forced >= 1 && a.trapCells >= 3 && a.solutions <= 150; } },
+    { name: "Thu", title: "Tangle", note: "More traps. Find the cells with only one answer first.",
+      size: 3, dirs: "pre", minPartners: 5, minKeyCands: 1, ok: function (a) { return a.forced >= 2 && a.trapCells >= 3 && a.solutions <= 40; } },
+    { name: "Fri", title: "Flipped", note: "Headers come after the word you write: ___BALL, ___MAN.",
+      size: 3, dirs: "post", minPartners: 6, minKeyCands: 1, ok: function (a) { return a.solutions >= 3; } },
+    { name: "Sat", title: "Mixed Signals", note: "Directions are mixed. Watch which side of each header the dot is on.",
+      size: 3, dirs: "mixed", minPartners: 6, minKeyCands: 1, ok: function (a) { return a.solutions >= 2; } }
+  ];
+
+  function pool(dir, minPartners) {
+    var map = partnerSets[dir];
+    return Object.keys(map).filter(function (h) {
+      return !KEY_STOP[h] && h.length >= 3 && map[h].common.size >= minPartners;
+    }).sort();
+  }
+
+  function pickDirs(tier, rand) {
+    var n = tier.size * 2, dirs = [];
+    for (var i = 0; i < n; i++) dirs.push(tier.dirs === "mixed" ? (rand() < 0.5 ? "pre" : "post") : tier.dirs);
+    if (tier.dirs === "mixed") { // make sure both directions appear among rows and among columns
+      dirs[0] = "pre"; dirs[1] = "post"; dirs[tier.size] = "post"; dirs[tier.size + 1] = "pre";
+    }
+    return dirs;
+  }
+
+  // Deterministic: the same date always produces the same grid for every player.
+  function generate(dateStr, opts) {
+    opts = opts || {};
+    var d = new Date(dateStr + "T12:00:00");
+    var tier = TIERS[opts.weekday != null ? opts.weekday : d.getDay()];
+    var rand = rng("overlap:" + dateStr + ":" + tier.name);
+    var minP = opts.strict ? Math.max(tier.minPartners, 12) : tier.minPartners;
+    var avoid = opts.avoid || {}; // { WORD: true } used in recent days: never a header, answers only as a last resort
+    var notRecent = function (h) { return !avoid[h]; };
+    var pools = { pre: pool("pre", minP).filter(notRecent), post: pool("post", minP).filter(notRecent) };
+    var size = tier.size, attempts = opts.attempts || 4000, fallback = null;
+
+    for (var attempt = 0; attempt < attempts; attempt++) {
+      var dirs = pickDirs(tier, rand), used = {}, rows = [], cols = [], fail = false;
+      for (var i = 0; i < size && !fail; i++) {
+        var p = pools[dirs[i]], h = weightedPick(p, rand);
+        if (!h || used[h]) { fail = true; break; }
+        used[h] = 1; rows.push({ word: h, dir: dirs[i] });
+      }
+      if (fail) continue;
+      for (var j = 0; j < size && !fail; j++) {
+        var dir = dirs[size + j], found = null, opts2 = varietyOrder(pools[dir], rand, 0.6);
+        for (var k = 0; k < opts2.length && !found; k++) {
+          var cand = { word: opts2[k], dir: dir };
+          if (used[cand.word]) continue;
+          var hw = {}; Object.keys(used).forEach(function (w) { hw[w] = 1; }); hw[cand.word] = 1;
+          var okAll = rows.every(function (r) {
+            return keyCandidates(r, cand, hw).filter(notRecent).length >= tier.minKeyCands;
+          });
+          if (okAll) found = cand;
+        }
+        if (!found) { fail = true; break; }
+        used[found.word] = 1; cols.push(found);
+      }
+      if (fail) continue;
+
+      // Pick an answer key from common compounds only.
+      var headerWords = used, cells = [];
+      for (var r = 0; r < size; r++) for (var c = 0; c < size; c++) {
+        var ordered = varietyOrder(keyCandidates(rows[r], cols[c], headerWords), rand, 0.6);
+        cells.push({ r: r, c: c, opts: ordered.filter(notRecent).concat(ordered.filter(function (w) { return avoid[w]; })) });
+      }
+      var order = cells.slice().sort(function (a, b) { return a.opts.length - b.opts.length; });
+      var taken = {}, solved = false;
+      (function dfs(x) {
+        if (solved) return;
+        if (x === order.length) { solved = true; return; }
+        for (var y = 0; y < order[x].opts.length && !solved; y++) {
+          var w = order[x].opts[y];
+          if (taken[w]) continue;
+          taken[w] = 1; order[x].pick = w; dfs(x + 1); if (!solved) delete taken[w];
+        }
+      })(0);
+      if (!solved) continue;
+
+      var answers = [];
+      for (var rr = 0; rr < size; rr++) { answers.push([]); for (var cc = 0; cc < size; cc++) answers[rr].push(cells[rr * size + cc].pick); }
+      var puzzle = { day: tier.name, title: tier.title, note: tier.note, rows: rows, cols: cols, answers: answers, generated: true, date: dateStr };
+      var a = analyse(puzzle, 2000);
+      if (a.problems.length) continue;
+      if (tier.ok(a)) { puzzle.onTarget = true; return puzzle; }
+      if (!fallback) { puzzle.onTarget = false; fallback = puzzle; }
+    }
+    if (fallback) return fallback; // solvable, just not quite on the difficulty target
+    // Nothing found: retry with only well-connected headers, which always link up.
+    if (opts.avoid) return null; // caller decides how far to relax the avoid list
+    if (!opts.strict) return generate(dateStr, { weekday: opts.weekday, attempts: attempts, strict: true });
+    return null;
+  }
+
+  // ---------------- rarity ----------------
+  // An estimate until there's real player data (then: share of players who gave this answer).
+  //   common    the intended answer: what most players will write
+  //   uncommon  another answer that's an everyday, flexible word (pairs with many headers)
+  //   rare      a less obvious word that still makes two everyday compounds
+  //   ultra     uses an obscure compound on at least one side
+  var RARITY = [
+    { id: "common",   label: "Common",     desc: "The intended answer. Most players find this one." },
+    { id: "uncommon", label: "Uncommon",   desc: "Another answer that works. An everyday word that fits lots of headers." },
+    { id: "rare",     label: "Rare",       desc: "A less obvious word that still makes two everyday compounds." },
+    { id: "ultra",    label: "Ultra rare", desc: "A deep cut. At least one side is an unusual compound." }
+  ];
+  var FLEXIBLE = 8; // a word that pairs with this many headers or more counts as "everyday"
+  function rarity(rowH, colH, word, keyWord) {
+    var W = norm(word);
+    if (W === norm(keyWord)) return "common";
+    var ra = index[keyFor(rowH, W)], cb = index[keyFor(colH, W)];
+    if (!ra || !cb || !ra.c || !cb.c) return "ultra";
+    return (hub[W] || 0) >= FLEXIBLE ? "uncommon" : "rare";
+  }
+
+  return {
+    build: build, norm: norm, compound: compound, candidates: candidates, analyse: analyse,
+    generate: generate, tiers: TIERS, rarity: rarity, rarityTiers: RARITY,
+    isCommon: function (header, word) { var e = index[keyFor(header, word)]; return !!(e && e.c); }
+  };
+})();
+
+if (typeof module !== "undefined") module.exports = OverlapEngine;
+
+</script>
+<script>
+// Overlap — hand-written puzzles for specific dates. Any date without one is generated.
+// Check with: node tools/check.js
+// dir "pre":  header comes first  (SUN + LIGHT)
+// dir "post": header comes second (FOOT + BALL)
+var OVERLAP_PUZZLES = [
+  {
+    date: "2026-11-10", day: "Mon", title: "Warm-up",
+    note: "Common headers. Every header comes before the word you write.",
+    rows: [{ word: "FIRE", dir: "pre" }, { word: "HEAD", dir: "pre" }, { word: "FOOT", dir: "pre" }],
+    cols: [{ word: "SUN", dir: "pre" }, { word: "BACK", dir: "pre" }, { word: "HAND", dir: "pre" }],
+    answers: [
+      ["LIGHT", "WATER", "BALL"],
+      ["DRESS", "ACHE", "STAND"],
+      ["BATH", "REST", "HOLD"]
+    ]
+  },
+  {
+    date: "2026-11-11", day: "Wed", title: "Weather Report",
+    note: "Trap cells. The obvious answer is often needed somewhere else.",
+    rows: [{ word: "SEA", dir: "pre" }, { word: "SNOW", dir: "pre" }, { word: "RAIN", dir: "pre" }],
+    cols: [{ word: "WATER", dir: "pre" }, { word: "AIR", dir: "pre" }, { word: "STAR", dir: "pre" }],
+    answers: [
+      ["FRONT", "PORT", "FISH"],
+      ["LINE", "FIELD", "BOARD"],
+      ["PROOF", "DROP", "FALL"]
+    ]
+  },
+  {
+    date: "2026-11-13", day: "Fri", title: "Flipped",
+    note: "Headers come after the word you write: ___BALL, ___MAN.",
+    rows: [{ word: "BALL", dir: "post" }, { word: "LIGHT", dir: "post" }, { word: "HOUSE", dir: "post" }],
+    cols: [{ word: "BOARD", dir: "post" }, { word: "MAN", dir: "post" }, { word: "FLY", dir: "post" }],
+    answers: [
+      ["SNOW", "FOOT", "BUTTER"],
+      ["HEAD", "FIRE", "BLACK"],
+      ["WHITE", "ICE", "GREEN"]
+    ]
+  },
+  {
+    date: "2026-11-15", day: "Sun", title: "The Big One",
+    note: "A 4×4 grid. Start with the cells that have only one answer.",
+    rows: [{ word: "FIRE", dir: "pre" }, { word: "HEAD", dir: "pre" }, { word: "FOOT", dir: "pre" }, { word: "SNOW", dir: "pre" }],
+    cols: [{ word: "SUN", dir: "pre" }, { word: "BACK", dir: "pre" }, { word: "HAND", dir: "pre" }, { word: "WATER", dir: "pre" }],
+    answers: [
+      ["LIGHT", "WATER", "WORK", "PROOF"],
+      ["DRESS", "ACHE", "STAND", "WAY"],
+      ["BATH", "REST", "HOLD", "FALL"],
+      ["SUIT", "BOARD", "BALL", "LINE"]
+    ]
+  }
+];
+
+</script>
+<script>
+// Overlap — locked daily puzzles, generated by tools/lock.js.
+// These dates never change when words.js changes. Safe to edit a grid by hand; run node tools/check.js after.
+var OVERLAP_LOCKED = [
+  {"day":"Thu","title":"Tangle","note":"More traps. Find the cells with only one answer first.","rows":[{"word":"PAPER","dir":"pre"},{"word":"WATCH","dir":"pre"},{"word":"GUEST","dir":"pre"}],"cols":[{"word":"MAIL","dir":"pre"},{"word":"COFFEE","dir":"pre"},{"word":"PLAY","dir":"pre"}],"answers":[["BAG","CUP","BOY"],["MAN","MAKER","LIST"],["ROOM","HOUSE","BOOK"]],"generated":true,"date":"2026-11-12","onTarget":true,"locked":true},
+  {"day":"Sat","title":"Mixed Signals","note":"Directions are mixed. Watch which side of each header the dot is on.","rows":[{"word":"UNDER","dir":"pre"},{"word":"BOX","dir":"post"},{"word":"ROCK","dir":"pre"}],"cols":[{"word":"STAND","dir":"post"},{"word":"SHORT","dir":"pre"},{"word":"SHOW","dir":"post"}],"answers":[["COAT","CUT","DOG"],["HAT","BREAD","HORSE"],["BAND","FALL","SLIDE"]],"generated":true,"date":"2026-11-14","onTarget":true,"locked":true},
+  {"day":"Mon","title":"Warm-up","note":"Common headers. Every header comes before the word you write.","rows":[{"word":"HEAD","dir":"pre"},{"word":"BLACK","dir":"pre"},{"word":"SUN","dir":"pre"}],"cols":[{"word":"GREEN","dir":"pre"},{"word":"SNOW","dir":"pre"},{"word":"HIGH","dir":"pre"}],"answers":[["ROOM","LINE","WAY"],["BELT","BIRD","BALL"],["LIGHT","SUIT","RISE"]],"generated":true,"date":"2026-11-16","onTarget":true,"locked":true},
+  {"day":"Tue","title":"Steady","note":"Every header comes before the word you write.","rows":[{"word":"FACE","dir":"pre"},{"word":"POST","dir":"pre"},{"word":"SEA","dir":"pre"}],"cols":[{"word":"HOME","dir":"pre"},{"word":"AIR","dir":"pre"},{"word":"STONE","dir":"pre"}],"answers":[["PLATE","LIFT","WASH"],["OFFICE","BAG","AGE"],["SICK","PLANE","WALL"]],"generated":true,"date":"2026-11-17","onTarget":true,"locked":true},
+  {"day":"Wed","title":"Trap Day","note":"Trap cells. The obvious answer is often needed somewhere else.","rows":[{"word":"TIME","dir":"pre"},{"word":"WATCH","dir":"pre"},{"word":"HOT","dir":"pre"}],"cols":[{"word":"COFFEE","dir":"pre"},{"word":"WATER","dir":"pre"},{"word":"FIRE","dir":"pre"}],"answers":[["TABLE","LINE","BOMB"],["MAKER","TOWER","MAN"],["POT","BED","HOUSE"]],"generated":true,"date":"2026-11-18","onTarget":true,"locked":true},
+  {"day":"Thu","title":"Tangle","note":"More traps. Find the cells with only one answer first.","rows":[{"word":"SUN","dir":"pre"},{"word":"NEWS","dir":"pre"},{"word":"BASE","dir":"pre"}],"cols":[{"word":"WASH","dir":"pre"},{"word":"FOOT","dir":"pre"},{"word":"HEAD","dir":"pre"}],"answers":[["DAY","LIGHT","LAMP"],["ROOM","PRINT","STAND"],["BOARD","BALL","LINE"]],"generated":true,"date":"2026-11-19","onTarget":true,"locked":true},
+  {"day":"Fri","title":"Flipped","note":"Headers come after the word you write: ___BALL, ___MAN.","rows":[{"word":"DOG","dir":"post"},{"word":"BAND","dir":"post"},{"word":"FIELD","dir":"post"}],"cols":[{"word":"BRUSH","dir":"post"},{"word":"STAR","dir":"post"},{"word":"SIDE","dir":"post"}],"answers":[["UNDER","SEA","TOP"],["HAIR","ROCK","BROAD"],["AIR","GOLD","BACK"]],"generated":true,"date":"2026-11-20","onTarget":true,"locked":true},
+  {"day":"Sat","title":"Mixed Signals","note":"Directions are mixed. Watch which side of each header the dot is on.","rows":[{"word":"GREEN","dir":"pre"},{"word":"BOX","dir":"post"},{"word":"POT","dir":"post"}],"cols":[{"word":"TRAP","dir":"post"},{"word":"BLACK","dir":"pre"},{"word":"BAG","dir":"post"}],"answers":[["FLY","BELT","BEAN"],["SAND","MAIL","GIFT"],["HONEY","JACK","TEA"]],"generated":true,"date":"2026-11-21","onTarget":true,"locked":true},
+  {"day":"Sun","title":"The Big One","note":"A 4×4 grid. Start with the cells that have only one answer.","rows":[{"word":"WATER","dir":"pre"},{"word":"ICE","dir":"pre"},{"word":"PLAY","dir":"pre"},{"word":"HAND","dir":"pre"}],"cols":[{"word":"HOME","dir":"pre"},{"word":"NIGHT","dir":"pre"},{"word":"SNOW","dir":"pre"},{"word":"FIRE","dir":"pre"}],"answers":[["FRONT","FALL","LINE","WORKS"],["MAKER","CAP","MAN","STORM"],["ROOM","TIME","SUIT","HOUSE"],["MADE","STAND","BALL","WORK"]],"generated":true,"date":"2026-11-22","onTarget":true,"locked":true},
+  {"day":"Mon","title":"Warm-up","note":"Common headers. Every header comes before the word you write.","rows":[{"word":"SUN","dir":"pre"},{"word":"SIDE","dir":"pre"},{"word":"HIGH","dir":"pre"}],"cols":[{"word":"MOON","dir":"pre"},{"word":"HEAD","dir":"pre"},{"word":"BACK","dir":"pre"}],"answers":[["SHINE","DRESS","STROKE"],["LIGHT","BOARD","TRACK"],["RISE","WAY","STREET"]],"generated":true,"date":"2026-11-23","onTarget":true,"locked":true},
+  {"day":"Tue","title":"Steady","note":"Every header comes before the word you write.","rows":[{"word":"CHEESE","dir":"pre"},{"word":"ICE","dir":"pre"},{"word":"AIR","dir":"pre"}],"cols":[{"word":"HOT","dir":"pre"},{"word":"TEA","dir":"pre"},{"word":"FIRE","dir":"pre"}],"answers":[["PLATE","CAKE","CRACKER"],["WATER","TRAY","BOX"],["LINE","BAG","MAN"]],"generated":true,"date":"2026-11-24","onTarget":true,"locked":true},
+  {"day":"Wed","title":"Trap Day","note":"Trap cells. The obvious answer is often needed somewhere else.","rows":[{"word":"BOOK","dir":"pre"},{"word":"BED","dir":"pre"},{"word":"BODY","dir":"pre"}],"cols":[{"word":"PET","dir":"pre"},{"word":"BACK","dir":"pre"},{"word":"HOME","dir":"pre"}],"answers":[["STORE","REST","MAKER"],["ROCK","SIDE","ROOM"],["SHOP","WASH","WORK"]],"generated":true,"date":"2026-11-25","onTarget":true,"locked":true},
+  {"day":"Thu","title":"Tangle","note":"More traps. Find the cells with only one answer first.","rows":[{"word":"SAND","dir":"pre"},{"word":"RAIN","dir":"pre"},{"word":"BASE","dir":"pre"}],"cols":[{"word":"SNOW","dir":"pre"},{"word":"WHITE","dir":"pre"},{"word":"AIR","dir":"pre"}],"answers":[["BANK","PAPER","BAG"],["BOOTS","WATER","DROP"],["BALL","BOARD","LINE"]],"generated":true,"date":"2026-11-26","onTarget":true,"locked":true},
+  {"day":"Fri","title":"Flipped","note":"Headers come after the word you write: ___BALL, ___MAN.","rows":[{"word":"HOUSE","dir":"post"},{"word":"SEAT","dir":"post"},{"word":"MAN","dir":"post"}],"cols":[{"word":"YARD","dir":"post"},{"word":"BOAT","dir":"post"},{"word":"SHOW","dir":"post"}],"answers":[["FARM","POWER","ROAD"],["BACK","LOVE","CAR"],["FRONT","GUN","HORSE"]],"generated":true,"date":"2026-11-27","onTarget":true,"locked":true},
+  {"day":"Sat","title":"Mixed Signals","note":"Directions are mixed. Watch which side of each header the dot is on.","rows":[{"word":"CROSS","dir":"pre"},{"word":"LOCK","dir":"post"},{"word":"SIDE","dir":"post"}],"cols":[{"word":"WAY","dir":"post"},{"word":"KEY","dir":"pre"},{"word":"ROOM","dir":"post"}],"answers":[["WALK","WORD","BAR"],["AIR","PAD","HEAD"],["BROAD","RING","DARK"]],"generated":true,"date":"2026-11-28","onTarget":true,"locked":true},
+  {"day":"Sun","title":"The Big One","note":"A 4×4 grid. Start with the cells that have only one answer.","rows":[{"word":"SNOW","dir":"pre"},{"word":"SEA","dir":"pre"},{"word":"BOOK","dir":"pre"},{"word":"DAY","dir":"pre"}],"cols":[{"word":"ICE","dir":"pre"},{"word":"FOOT","dir":"pre"},{"word":"NIGHT","dir":"pre"},{"word":"WATER","dir":"pre"}],"answers":[["STORM","FALL","CAP","LINE"],["MAN","BOARD","LIFE","FRONT"],["MAKER","REST","CLUB","MARK"],["PACK","LIGHT","TIME","BED"]],"generated":true,"date":"2026-11-29","onTarget":true,"locked":true},
+  {"day":"Mon","title":"Warm-up","note":"Common headers. Every header comes before the word you write.","rows":[{"word":"UNDER","dir":"pre"},{"word":"HOT","dir":"pre"},{"word":"CAR","dir":"pre"}],"cols":[{"word":"SEA","dir":"pre"},{"word":"BACK","dir":"pre"},{"word":"AIR","dir":"pre"}],"answers":[["DOG","GROUND","BRUSH"],["WATER","SEAT","BED"],["SICK","WASH","PORT"]],"generated":true,"date":"2026-11-30","onTarget":true,"locked":true},
+  {"day":"Tue","title":"Steady","note":"Every header comes before the word you write.","rows":[{"word":"COFFEE","dir":"pre"},{"word":"SAND","dir":"pre"},{"word":"BUTTER","dir":"pre"}],"cols":[{"word":"JACK","dir":"pre"},{"word":"TEA","dir":"pre"},{"word":"FIRE","dir":"pre"}],"answers":[["POT","CAKE","HOUSE"],["BOX","BAG","PIT"],["KNIFE","CUP","FLY"]],"generated":true,"date":"2026-12-01","onTarget":true,"locked":true},
+  {"day":"Wed","title":"Trap Day","note":"Trap cells. The obvious answer is often needed somewhere else.","rows":[{"word":"HEAD","dir":"pre"},{"word":"PAINT","dir":"pre"},{"word":"LIFE","dir":"pre"}],"cols":[{"word":"DREAM","dir":"pre"},{"word":"BASE","dir":"pre"},{"word":"HAIR","dir":"pre"}],"answers":[["LAND","BOARD","BAND"],["JOB","BALL","BRUSH"],["BOAT","LINE","STYLE"]],"generated":true,"date":"2026-12-02","onTarget":true,"locked":true},
+  {"day":"Thu","title":"Tangle","note":"More traps. Find the cells with only one answer first.","rows":[{"word":"WORK","dir":"pre"},{"word":"AIR","dir":"pre"},{"word":"STAR","dir":"pre"}],"cols":[{"word":"SPACE","dir":"pre"},{"word":"SIDE","dir":"pre"},{"word":"BACK","dir":"pre"}],"answers":[["STATION","TABLE","BENCH"],["CRAFT","SHOW","DROP"],["SHIP","LIGHT","BOARD"]],"generated":true,"date":"2026-12-03","onTarget":true,"locked":true},
+  {"day":"Fri","title":"Flipped","note":"Headers come after the word you write: ___BALL, ___MAN.","rows":[{"word":"PAPER","dir":"post"},{"word":"BOX","dir":"post"},{"word":"ROOM","dir":"post"}],"cols":[{"word":"CARD","dir":"post"},{"word":"STAND","dir":"post"},{"word":"WATER","dir":"post"}],"answers":[["NOTE","NEWS","WASTE"],["GIFT","MUSIC","ICE"],["GREEN","HEAD","BATH"]],"generated":true,"date":"2026-12-04","onTarget":true,"locked":true},
+  {"day":"Sat","title":"Mixed Signals","note":"Directions are mixed. Watch which side of each header the dot is on.","rows":[{"word":"DISH","dir":"pre"},{"word":"LINE","dir":"post"},{"word":"MAN","dir":"post"}],"cols":[{"word":"STONE","dir":"post"},{"word":"BEACH","dir":"pre"},{"word":"BED","dir":"pre"}],"answers":[["SOAP","TOWEL","PAN"],["BLOOD","FRONT","TIME"],["IRON","CHAIR","POST"]],"generated":true,"date":"2026-12-05","onTarget":true,"locked":true},
+  {"day":"Sun","title":"The Big One","note":"A 4×4 grid. Start with the cells that have only one answer.","rows":[{"word":"SCHOOL","dir":"pre"},{"word":"UNDER","dir":"pre"},{"word":"HAND","dir":"pre"},{"word":"SHORT","dir":"pre"}],"cols":[{"word":"FOOT","dir":"pre"},{"word":"PLAY","dir":"pre"},{"word":"AIR","dir":"pre"},{"word":"BACK","dir":"pre"}],"answers":[["WORK","BOY","BAG","YARD"],["WEAR","GROUND","BRUSH","WATER"],["HOLD","BOOK","GUN","REST"],["FALL","LIST","WAVE","STORY"]],"generated":true,"date":"2026-12-06","onTarget":true,"locked":true},
+  {"day":"Mon","title":"Warm-up","note":"Common headers. Every header comes before the word you write.","rows":[{"word":"HIGH","dir":"pre"},{"word":"SNOW","dir":"pre"},{"word":"GREEN","dir":"pre"}],"cols":[{"word":"BLACK","dir":"pre"},{"word":"FIRE","dir":"pre"},{"word":"SUN","dir":"pre"}],"answers":[["BALL","LIGHT","RISE"],["BIRD","STORM","SUIT"],["BELT","FLY","ROOM"]],"generated":true,"date":"2026-12-07","onTarget":true,"locked":true},
+  {"day":"Tue","title":"Steady","note":"Every header comes before the word you write.","rows":[{"word":"FISH","dir":"pre"},{"word":"BATH","dir":"pre"},{"word":"ICE","dir":"pre"}],"cols":[{"word":"TEA","dir":"pre"},{"word":"HOT","dir":"pre"},{"word":"SEA","dir":"pre"}],"answers":[["CAKE","SAUCE","FOOD"],["TOWEL","TUB","SALT"],["TRAY","HOUSE","MAN"]],"generated":true,"date":"2026-12-08","onTarget":true,"locked":true},
+  {"day":"Wed","title":"Trap Day","note":"Trap cells. The obvious answer is often needed somewhere else.","rows":[{"word":"BLOOD","dir":"pre"},{"word":"BOOK","dir":"pre"},{"word":"HOME","dir":"pre"}],"cols":[{"word":"WOOD","dir":"pre"},{"word":"HEAD","dir":"pre"},{"word":"WATER","dir":"pre"}],"answers":[["SHED","SHOT","LINE"],["WORM","REST","MARK"],["WORK","LAND","FRONT"]],"generated":true,"date":"2026-12-09","onTarget":true,"locked":true},
+  {"day":"Thu","title":"Tangle","note":"More traps. Find the cells with only one answer first.","rows":[{"word":"SPACE","dir":"pre"},{"word":"GUEST","dir":"pre"},{"word":"LIFE","dir":"pre"}],"cols":[{"word":"POWER","dir":"pre"},{"word":"SHOW","dir":"pre"},{"word":"PLAY","dir":"pre"}],"answers":[["WALK","MAN","SUIT"],["HOUSE","ROOM","LIST"],["LINE","BOAT","TIME"]],"generated":true,"date":"2026-12-10","onTarget":true,"locked":true},
+  {"day":"Fri","title":"Flipped","note":"Headers come after the word you write: ___BALL, ___MAN.","rows":[{"word":"FIELD","dir":"post"},{"word":"SIDE","dir":"post"},{"word":"STAND","dir":"post"}],"cols":[{"word":"GUN","dir":"post"},{"word":"YARD","dir":"post"},{"word":"LIGHT","dir":"post"}],"answers":[["AIR","BACK","GREEN"],["TOP","COURT","FIRE"],["HAND","FARM","NIGHT"]],"generated":true,"date":"2026-12-11","onTarget":true,"locked":true},
+  {"day":"Sat","title":"Mixed Signals","note":"Directions are mixed. Watch which side of each header the dot is on.","rows":[{"word":"WHITE","dir":"pre"},{"word":"POINT","dir":"post"},{"word":"RED","dir":"pre"}],"cols":[{"word":"DAY","dir":"post"},{"word":"RAIN","dir":"pre"},{"word":"BLACK","dir":"pre"}],"answers":[["WASH","WATER","BOARD"],["MATCH","CHECK","BALL"],["FLAG","COAT","HEAD"]],"generated":true,"date":"2026-12-12","onTarget":true,"locked":true},
+  {"day":"Sun","title":"The Big One","note":"A 4×4 grid. Start with the cells that have only one answer.","rows":[{"word":"SEA","dir":"pre"},{"word":"SUN","dir":"pre"},{"word":"FOOT","dir":"pre"},{"word":"BACK","dir":"pre"}],"cols":[{"word":"SNOW","dir":"pre"},{"word":"NIGHT","dir":"pre"},{"word":"ICE","dir":"pre"},{"word":"HOME","dir":"pre"}],"answers":[["BIRD","LIFE","MAN","SICK"],["SUIT","SPOT","CREAM","ROOM"],["BALL","FALL","BATH","WORK"],["FIELD","LIGHT","PACK","LAND"]],"generated":true,"date":"2026-12-13","onTarget":true,"locked":true},
+  {"day":"Mon","title":"Warm-up","note":"Common headers. Every header comes before the word you write.","rows":[{"word":"WATER","dir":"pre"},{"word":"SNOW","dir":"pre"},{"word":"BED","dir":"pre"}],"cols":[{"word":"AIR","dir":"pre"},{"word":"BACK","dir":"pre"},{"word":"HEAD","dir":"pre"}],"answers":[["TIGHT","SLIDE","LINE"],["FIELD","DROP","BOARD"],["TIME","REST","ROOM"]],"generated":true,"date":"2026-12-14","onTarget":true,"locked":true},
+  {"day":"Tue","title":"Steady","note":"Every header comes before the word you write.","rows":[{"word":"SCHOOL","dir":"pre"},{"word":"COFFEE","dir":"pre"},{"word":"CHEESE","dir":"pre"}],"cols":[{"word":"FIRE","dir":"pre"},{"word":"TEA","dir":"pre"},{"word":"PAPER","dir":"pre"}],"answers":[["WORK","BAG","BOY"],["HOUSE","POT","CUP"],["CRACKER","CAKE","PLATE"]],"generated":true,"date":"2026-12-15","onTarget":true,"locked":true},
+  {"day":"Wed","title":"Trap Day","note":"Trap cells. The obvious answer is often needed somewhere else.","rows":[{"word":"FARM","dir":"pre"},{"word":"TAIL","dir":"pre"},{"word":"BATH","dir":"pre"}],"cols":[{"word":"NIGHT","dir":"pre"},{"word":"HEAD","dir":"pre"},{"word":"BACK","dir":"pre"}],"answers":[["STAND","LAND","YARD"],["LIGHT","WIND","BONE"],["TIME","ROOM","WATER"]],"generated":true,"date":"2026-12-16","onTarget":true,"locked":true},
+  {"day":"Thu","title":"Tangle","note":"More traps. Find the cells with only one answer first.","rows":[{"word":"BLACK","dir":"pre"},{"word":"PASS","dir":"pre"},{"word":"FINGER","dir":"pre"}],"cols":[{"word":"SEA","dir":"pre"},{"word":"KEY","dir":"pre"},{"word":"HAND","dir":"pre"}],"answers":[["BIRD","HOLE","BALL"],["PORT","WORD","BOOK"],["FOOD","BOARD","PRINT"]],"generated":true,"date":"2026-12-17","onTarget":true,"locked":true},
+  {"day":"Fri","title":"Flipped","note":"Headers come after the word you write: ___BALL, ___MAN.","rows":[{"word":"DOG","dir":"post"},{"word":"SHIP","dir":"post"},{"word":"CHAIR","dir":"post"}],"cols":[{"word":"MAN","dir":"post"},{"word":"GROUND","dir":"post"},{"word":"HOUSE","dir":"post"}],"answers":[["WATCH","UNDER","HOT"],["SPACE","BATTLE","COURT"],["WING","CAMP","WHEEL"]],"generated":true,"date":"2026-12-18","onTarget":true,"locked":true},
+  {"day":"Sat","title":"Mixed Signals","note":"Directions are mixed. Watch which side of each header the dot is on.","rows":[{"word":"EYE","dir":"pre"},{"word":"LIGHT","dir":"post"},{"word":"BOX","dir":"post"}],"cols":[{"word":"ROOM","dir":"post"},{"word":"BED","dir":"pre"},{"word":"SUN","dir":"pre"}],"answers":[["WASH","SORE","GLASS"],["GREEN","SIDE","LAMP"],["MAIL","POST","HAT"]],"generated":true,"date":"2026-12-19","onTarget":true,"locked":true},
+  {"day":"Sun","title":"The Big One","note":"A 4×4 grid. Start with the cells that have only one answer.","rows":[{"word":"RAIN","dir":"pre"},{"word":"HAND","dir":"pre"},{"word":"HEAD","dir":"pre"},{"word":"HORSE","dir":"pre"}],"cols":[{"word":"FOOT","dir":"pre"},{"word":"AIR","dir":"pre"},{"word":"SNOW","dir":"pre"},{"word":"WATER","dir":"pre"}],"answers":[["FALL","DROP","BOOTS","PROOF"],["BRAKE","BAG","BALL","GUN"],["REST","LOCK","BOARD","LINE"],["RACE","SHOW","SHOE","POWER"]],"generated":true,"date":"2026-12-20","onTarget":true,"locked":true},
+  {"day":"Mon","title":"Warm-up","note":"Common headers. Every header comes before the word you write.","rows":[{"word":"UNDER","dir":"pre"},{"word":"CAR","dir":"pre"},{"word":"HOT","dir":"pre"}],"cols":[{"word":"AIR","dir":"pre"},{"word":"SEA","dir":"pre"},{"word":"BACK","dir":"pre"}],"answers":[["BRUSH","DOG","GROUND"],["PORT","SICK","WASH"],["LINE","BED","SEAT"]],"generated":true,"date":"2026-12-21","onTarget":true,"locked":true},
+  {"day":"Tue","title":"Steady","note":"Every header comes before the word you write.","rows":[{"word":"NIGHT","dir":"pre"},{"word":"MAIL","dir":"pre"},{"word":"COFFEE","dir":"pre"}],"cols":[{"word":"GREEN","dir":"pre"},{"word":"TEA","dir":"pre"},{"word":"ICE","dir":"pre"}],"answers":[["LIGHT","TIME","CAP"],["ROOM","BAG","MAN"],["BEAN","CUP","MAKER"]],"generated":true,"date":"2026-12-22","onTarget":true,"locked":true},
+  {"day":"Wed","title":"Trap Day","note":"Trap cells. The obvious answer is often needed somewhere else.","rows":[{"word":"WATER","dir":"pre"},{"word":"SIDE","dir":"pre"},{"word":"SPACE","dir":"pre"}],"cols":[{"word":"FOOT","dir":"pre"},{"word":"SNOW","dir":"pre"},{"word":"HORSE","dir":"pre"}],"answers":[["FALL","LINE","POWER"],["STEP","BOARD","SHOW"],["RACE","SUIT","MAN"]],"generated":true,"date":"2026-12-23","onTarget":true,"locked":true},
+  {"day":"Thu","title":"Tangle","note":"More traps. Find the cells with only one answer first.","rows":[{"word":"UNDER","dir":"pre"},{"word":"SCHOOL","dir":"pre"},{"word":"SHIP","dir":"pre"}],"cols":[{"word":"BUS","dir":"pre"},{"word":"PLAY","dir":"pre"},{"word":"BACK","dir":"pre"}],"answers":[["PASS","GROUND","WATER"],["BOY","HOUSE","YARD"],["LOAD","MATE","BOARD"]],"generated":true,"date":"2026-12-24","onTarget":true,"locked":true},
+  {"day":"Fri","title":"Flipped","note":"Headers come after the word you write: ___BALL, ___MAN.","rows":[{"word":"MARK","dir":"post"},{"word":"DAY","dir":"post"},{"word":"WORK","dir":"post"}],"cols":[{"word":"PLACE","dir":"post"},{"word":"MAKER","dir":"post"},{"word":"BAG","dir":"post"}],"answers":[["BIRTH","BOOK","POST"],["MARKET","MATCH","TRASH"],["FIRE","HOME","BODY"]],"generated":true,"date":"2026-12-25","onTarget":true,"locked":true},
+  {"day":"Sat","title":"Mixed Signals","note":"Directions are mixed. Watch which side of each header the dot is on.","rows":[{"word":"DOG","dir":"pre"},{"word":"SEAT","dir":"post"},{"word":"BANK","dir":"post"}],"cols":[{"word":"LINE","dir":"post"},{"word":"STREET","dir":"pre"},{"word":"MAN","dir":"post"}],"answers":[["TAG","FIGHT","SHOW"],["HOT","CAR","FRONT"],["BLOOD","FOOD","SAND"]],"generated":true,"date":"2026-12-26","onTarget":true,"locked":true},
+  {"day":"Sun","title":"The Big One","note":"A 4×4 grid. Start with the cells that have only one answer.","rows":[{"word":"PLAY","dir":"pre"},{"word":"ICE","dir":"pre"},{"word":"SEA","dir":"pre"},{"word":"FOOT","dir":"pre"}],"cols":[{"word":"NIGHT","dir":"pre"},{"word":"SNOW","dir":"pre"},{"word":"UNDER","dir":"pre"},{"word":"SUN","dir":"pre"}],"answers":[["TIME","SUIT","GROUND","ROOM"],["CAP","STORM","WATER","CREAM"],["LIFE","BIRD","DOG","BED"],["FALL","BALL","WEAR","LIGHT"]],"generated":true,"date":"2026-12-27","onTarget":true,"locked":true},
+  {"day":"Mon","title":"Warm-up","note":"Common headers. Every header comes before the word you write.","rows":[{"word":"HIGH","dir":"pre"},{"word":"STAR","dir":"pre"},{"word":"HOT","dir":"pre"}],"cols":[{"word":"SUN","dir":"pre"},{"word":"BACK","dir":"pre"},{"word":"HEAD","dir":"pre"}],"answers":[["RISE","STREET","WAY"],["BURST","BOARD","LIGHT"],["BED","SEAT","SHOT"]],"generated":true,"date":"2026-12-28","onTarget":true,"locked":true},
+  {"day":"Tue","title":"Steady","note":"Every header comes before the word you write.","rows":[{"word":"BOOK","dir":"pre"},{"word":"FRUIT","dir":"pre"},{"word":"TEA","dir":"pre"}],"cols":[{"word":"COFFEE","dir":"pre"},{"word":"HAND","dir":"pre"},{"word":"HOUSE","dir":"pre"}],"answers":[["SHOP","REST","KEEPER"],["CAKE","STAND","FLY"],["BREAK","TOWEL","PARTY"]],"generated":true,"date":"2026-12-29","onTarget":true,"locked":true},
+  {"day":"Wed","title":"Trap Day","note":"Trap cells. The obvious answer is often needed somewhere else.","rows":[{"word":"FIRE","dir":"pre"},{"word":"GREEN","dir":"pre"},{"word":"BIRTH","dir":"pre"}],"cols":[{"word":"SCHOOL","dir":"pre"},{"word":"SHOW","dir":"pre"},{"word":"POST","dir":"pre"}],"answers":[["WORK","MAN","BOX"],["HOUSE","ROOM","CARD"],["DAY","PLACE","MARK"]],"generated":true,"date":"2026-12-30","onTarget":true,"locked":true},
+  {"day":"Thu","title":"Tangle","note":"More traps. Find the cells with only one answer first.","rows":[{"word":"RAIN","dir":"pre"},{"word":"BED","dir":"pre"},{"word":"WATER","dir":"pre"}],"cols":[{"word":"FREE","dir":"pre"},{"word":"TOP","dir":"pre"},{"word":"AIR","dir":"pre"}],"answers":[["FALL","COAT","DROP"],["TIME","SIDE","HEAD"],["WAY","GUN","TIGHT"]],"generated":true,"date":"2026-12-31","onTarget":true,"locked":true},
+  {"day":"Fri","title":"Flipped","note":"Headers come after the word you write: ___BALL, ___MAN.","rows":[{"word":"WASH","dir":"post"},{"word":"BRUSH","dir":"post"},{"word":"BIRD","dir":"post"}],"cols":[{"word":"TIE","dir":"post"},{"word":"SEAT","dir":"post"},{"word":"BALL","dir":"post"}],"answers":[["HOG","CAR","EYE"],["HAIR","TOILET","PAINT"],["BLACK","LOVE","SNOW"]],"generated":true,"date":"2027-01-01","onTarget":true,"locked":true},
+  {"day":"Sat","title":"Mixed Signals","note":"Directions are mixed. Watch which side of each header the dot is on.","rows":[{"word":"SUN","dir":"pre"},{"word":"SUIT","dir":"post"},{"word":"BOARD","dir":"post"}],"cols":[{"word":"CAKE","dir":"post"},{"word":"WILD","dir":"pre"},{"word":"HOME","dir":"pre"}],"answers":[["FISH","FLOWER","ROOM"],["BIRTHDAY","CAT","BODY"],["CHEESE","CARD","BASE"]],"generated":true,"date":"2027-01-02","onTarget":true,"locked":true},
+  {"day":"Sun","title":"The Big One","note":"A 4×4 grid. Start with the cells that have only one answer.","rows":[{"word":"BED","dir":"pre"},{"word":"SCHOOL","dir":"pre"},{"word":"SEA","dir":"pre"},{"word":"WATER","dir":"pre"}],"cols":[{"word":"HOT","dir":"pre"},{"word":"BACK","dir":"pre"},{"word":"AIR","dir":"pre"},{"word":"FIRE","dir":"pre"}],"answers":[["HEAD","REST","TIME","SIDE"],["HOUSE","YARD","BAG","WORK"],["DOG","BOARD","PLANE","WALL"],["LINE","SLIDE","TIGHT","WORKS"]],"generated":true,"date":"2027-01-03","onTarget":true,"locked":true},
+  {"day":"Mon","title":"Warm-up","note":"Common headers. Every header comes before the word you write.","rows":[{"word":"AIR","dir":"pre"},{"word":"SIDE","dir":"pre"},{"word":"HAIR","dir":"pre"}],"cols":[{"word":"BLACK","dir":"pre"},{"word":"SNOW","dir":"pre"},{"word":"HEAD","dir":"pre"}],"answers":[["MAIL","DROP","LOCK"],["BOARD","LINE","LIGHT"],["TIE","BALL","BAND"]],"generated":true,"date":"2027-01-04","onTarget":true,"locked":true},
+  {"day":"Tue","title":"Steady","note":"Every header comes before the word you write.","rows":[{"word":"BACK","dir":"pre"},{"word":"CAT","dir":"pre"},{"word":"BATH","dir":"pre"}],"cols":[{"word":"SUN","dir":"pre"},{"word":"PLAY","dir":"pre"},{"word":"SEA","dir":"pre"}],"answers":[["STROKE","GROUND","WATER"],["FISH","SUIT","FOOD"],["ROOM","TIME","SALT"]],"generated":true,"date":"2027-01-05","onTarget":true,"locked":true},
+  {"day":"Wed","title":"Trap Day","note":"Trap cells. The obvious answer is often needed somewhere else.","rows":[{"word":"HAND","dir":"pre"},{"word":"UNDER","dir":"pre"},{"word":"SCHOOL","dir":"pre"}],"cols":[{"word":"FOOT","dir":"pre"},{"word":"PAPER","dir":"pre"},{"word":"BOOK","dir":"pre"}],"answers":[["PRINT","TOWEL","REST"],["WEAR","CUT","COVER"],["WORK","BOY","BAG"]],"generated":true,"date":"2027-01-06","onTarget":true,"locked":true},
+  {"day":"Thu","title":"Tangle","note":"More traps. Find the cells with only one answer first.","rows":[{"word":"DOOR","dir":"pre"},{"word":"STREET","dir":"pre"},{"word":"SOUND","dir":"pre"}],"cols":[{"word":"SIDE","dir":"pre"},{"word":"FIRE","dir":"pre"},{"word":"HEAD","dir":"pre"}],"answers":[["STEP","MAN","WAY"],["CAR","LIGHT","LAMP"],["TRACK","PROOF","BOARD"]],"generated":true,"date":"2027-01-07","onTarget":true,"locked":true},
+  {"day":"Fri","title":"Flipped","note":"Headers come after the word you write: ___BALL, ___MAN.","rows":[{"word":"FLY","dir":"post"},{"word":"ROOM","dir":"post"},{"word":"MAKER","dir":"post"}],"cols":[{"word":"CUP","dir":"post"},{"word":"BOX","dir":"post"},{"word":"HOUSE","dir":"post"}],"answers":[["BUTTER","HORSE","GREEN"],["TEA","MAIL","STORE"],["COFFEE","SHOE","ICE"]],"generated":true,"date":"2027-01-08","onTarget":true,"locked":true}
+];
+
+</script>
+<script>
+(function () {
+  var E = OverlapEngine;
+  E.build(OVERLAP_WORDS);
+  // Hand-written puzzles first, then locked generated days (tools/lock.js). Any other date is generated live.
+  var PUZZLES = OVERLAP_PUZZLES.concat(typeof OVERLAP_LOCKED !== "undefined" ? OVERLAP_LOCKED : []);
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---------- storage (per-viewer convenience only) ----------
+  function load(key, fallback) {
+    try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; }
+  }
+  function save(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
+
+  // ---------- state ----------
+  // ---------- today's puzzle ----------
+  // One puzzle per day. A hand-written puzzle dated today wins; otherwise the generator
+  // builds one from the date, so every player gets the same grid. The weekday sets difficulty.
+  // For testing, ?date=2026-11-20 previews another day.
+  var LAUNCH = new Date(2026, 10, 10); // Overlap #1
+  var now = new Date(), override = null;
+  try {
+    var q = new URLSearchParams(location.search).get("date");
+    if (q && /^\d{4}-\d{2}-\d{2}$/.test(q)) override = q;
+  } catch (e) {}
+  var realToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  var today, dayNumber, isoDate, todays;
+  function toIso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function puzzleFor(iso) { return PUZZLES.filter(function (p) { return p.date === iso; })[0] || E.generate(iso) || PUZZLES[0]; }
+  function setDate(iso) {
+    today = new Date(iso + "T00:00:00");
+    isoDate = toIso(today);
+    dayNumber = Math.round((today - LAUNCH) / 864e5) + 1;
+    todays = puzzleFor(isoDate);
+  }
+  setDate(override || toIso(realToday));
+
+  var P, S, n, m, sel = null, analysis = null;
+
+  function totalGuesses(p) { return p.rows.length * p.cols.length + p.rows.length; }
+  function freshState(p) {
+    var cells = [];
+    for (var i = 0; i < p.rows.length * p.cols.length; i++) cells.push({ word: null, misses: [], attempts: 0 });
+    return { cells: cells, guessesUsed: 0, missCount: 0, over: false };
+  }
+  function storeKey(p) { return "overlap:" + isoDate + ":" + p.day; }
+
+  function open(p) {
+    P = p; n = P.rows.length; m = P.cols.length;
+    S = load(storeKey(P), null) || freshState(P);
+    analysis = null; sel = null;
+    if (typeof admin !== "undefined" && admin.peek != null) { admin.peek = null; $("peek").hidden = true; }
+    renderAll();
+    if (!S.over) selectFirstOpen();
+  }
+  function persist() { save(storeKey(P), S); }
+
+  // ---------- helpers ----------
+  function hdrHTML(h) {
+    return h.dir === "post" ? '<span class="slot">·</span>' + h.word : h.word + '<span class="slot">·</span>';
+  }
+  function joinPreview(h, word) {
+    var w = word ? word : "____";
+    var cls = word ? "" : "blank";
+    return h.dir === "post"
+      ? '<span><b class="' + cls + '">' + w + '</b>' + h.word + '</span>'
+      : '<span>' + h.word + '<b class="' + cls + '">' + w + '</b></span>';
+  }
+  function solvedCount() { return S.cells.filter(function (c) { return c.word; }).length; }
+  function guessesLeft() { return totalGuesses(P) - S.guessesUsed; }
+  function whereUsed(word) {
+    for (var i = 0; i < S.cells.length; i++) if (S.cells[i].word === word) return i;
+    return -1;
+  }
+  function cellName(i) { var r = Math.floor(i / m), c = i % m; return P.rows[r].word + " × " + P.cols[c].word; }
+  function getAnalysis() { return analysis || (analysis = E.analyse(P, 20000)); }
+  // Open cells whose every valid word is already placed elsewhere (a sprung trap).
+  function deadCells() {
+    var a = getAnalysis(), out = [];
+    a.cells.forEach(function (cell, i) {
+      if (S.cells[i].word) return;
+      if (cell.cands.every(function (w) { return whereUsed(w) >= 0; })) out.push(i);
+    });
+    return out;
+  }
+
+  // ---------- rendering ----------
+  function renderDate() {
+    $("date").textContent = today.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) +
+      (isoDate !== toIso(realToday) ? " · preview" : "");
+  }
+
+  // Time until the next puzzle (local midnight).
+  var countdownTimer = null;
+  function startCountdown() {
+    clearInterval(countdownTimer);
+    function tick() {
+      var el = $("countdown"); if (!el) return clearInterval(countdownTimer);
+      var next = new Date(realToday.getFullYear(), realToday.getMonth(), realToday.getDate() + 1);
+      var ms = next - new Date();
+      if (ms <= 0) { el.innerHTML = 'A new puzzle is ready. <button class="ghost" onclick="location.reload()">Play</button>'; return clearInterval(countdownTimer); }
+      var s = Math.floor(ms / 1000), h = Math.floor(s / 3600), mi = Math.floor(s % 3600 / 60), se = s % 60;
+      el.innerHTML = "Next puzzle in<b>" + h + ":" + String(mi).padStart(2, "0") + ":" + String(se).padStart(2, "0") + "</b>";
+    }
+    tick(); countdownTimer = setInterval(tick, 1000);
+  }
+
+  function renderStatus() {
+    // Misses first (red), then correct guesses (spent), then what's left.
+    var total = totalGuesses(P), html = "";
+    for (var i = 0; i < total; i++) {
+      var cls = i < S.missCount ? "miss" : i < S.guessesUsed ? "used" : "";
+      html += '<div class="pip ' + cls + '"></div>';
+    }
+    $("pips").innerHTML = html;
+    $("guessText").textContent = guessesLeft() + " of " + total + " guesses left";
+  }
+
+  function renderGrid() {
+    var g = $("grid"), dead = deadCells();
+    g.className = "grid n" + n;
+    g.style.gridTemplateColumns = "minmax(64px, 0.9fr) repeat(" + m + ", 1fr)";
+    var html = '<div class="corner">' + solvedCount() + "/" + (n * m) + "<br>solved</div>";
+    P.cols.forEach(function (h, j) { html += '<div class="hdr col' + (h.word.length >= 6 ? " long" : "") + '" role="columnheader">' + hdrHTML(h) + "</div>"; });
+    for (var r = 0; r < n; r++) {
+      html += '<div class="hdr row' + (P.rows[r].word.length >= 6 ? " long" : "") + '" role="rowheader">' + hdrHTML(P.rows[r]) + "</div>";
+      for (var c = 0; c < m; c++) {
+        var i = r * m + c, cell = S.cells[i], cls = "cell", inner = "";
+        if (cell.word) {
+          cls += " solved rar-" + rarityOf(i) + (cell.attempts > 1 ? " retry" : "");
+          inner = '<div class="w">' + cell.word + '</div><div class="c">' +
+            E.compound(P.rows[r], cell.word) + "<br>" + E.compound(P.cols[c], cell.word) + "</div>";
+        } else if (admin.show) {
+          var alts = getAnalysis().cells[i].cands.length - 1;
+          inner = '<div class="w key">' + P.answers[r][c] + "</div>" + (alts
+            ? '<div class="c alts more' + (admin.peek === i ? " on" : "") + '" data-peek="' + i + '" title="See all accepted answers">+' + alts + " other" + (alts > 1 ? "s" : "") + "</div>"
+            : '<div class="c alts">only answer</div>');
+          if (cell.misses.length) inner += '<div class="tries">' + "×".repeat(cell.misses.length) + "</div>";
+        } else if (S.over) {
+          cls += " revealed";
+          inner = '<div class="w">' + P.answers[r][c] + '</div><div class="c">answer</div>';
+        } else if (cell.misses.length) {
+          inner = '<div class="tries">' + "×".repeat(cell.misses.length) + "</div>";
+        }
+        if (sel === i) cls += " sel";
+        if (!S.over && dead.indexOf(i) >= 0) { cls += " dead"; inner += '<div class="deadtag">no word left</div>'; }
+        var label = cellName(i) + (cell.word ? ", solved: " + cell.word + " (" + tierLabel(rarityOf(i)) + ")" : ", empty");
+        html += '<button class="' + cls + '" data-i="' + i + '" role="gridcell" aria-label="' + label + '"' +
+          (S.over ? " disabled" : "") + ">" + inner + "</button>";
+      }
+    }
+    g.innerHTML = html;
+  }
+
+  function renderEntry() {
+    var input = $("input"), go = $("go");
+    if (S.over) { $("entry").hidden = true; return; }
+    $("entry").hidden = false; $("form").hidden = false;
+    if (sel === null) {
+      $("preview").innerHTML = '<div class="hint">Tap a cell to start.</div>';
+      input.disabled = true; go.disabled = true; input.placeholder = "Pick a cell";
+      return;
+    }
+    var r = Math.floor(sel / m), c = sel % m, w = E.norm(input.value), placed = S.cells[sel].word;
+    $("form").hidden = !!placed;
+    if (placed) {
+      $("preview").innerHTML = '<div class="hint">' + placed + " is placed here. Free it up to use " + placed +
+        ' somewhere else?<br><button class="ghost freebtn" id="freeBtn">Free up ' + placed + " · costs 1 guess</button></div>";
+      $("freeBtn").onclick = freeCell;
+      return;
+    }
+    $("preview").innerHTML = joinPreview(P.rows[r], w) + joinPreview(P.cols[c], w);
+    input.disabled = false; go.disabled = !w; input.placeholder = "Type a word";
+  }
+
+  // ---------- rarity ----------
+  var POINTS = { common: 0, uncommon: 1, rare: 2, ultra: 3 };
+  function tierLabel(id) { return E.rarityTiers.filter(function (t) { return t.id === id; })[0].label; }
+  function rarityOf(i) {
+    var r = Math.floor(i / m), c = i % m;
+    return E.rarity(P.rows[r], P.cols[c], S.cells[i].word, P.answers[r][c]);
+  }
+  function rarityBadge(id) { return '<span class="badge rar rar-' + id + '">' + tierLabel(id) + "</span>"; }
+  function rarityCounts() {
+    var out = { common: 0, uncommon: 0, rare: 0, ultra: 0 };
+    S.cells.forEach(function (c, i) { if (c.word) out[rarityOf(i)]++; });
+    return out;
+  }
+  function rarityPoints() {
+    var k = rarityCounts(); return k.uncommon * POINTS.uncommon + k.rare * POINTS.rare + k.ultra * POINTS.ultra;
+  }
+  var TIER_EXAMPLES = {
+    common: ["LIGHT", "firelight", "sunlight"], uncommon: ["SIDE", "fireside", "backside"],
+    rare: ["PRINT", "footprint", "handprint"], ultra: ["FALL", "snowfall", "starfall"]
+  };
+  function openRarityGuide() {
+    $("tierList").innerHTML = E.rarityTiers.map(function (t) {
+      var ex = TIER_EXAMPLES[t.id];
+      return '<div class="tier rar-' + t.id + '"><div class="mini"><b>' + ex[0] + "</b><span>" + ex[1] + "<br>" + ex[2] + "</span></div>" +
+        "<div><h3>" + t.label + " <small>" + POINTS[t.id] + " point" + (POINTS[t.id] === 1 ? "" : "s") + "</small></h3><p>" + t.desc + "</p></div></div>";
+    }).join("");
+    $("rarityGuide").showModal();
+  }
+
+  // ---------- stats & streaks ----------
+  // Only today's real puzzle counts (not admin previews of other dates).
+  // Kept in this browser only; a private window or cleared data starts fresh.
+  var memoryStats = null;
+  function loadStats() { return load("overlap:stats", null) || memoryStats || { days: {} }; }
+  function saveStats(st) { memoryStats = st; save("overlap:stats", st); }
+  function recordResult() {
+    if (isoDate !== toIso(realToday)) return;
+    var st = loadStats();
+    if (st.days[isoDate]) return; // already recorded
+    st.days[isoDate] = { won: solvedCount() === n * m, misses: S.missCount, points: rarityPoints(), n: dayNumber };
+    saveStats(st);
+  }
+  function computeStats() {
+    var st = loadStats(), dates = Object.keys(st.days).sort();
+    var played = dates.length, wins = 0, best = 0, run = 0, prev = null;
+    var dist = { 0: 0, 1: 0, 2: 0, 3: 0, "4+": 0, X: 0 };
+    dates.forEach(function (d) {
+      var r = st.days[d];
+      if (r.won) { wins++; dist[r.misses >= 4 ? "4+" : r.misses]++; } else dist.X++;
+      var consecutive = prev && (new Date(d + "T00:00:00") - new Date(prev + "T00:00:00")) === 864e5;
+      run = r.won ? (consecutive && run > 0 ? run + 1 : 1) : 0;
+      if (run > best) best = run;
+      prev = d;
+    });
+    // Current streak: wins ending today, or yesterday if today isn't played yet.
+    var cur = 0, d = new Date(realToday);
+    if (!st.days[toIso(d)]) d.setDate(d.getDate() - 1);
+    while (st.days[toIso(d)] && st.days[toIso(d)].won) { cur++; d.setDate(d.getDate() - 1); }
+    return { played: played, winPct: played ? Math.round(wins / played * 100) : 0, cur: cur, best: best, dist: dist, today: st.days[toIso(realToday)] };
+  }
+  function statsHTML() {
+    var k = computeStats();
+    var html = '<div class="stats-nums">' +
+      "<div><b>" + k.played + "</b><span>Played</span></div>" +
+      "<div><b>" + k.winPct + "</b><span>Win %</span></div>" +
+      "<div><b>" + k.cur + "</b><span>Current streak</span></div>" +
+      "<div><b>" + k.best + "</b><span>Best streak</span></div></div>";
+    var keys = ["0", "1", "2", "3", "4+", "X"], max = 1;
+    keys.forEach(function (key) { max = Math.max(max, k.dist[key]); });
+    var todayKey = k.today ? (k.today.won ? (k.today.misses >= 4 ? "4+" : String(k.today.misses)) : "X") : null;
+    html += '<div class="dist"><h3>Misses per solve</h3>';
+    keys.forEach(function (key) {
+      var label = key === "X" ? "Unsolved" : key;
+      html += '<div class="dist-row"><span class="lbl">' + label + '</span><div><div class="dist-bar' + (key === todayKey ? " today" : "") +
+        '" style="width:' + Math.max(8, Math.round(k.dist[key] / max * 100)) + '%">' + k.dist[key] + "</div></div></div>";
+    });
+    html += "</div>";
+    if (!k.played) html += '<p class="stats-note">Finish today\'s puzzle to start your streak.</p>';
+    return html;
+  }
+  function openStats() { $("statsBody").innerHTML = statsHTML(); $("statsDialog").showModal(); }
+
+  function renderResults() {
+    var box = $("results");
+    if (!S.over) { box.hidden = true; return; }
+    box.hidden = false;
+    var solved = solvedCount(), total = n * m, a = getAnalysis();
+    var key = []; P.answers.forEach(function (row) { row.forEach(function (w) { key.push(w); }); });
+    var points = rarityPoints();
+    recordResult();
+    var firstTry = S.cells.filter(function (c) { return c.word && c.attempts === 1; }).length;
+
+    var headline = solved === total
+      ? (S.missCount === 0 ? "Flawless." : S.missCount <= 1 ? "Nicely done." : "Got there.")
+      : "Out of guesses.";
+
+    var html = "<h2>" + headline + "</h2>";
+    html += '<div class="sub">' + solved + " of " + total + " solved · " + S.missCount + (S.missCount === 1 ? " miss" : " misses") + "</div>";
+    html += '<div class="share" id="shareText">' + shareText() + "</div>";
+    html += '<div class="row-btns"><button class="primary" id="copyBtn">Copy result</button></div>';
+    html += '<div class="countdown" id="countdown"></div>';
+    html += '<div class="scores">' +
+      '<div class="score"><b>' + S.missCount + '</b><span>Simple score: misses (lower wins)</span></div>' +
+      '<div class="score"><b>' + points + '</b><span>Rarity points (higher = more creative)</span></div>' +
+      "</div>";
+
+    if (isoDate === toIso(realToday)) html += '<div class="stats-block"><h3>Your stats</h3>' + statsHTML() + "</div>";
+    html += '<div class="review"><h3>Answer review</h3>';
+    a.cells.forEach(function (cell, i) {
+      var mine = S.cells[i].word, intended = key[i];
+      var traps = a.traps.filter(function (t) { return t.r === cell.r && t.c === cell.c; });
+      var badges = "";
+      if (!mine) badges += '<span class="badge miss">unsolved</span>';
+      else badges += rarityBadge(rarityOf(i));
+      if (traps.length) badges += '<span class="badge trap">trap</span>';
+      var trapWords = traps.map(function (t) { return t.word; });
+      var others = cell.cands.filter(function (w) { return w !== mine && w !== intended && trapWords.indexOf(w) < 0; });
+      html += '<div class="rv"><div><span class="k">' + P.rows[cell.r].word + " × " + P.cols[cell.c].word + "</span>: " +
+        (mine ? mine : "—") + (mine !== intended ? ' <span style="color:var(--muted)">(key: ' + intended + ")</span>" : "") + badges + "</div>";
+      var bits = [];
+      if (traps.length) bits.push(traps.map(function (t) { return t.word; }).filter(function (w, k, arr) { return arr.indexOf(w) === k; }).join(", ") + " fits here but is needed elsewhere");
+      if (others.length) bits.push("also valid: " + others.slice(0, 6).join(", ").toLowerCase());
+      if (bits.length) html += '<div class="alt">' + bits.join(" · ") + "</div>";
+      html += "</div>";
+    });
+    html += "</div>";
+    box.innerHTML = html;
+    $("copyBtn").onclick = copyShare;
+    startCountdown();
+  }
+
+  function shareText() {
+    var solved = solvedCount(), lines = [];
+    var head = "Overlap #" + dayNumber + " — " + solved + "/" + (n * m) + ", " + S.missCount + (S.missCount === 1 ? " miss" : " misses");
+    for (var r = 0; r < n; r++) {
+      var line = "";
+      for (var c = 0; c < m; c++) {
+        var cell = S.cells[r * m + c];
+        line += !cell.word ? "⬜" : cell.attempts > 1 ? "🟨" : "🟩";
+      }
+      lines.push(line);
+    }
+    var counts = rarityCounts(), bits = [];
+    [["uncommon", "🔵"], ["rare", "🟣"], ["ultra", "✨"]].forEach(function (t) {
+      if (counts[t[0]]) bits.push(t[1] + " " + counts[t[0]] + " " + tierLabel(t[0]).toLowerCase());
+    });
+    return head + "\n" + lines.join("\n") + (bits.length ? "\n" + bits.join(" · ") : "");
+  }
+
+  function copyShare() {
+    var text = shareText();
+    var done = function () { toast("Copied"); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+    else fallback();
+    function fallback() {
+      var t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select();
+      try { document.execCommand("copy"); done(); } catch (e) { toast("Couldn't copy"); }
+      t.remove();
+    }
+  }
+
+  function renderAll() {
+    $("title").textContent = "#" + dayNumber + " · " + P.title + (n > 3 ? " (" + n + "×" + m + ")" : "");
+    $("note").textContent = P.note;
+    $("helpGuesses").textContent = totalGuesses(P);
+    renderDate(); renderStatus(); renderGrid(); renderEntry(); renderResults();
+  }
+
+  // ---------- interaction ----------
+  function select(i) {
+    if (S.over) return;
+    sel = i; setMsg("", "");
+    var input = $("input"); input.value = "";
+    renderGrid(); renderEntry();
+    if (!S.cells[i].word) input.focus({ preventScroll: true });
+  }
+
+  // Releasing a placed word costs a guess, so traps still bite but never strand you.
+  function freeCell() {
+    if (sel === null || !S.cells[sel].word || S.over) return;
+    var word = S.cells[sel].word;
+    S.cells[sel].word = null;
+    S.guessesUsed++; S.missCount++;
+    if (guessesLeft() <= 0) S.over = true;
+    persist();
+    setMsg(word + " is free again. That cost a guess.", "info");
+    var i = sel;
+    if (S.over) { sel = null; renderAll(); return; }
+    renderStatus(); renderGrid(); renderEntry();
+    select(i); setMsg(word + " is free again. That cost a guess.", "info");
+  }
+  function selectFirstOpen(from) {
+    var start = from == null ? 0 : from;
+    for (var k = 0; k < S.cells.length; k++) {
+      var i = (start + k) % S.cells.length;
+      if (!S.cells[i].word) { sel = i; renderGrid(); renderEntry(); return; }
+    }
+    sel = null; renderEntry();
+  }
+  function setMsg(text, kind) { var el = $("msg"); el.textContent = text; el.className = "msg " + (kind || ""); }
+  function toast(text) { var t = $("toast"); t.textContent = text; t.classList.add("show"); setTimeout(function () { t.classList.remove("show"); }, 1400); }
+  function cellEl(i) { return $("grid").querySelector('.cell[data-i="' + i + '"]'); }
+
+  function guess() {
+    if (sel === null || S.over) return;
+    var word = E.norm($("input").value);
+    if (!word) return;
+    var r = Math.floor(sel / m), c = sel % m, cell = S.cells[sel];
+    var rowH = P.rows[r], colH = P.cols[c];
+
+    // Rule: each word once. Don't charge a guess for this, just explain.
+    var used = whereUsed(word);
+    if (used >= 0) {
+      setMsg(word + " is already used in " + cellName(used) + ". Each word goes in once.", "info");
+      var el0 = cellEl(used); if (el0) { el0.classList.remove("shake"); void el0.offsetWidth; el0.classList.add("pop"); }
+      return;
+    }
+    if (cell.misses.indexOf(word) >= 0) {
+      setMsg("You already tried " + word + " here.", "info");
+      return;
+    }
+
+    var a = E.compound(rowH, word), b = E.compound(colH, word);
+    S.guessesUsed++; cell.attempts++;
+    if (a && b) {
+      cell.word = word;
+      setMsg("✓ " + a + " + " + b + " · " + tierLabel(rarityOf(sel)), "good");
+      var wasSel = sel;
+      if (solvedCount() === n * m) S.over = true;
+    } else {
+      cell.misses.push(word); S.missCount++;
+      var half = a ? (rowH.word + " works, " + colH.word + " doesn't") : b ? (colH.word + " works, " + rowH.word + " doesn't") : "Neither header makes a word with it";
+      setMsg("✗ " + word + ": " + half + ".", "bad");
+    }
+    if (guessesLeft() <= 0) S.over = true;
+    persist();
+
+    $("input").value = "";
+    if (S.over) {
+      sel = null; renderAll();
+      $("results").scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    renderStatus();
+    if (cell.word) {
+      selectFirstOpen(wasSel + 1);
+      var el = cellEl(wasSel); if (el) el.classList.add("pop");
+      $("input").focus({ preventScroll: true });
+      var dead = deadCells();
+      if (dead.length) setMsg("✓ " + a + " + " + b + ". Heads up: no word is left for " + cellName(dead[0]) +
+        ". Tap a solved cell to free its word.", "info");
+    } else {
+      renderGrid(); renderEntry();
+      var el2 = cellEl(sel); if (el2) el2.classList.add("shake");
+    }
+  }
+
+  // Arrow keys move between open cells.
+  function move(dr, dc) {
+    if (sel === null) return selectFirstOpen();
+    var r = Math.floor(sel / m), c = sel % m;
+    for (var step = 1; step <= Math.max(n, m); step++) {
+      var nr = (r + dr * step + n * 4) % n, nc = (c + dc * step + m * 4) % m, i = nr * m + nc;
+      if (!S.cells[i].word) { select(i); return; }
+    }
+  }
+
+  $("grid").addEventListener("click", function (e) {
+    var pk = e.target.closest("[data-peek]");
+    if (pk) { e.stopPropagation(); showPeek(+pk.dataset.peek); return; }
+    var b = e.target.closest(".cell"); if (b && !b.disabled) select(+b.dataset.i);
+  });
+  $("form").addEventListener("submit", function (e) { e.preventDefault(); guess(); });
+  $("input").addEventListener("input", function () { setMsg("", ""); renderEntry(); });
+  $("input").addEventListener("keydown", function (e) {
+    var map = { ArrowUp: [-1, 0], ArrowDown: [1, 0] };
+    if (map[e.key]) { e.preventDefault(); move(map[e.key][0], map[e.key][1]); }
+    if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && !this.value) { e.preventDefault(); move(0, e.key === "ArrowLeft" ? -1 : 1); }
+  });
+  $("helpBtn").onclick = function () { $("help").showModal(); };
+  $("legendBtn").onclick = openRarityGuide;
+  $("statsBtn").onclick = openStats;
+  $("helpRarity").onclick = function (e) { e.preventDefault(); $("help").close(); openRarityGuide(); };
+  function syncThemeLabel() {
+    var dark = document.documentElement.getAttribute("data-theme") === "dark";
+    $("themeBtn").setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+  }
+  $("themeBtn").onclick = function () {
+    var dark = document.documentElement.getAttribute("data-theme") !== "dark";
+    if (dark) document.documentElement.setAttribute("data-theme", "dark");
+    else document.documentElement.removeAttribute("data-theme");
+    try { localStorage.setItem("overlap:theme", dark ? "dark" : "light"); } catch (e) {}
+    syncThemeLabel();
+  };
+  syncThemeLabel();
+  $("resetBtn").onclick = function () {
+    try { localStorage.removeItem(storeKey(P)); } catch (e) {}
+    open(todays); toast("Puzzle reset");
+  };
+
+  // ---------- admin mode ----------
+  // Turn on with ?admin in the URL, or tap the logo 5 times. Stays on until Exit.
+  // This is a convenience for testing, not security: anyone can read answers in the page source.
+  var admin = { on: false, show: false, peek: null };
+  function renderAdmin() {
+    $("admin").hidden = !admin.on;
+    if (!admin.on) return;
+    $("adDate").value = isoDate;
+    $("adNum").value = dayNumber;
+    $("adShow").checked = admin.show;
+    var a = getAnalysis();
+    var source = P.generated ? (P.locked ? "Locked" : "Generated live") + " (" + P.day + " tier)" + (P.onTarget === false ? ", off difficulty target" : "") : "Hand-written";
+    var pl = function (k, word) { return k + " " + word + (k === 1 ? "" : "s"); };
+    $("adStats").innerHTML = source + " · " + pl(a.solutions, "full solution") + (a.capped ? "+" : "") + " · " +
+      pl(a.forced, "one-answer cell") + " · " + pl(a.trapCells, "trap cell");
+  }
+  function goTo(iso) {
+    setDate(iso); open(todays); renderAdmin();
+  }
+  function shiftDay(delta) { var d = new Date(today); d.setDate(d.getDate() + delta); goTo(toIso(d)); }
+  function setAdmin(on) {
+    admin.on = on; if (!on) { admin.show = false; admin.peek = null; $("peek").hidden = true; }
+    save("overlap:admin", on);
+    renderAdmin(); renderGrid();
+  }
+  $("adPrev").onclick = function () { shiftDay(-1); };
+  $("adNext").onclick = function () { shiftDay(1); };
+  $("adToday").onclick = function () { goTo(toIso(realToday)); };
+  $("adDate").onchange = function () { if (this.value) goTo(this.value); };
+  $("adNum").onchange = function () {
+    var num = parseInt(this.value, 10); if (!(num >= 1)) return;
+    var d = new Date(LAUNCH); d.setDate(d.getDate() + num - 1); goTo(toIso(d));
+  };
+  $("adShow").onchange = function () { admin.show = this.checked; if (!admin.show) hidePeek(); renderGrid(); };
+
+  // Admin: list every accepted answer for one cell.
+  function showPeek(i) {
+    if (admin.peek === i) return hidePeek();
+    admin.peek = i;
+    var a = getAnalysis(), cell = a.cells[i], rowH = P.rows[cell.r], colH = P.cols[cell.c];
+    var key = []; P.answers.forEach(function (row) { row.forEach(function (w) { key.push(w); }); });
+    var words = [cell.answer].concat(cell.cands.filter(function (w) { return w !== cell.answer; }));
+    var html = '<div class="peek-head"><b>' + cellName(i) + ": " + cell.cands.length + " accepted</b>" +
+      '<button class="peek-close" id="peekClose" aria-label="Close">×</button></div><ul>';
+    words.forEach(function (w) {
+      var tags = [], j = key.indexOf(w);
+      tags.push(rarityBadge(E.rarity(rowH, colH, w, cell.answer)));
+      if (w !== cell.answer && j >= 0) tags.push('<span class="badge trap">needed in ' + cellName(j) + "</span>");
+      html += '<li class="' + (w === cell.answer ? "is-key" : "") + '"><span class="pw">' + w + '</span><span class="pc">' +
+        E.compound(rowH, w) + " · " + E.compound(colH, w) + "</span>" + tags.join("") + "</li>";
+    });
+    $("peek").innerHTML = html + "</ul>";
+    $("peek").hidden = false;
+    $("peekClose").onclick = hidePeek;
+    renderGrid();
+  }
+  function hidePeek() { admin.peek = null; $("peek").hidden = true; renderGrid(); }
+  $("adReset").onclick = function () { $("resetBtn").click(); renderAdmin(); };
+  $("adExit").onclick = function () { setAdmin(false); toast("Admin off"); };
+  var taps = 0, tapTimer = null;
+  document.querySelector("h1").addEventListener("click", function () {
+    taps++; clearTimeout(tapTimer); tapTimer = setTimeout(function () { taps = 0; }, 1500);
+    if (taps >= 5) { taps = 0; setAdmin(!admin.on); toast(admin.on ? "Admin on" : "Admin off"); }
+  });
+  try { if (new URLSearchParams(location.search).has("admin")) save("overlap:admin", true); } catch (e) {}
+  admin.on = !!load("overlap:admin", false);
+
+  open(todays);
+  renderAdmin();
+  if (!admin.on && !load("overlap:seenHelp", false)) { $("help").showModal(); save("overlap:seenHelp", true); }
+})();
+</script>
+</body>
+</html>
