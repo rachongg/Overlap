@@ -324,6 +324,7 @@ BED,header last,FEATHER,feather bed,common
 BED,header last,FLOWER,flowerbed,common
 BED,header last,HOT,hotbed,common
 BED,header last,SEA,seabed,common
+BED,header last,SNOW,snowbed,obscure
 BED,header last,SUN,sunbed,common
 BED,header last,WATER,waterbed,common
 BEE,header first,HIVE,beehive,common
@@ -4249,6 +4250,7 @@ SNAP,header last,GINGER,ginger snap,common
 SNOW,header first,ANGEL,snow angel,common
 SNOW,header first,BALL,snowball,common
 SNOW,header first,BANK,snowbank,common
+SNOW,header first,BED,snowbed,obscure
 SNOW,header first,BIRD,snowbird,obscure
 SNOW,header first,BLIND,snowblind,common
 SNOW,header first,BOARD,snowboard,common

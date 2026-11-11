@@ -92,7 +92,7 @@ var OVERLAP_WORDS = {
     SHIP: "wreck yard mate ment shape builder load owner ?deck ?mast",
     SILVER: "ware smith fish screen ~lining ~spoon",
     SKY: "light line scraper diver lark rocket ~blue ~high",
-    SNOW: "fall ball man flake board storm drift line plow shoe suit blind mobile cap bank drop globe ~angel boots ~day cone field",
+    SNOW: "fall ball man flake board storm drift line plow shoe suit blind mobile cap bank drop globe ~angel boots ~day cone field ?bed",
     SPACE: "ship craft suit walk man ~bar ~age ~station",
     SPOT: "light check ~on",
     STAR: "fish light dust ship board gazer struck burst fruit gate ~sign ?let ?lit ?dom ?ling ?fall",
