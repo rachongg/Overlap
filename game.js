@@ -373,7 +373,10 @@
       inner = adminAnswerHTML(i) + missMarks;
     } else if (progress.over) {
       classes.push("revealed");
-      inner = `<div class="w">${keyAnswer(i)}</div><div class="c">answer</div>`;
+      // Show the answer with both compounds, so the player sees why it works.
+      const answer = keyAnswer(i);
+      inner = `<div class="w">${answer}</div>` +
+        `<div class="c">${Engine.compound(rowHeader(i), answer)}<br>${Engine.compound(colHeader(i), answer)}</div>`;
     } else {
       inner = missMarks;
     }
