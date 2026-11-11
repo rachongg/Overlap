@@ -1744,7 +1744,7 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
       const onlyHere = isOnlyAnswer(at) && analysis().cells[at].cands[0] === word;
       const onlyThere = isOnlyAnswer(usedAt);
       setMessage(
-        onlyHere ? `${word} is the only answer here, but it's already used in ${cellName(usedAt)}. Answers can't be repeated. Tap that cell to free it (costs a guess).`
+        onlyHere ? `${word} is already used in ${cellName(usedAt)}. Answers can't be repeated. Tap that cell to free it (costs a guess).`
         : onlyThere ? `${word} is already used in ${cellName(usedAt)}, where it's the only answer. Answers can't be repeated.`
         : `${word} is already used in ${cellName(usedAt)}. Answers can't be repeated.`, "info");
       animate(usedAt, "pop");
@@ -1764,9 +1764,9 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
     const strand = correct && !wouldStrand(-1, null) && wouldStrand(at, word);
     if (strand) {
       setMessage(strand.only
-        ? `${word} works here (${withRow}, ${withCol}), but it can't be used here. It's the only answer for ${cellName(strand.cell)}.`
-        : `${word} works here (${withRow}, ${withCol}), but it can't be used here. ${cellName(strand.cell)} would be left without an answer.`, "info");
-      animate(strand.cell, "pop");
+        // Don't say which cell needs it: that would give away an answer.
+        ? `${word} works here, but it can't be used here. Another cell needs it.`
+        : `${word} works here, but it can't be used here. It would leave another cell without an answer.`, "info");
       $("input").value = ""; renderEntry();
       return;
     }
