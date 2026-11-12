@@ -635,18 +635,19 @@
     const keyNote = mine && mine !== intended ? ` <span class="key-note">(key: ${intended})</span>` : "";
 
     // A word chip; tapping it shows that word's two compounds in the dictionary.
+    const SEP = '<span class="sep">,</span>'; // words are listed with commas: CAKE, POT
     const chip = (word, note) => `<button class="chip" data-def="${i}" data-word="${word}" title="Definitions">` +
       `${word}${note ? `<small>(${note})</small>` : ""}</button>`;
 
     let lists = "";
     if (others.length) {
-      lists += `<div class="chips"><span class="chips-label">Also works here:</span>${others.map((w) => chip(w)).join("")}</div>`;
+      lists += `<div class="chips"><span class="chips-label">Also works here:</span>${others.map((w) => chip(w)).join(SEP)}</div>`;
     }
     // Words that fit here too, but the key needs them in another cell (answers can't repeat).
     const elsewhere = trapWords.map((word) => {
       const j = keyIndexOf(word);
       return j < 0 ? "" : chip(word, (isOnlyAnswer(j) ? "only answer for " : "for ") + cellName(j));
-    }).join("");
+    }).filter(Boolean).join(SEP);
     if (elsewhere) lists += `<div class="chips"><span class="chips-label">Needed elsewhere:</span>${elsewhere}</div>`;
 
     const defWord = mine || intended;
