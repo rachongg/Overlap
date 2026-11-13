@@ -1977,9 +1977,37 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
   // ---------------------------------------------------------------------------
   // Each render function rebuilds one part of the page from the state above.
 
+  // --- daily titles ---
+  // Hand-written puzzles keep their own title. Every other day gets a word-play title picked by date,
+  // skipping any title that uses one of that day's headers or answers (so it can't give anything away).
+  const DAILY_TITLES = [
+    "Common Ground", "Double Take", "Fair Share", "Crossroads", "Middle Ground", "Two-Way Street",
+    "Mix and Match", "Halfway House", "Meeting Point", "Common Thread", "Pair Up", "Odd Couple",
+    "Shared Space", "Back to Back", "Side by Side", "Hand in Hand", "Two of a Kind", "Doubleheader",
+    "Tag Team", "Word Play", "Mash-Up", "Missing Link", "Joint Venture", "In Between", "Bridge the Gap",
+    "Close Quarters", "Crossover", "Second Nature", "Patchwork", "Building Blocks", "Puzzle Pieces",
+    "Common Cause", "Mutual Friends", "Plus One", "Best of Both", "Both Ways", "Team Effort",
+    "Perfect Match", "Better Half", "Common Denominator", "Join the Dots", "Word Ladder", "Linked Up",
+    "Tie the Knot", "Double Duty", "Meet in the Middle", "Kindred Spirits", "Partners in Rhyme",
+    "Crisscross", "Fill the Gap", "Brain Teaser", "Two by Two", "Common Knowledge", "All Together"
+  ];
+  function titleFor(p, iso) {
+    if (!p.generated && p.title) return p.title;
+    const used = new Set(p.rows.concat(p.cols).map((h) => h.word).concat(p.answers.flat()));
+    const fits = (t) => !t.toUpperCase().split(/[^A-Z]+/).some((w) => used.has(w));
+    // Step through the list 7 at a time (7 and the list length share no factor), so every title
+    // comes up once before any repeats. Skip forward past titles that would give something away.
+    const n = DAILY_TITLES.length, day = Math.round(fromIso(iso) / 864e5);
+    for (let k = 0; k < n; k++) {
+      const title = DAILY_TITLES[((day + k) * 7) % n];
+      if (fits(title)) return title;
+    }
+    return DAILY_TITLES[(day * 7) % n];
+  }
+
   function renderAll() {
-    $("title").textContent = ""; // one daily format: no themed titles, the date says which puzzle it is
-    $("note").textContent = puzzle.note || "";
+    $("title").textContent = titleFor(puzzle, shownIso);
+    $("note").textContent = ""; // titles only, no explanation underneath
     $("helpGuesses").textContent = totalGuesses();
     $("date").textContent = shownDate.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) +
       (isPreview() ? " · preview" : "");

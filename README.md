@@ -81,6 +81,7 @@ This is a testing tool, not a lock. The answers are in the page code, so a deter
 ## Daily generator
 
 Every day is the same format: a 3×3 grid with the headers first (SNOW + BALL). There are no weekday themes; difficulty just varies naturally from grid to grid.
+Each day gets a word-play title ("Common Ground", "Missing Link"…) from a list in `game.js`, picked by date. A title is skipped if any of its words is that day's header or answer, so it never gives anything away.
 Each grid needs at least 4 full solutions, so it's always fair.
 
 The answer key only uses common compounds. Entries tagged `?` in `words.js` (starfall, sea fish) still count when a player guesses them, but they're never the intended answer.
