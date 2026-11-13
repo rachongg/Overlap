@@ -34,7 +34,7 @@ A daily compound-word grid. Each cell needs one word that joins both its row and
   Otherwise the generator builds one from the date. Everyone gets the same grid, with no server needed.
   For testing, add `?date=2026-11-21` to the URL to preview another day.
 
-- **Guesses:** cells + grid size. That's 12 for a 3×3 (3 spare) and 20 for a 4×4 (4 spare).
+- **Guesses:** 12 for the 3×3 grid (3 spare).
 - **A miss costs a guess.** The cell stays open, and the player is told which header failed.
 - **Guess pills:** one per guess, clear until used. Each guess fills the next pill: green if it was right, red if it was a miss.
 - **Answers can't be repeated.** Typing a word that's already placed costs nothing; the message says where it is, and whether a cell needs it as its only answer.
@@ -52,7 +52,7 @@ A daily compound-word grid. Each cell needs one word that joins both its row and
 - **Dictionary definitions.** After the game, 📖 Define next to each row in the answer review shows both compounds' definitions from Wiktionary, with a link to the full entry. The other words listed there can be tapped too. Nothing is defined during play, so it can't give answers away.
   Looked up only when tapped (just the compound, e.g. "snowfall", is sent to Wiktionary) and cached for the session. If Wiktionary is busy, it says so and the next tap tries again.
 - **Direction marker:** `SUN·` means the header comes first, and `·BALL` means it comes last.
-- **Stats and streaks:** after each puzzle, and from the chart button in the header: played, win %, current and best streak, and a chart of words found per game (e.g. 9/9, 7/9; Sundays are out of 16).
+- **Stats and streaks:** after each puzzle, and from the chart button in the header: played, win %, current and best streak, and a chart of words found per game (e.g. 9/9, 7/9).
   Only the real day's puzzle counts, so admin previews don't. Stats are stored in each player's browser.
 - **Share card:** 🟩 solved on the first try, 🟨 took more than one try, ⬜ unsolved. A last line counts rare finds, e.g. `🔵 1 uncommon · 🟣 2 rare · ✨ 1 ultra rare`.
 
@@ -66,7 +66,7 @@ node tools/check.js                                         # validate every puz
 The checker confirms that the answer key is valid and has no repeated words. It also counts the full solutions and lists the trap cells.
 A good method: look for cells with only one candidate. Those force a chain of answers, and the most obvious word at the start of that chain becomes the trap.
 Wednesday #13 is built this way. RAIN×STAR can only be FALL, so the snowfall/waterfall reflex costs you.
-Fewer total solutions makes a tighter, harder grid (Wed 41, Fri 486, Mon 1,126).
+Fewer total solutions makes a tighter, harder grid.
 
 ## Admin mode
 
@@ -80,17 +80,8 @@ This is a testing tool, not a lock. The answers are in the page code, so a deter
 
 ## Daily generator
 
-The weekday sets the difficulty:
-
-| Day | Grid | Target |
-|---|---|---|
-| Mon | 3×3, headers first | Popular headers, every cell has 2+ good answers, lots of solutions |
-| Tue | 3×3, headers first | Medium |
-| Wed | 3×3, headers first | At least 1 cell with only one answer, 3+ trap cells |
-| Thu | 3×3, headers first | 2+ cells with only one answer, 40 or fewer total solutions |
-| Fri | 3×3, headers after | ___BALL, ___MAN |
-| Sat | 3×3, mixed | Both directions in the rows and the columns |
-| Sun | 4×4, headers first | At least 1 cell with only one answer |
+Every day is the same format: a 3×3 grid with the headers first (SNOW + BALL). There are no weekday themes; difficulty just varies naturally from grid to grid.
+Each grid needs at least 4 full solutions, so it's always fair.
 
 The answer key only uses common compounds. Entries tagged `?` in `words.js` (starfall, sea fish) still count when a player guesses them, but they're never the intended answer.
 Short filler words (UP, OUT, OVER) are never answers or headers.

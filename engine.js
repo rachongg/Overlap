@@ -219,28 +219,15 @@ var OverlapEngine = (function () {
   // random numbers are drawn changes every unlocked puzzle, so edit this section with care
   // (node tools/check.js generate shows the result).
 
-  // Difficulty by weekday (0 = Sunday).
+  // The daily puzzle format: the same every day. Difficulty varies naturally from grid to grid.
   //   size          grid is size × size
-  //   dirs          header directions: "pre", "post" or "mixed"
+  //   dirs          header directions: "pre" (the header comes first: SNOW + BALL)
   //   minPartners   a header needs at least this many common compounds
   //   minKeyCands   every cell needs at least this many possible key words
-  //   ok            the difficulty target, checked against analyse()
-  const TIERS = [
-    { name: "Sun", title: "The Big One", note: "A 4×4 grid. Start with the cells that have only one answer.",
-      size: 4, dirs: "pre", minPartners: 10, minKeyCands: 1, ok: (a) => a.forced >= 1 && a.solutions >= 2 },
-    { name: "Mon", title: "Warm-up", note: "Common headers. Every header comes before the word you write.",
-      size: 3, dirs: "pre", minPartners: 10, minKeyCands: 2, ok: (a) => a.solutions >= 60 && a.forced === 0 },
-    { name: "Tue", title: "Steady", note: "Every header comes before the word you write.",
-      size: 3, dirs: "pre", minPartners: 7, minKeyCands: 1, ok: (a) => a.solutions >= 15 },
-    { name: "Wed", title: "Trap Day", note: "",
-      size: 3, dirs: "pre", minPartners: 5, minKeyCands: 1, ok: (a) => a.forced >= 1 && a.trapCells >= 3 && a.solutions <= 150 },
-    { name: "Thu", title: "Tangle", note: "",
-      size: 3, dirs: "pre", minPartners: 5, minKeyCands: 1, ok: (a) => a.forced >= 2 && a.trapCells >= 3 && a.solutions <= 40 },
-    { name: "Fri", title: "Flipped", note: "Headers come after the word you write: ___BALL, ___MAN.",
-      size: 3, dirs: "post", minPartners: 6, minKeyCands: 1, ok: (a) => a.solutions >= 3 },
-    { name: "Sat", title: "Mixed Signals", note: "Directions are mixed. Watch which side of each header the dot is on.",
-      size: 3, dirs: "mixed", minPartners: 6, minKeyCands: 1, ok: (a) => a.solutions >= 2 }
-  ];
+  //   ok            the target, checked against analyse(): enough solutions to be fair
+  const DAILY = { name: "Daily", title: "", note: "",
+    size: 3, dirs: "pre", minPartners: 6, minKeyCands: 1, ok: (a) => a.solutions >= 4 };
+  const TIERS = [DAILY]; // kept for tools that list formats
 
   // --- seeded random numbers ---
 
@@ -351,14 +338,12 @@ var OverlapEngine = (function () {
 
   // The puzzle for a date ("2026-11-21"), or null if none could be built.
   // opts (all optional):
-  //   weekday   use another weekday's difficulty (0 = Sunday)
   //   avoid     { WORD: true } words used in recent days: never a header, an answer only as a last resort
   //   attempts  how many grids to try (default 4000)
   //   strict    only use very well-connected headers
   function generate(dateStr, opts) {
     opts = opts || {};
-    const date = new Date(dateStr + "T12:00:00");
-    const tier = TIERS[opts.weekday != null ? opts.weekday : date.getDay()];
+    const tier = DAILY;
     const rand = seededRandom("overlap:" + dateStr + ":" + tier.name);
     const minPartners = opts.strict ? Math.max(tier.minPartners, 12) : tier.minPartners;
     const avoid = opts.avoid || {};
@@ -388,7 +373,7 @@ var OverlapEngine = (function () {
     if (fallback) return fallback; // solvable, just not quite on the difficulty target
     if (opts.avoid) return null;   // the caller decides how far to relax the avoid list
     // Nothing found: retry with only well-connected headers, which always link up.
-    if (!opts.strict) return generate(dateStr, { weekday: opts.weekday, attempts, strict: true });
+    if (!opts.strict) return generate(dateStr, { attempts, strict: true });
     return null;
   }
 

@@ -446,7 +446,7 @@
   // Each render function rebuilds one part of the page from the state above.
 
   function renderAll() {
-    $("title").textContent = puzzle.title + (rowCount > 3 ? ` (${rowCount}×${colCount})` : "");
+    $("title").textContent = ""; // one daily format: no themed titles, the date says which puzzle it is
     $("note").textContent = puzzle.note || "";
     $("helpGuesses").textContent = totalGuesses();
     $("date").textContent = shownDate.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) +
@@ -843,7 +843,7 @@
     $("adShow").checked = admin.showAnswers;
     const a = analysis();
     const source = !puzzle.generated ? "Hand-written"
-      : (puzzle.locked ? "Locked" : "Generated live") + ` (${puzzle.day} tier)` + (puzzle.onTarget === false ? ", off difficulty target" : "");
+      : (puzzle.locked ? "Locked" : "Generated live") + (puzzle.onTarget === false ? " (off difficulty target)" : "");
     $("adStats").innerHTML = [
       source,
       plural(a.solutions, "full solution") + (a.capped ? "+" : ""),

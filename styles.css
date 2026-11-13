@@ -103,7 +103,7 @@ h1 .o2 { margin-left: -0.3em; color: var(--accent); mix-blend-mode: multiply; }
 .intro { margin-bottom: 12px; }
 .intro .title { font-family: var(--font-display); font-weight: 800; font-size: 19px; }
 .intro .note { font-size: 14px; color: var(--muted); margin-top: 2px; }
-.note:empty { display: none; }
+.note:empty, .intro .title:empty { display: none; }
 
 /* Guess pips: one per guess. Clear until used, then green (right), red (wrong) or yellow (hint). */
 .status { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; font-size: 13px; color: var(--muted); }

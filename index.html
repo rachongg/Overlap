@@ -13,7 +13,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=3c522ff5">
+<link rel="stylesheet" href="styles.css?v=2513899f">
 </head>
 <body>
 <main class="game">
@@ -139,7 +139,7 @@
   <details class="tips">
     <summary>More tips</summary>
     <ul>
-      <li><b>The dot shows the order.</b> <b>TEA<span class="slot">·</span></b> goes first (teacup), <b><span class="slot">·</span>CAKE</b> goes last (cupcake).</li>
+      <li><b>The dot shows where your word goes.</b> <b>TEA<span class="slot">·</span></b> means TEA comes first, then your word (teacup).</li>
       <li><b>Any real answer counts.</b> Rarer answers get rarer colors. <a href="#" id="helpRarity">Rarity guide</a></li>
       <li><b>What's a trap?</b> A cell where a tempting word fits, but that word is needed in another cell. Traps are tagged <span class="badge trap">trap</span> in the answer review after you finish.</li>
       <li><b>Changed your mind?</b> Select a solved cell and tap the trash icon to take its word out and use it somewhere else. It's free.</li>
@@ -155,8 +155,8 @@
 <!-- Scripts, in the order they depend on each other. Run node tools/bundle.js after changing any of them. -->
 <script src="words.js?v=ac0c1949"></script>    <!-- data:  the compound list -->
 <script src="puzzles.js?v=4ff9f812"></script>  <!-- data:  hand-written puzzles -->
-<script src="locked.js?v=6d9f5cff"></script>   <!-- data:  generated puzzles locked to dates -->
-<script src="engine.js?v=6538f60c"></script>   <!-- rules: checking answers, analysing and generating puzzles -->
-<script src="game.js?v=3658432d"></script>     <!-- page:  state, drawing, clicks and keys -->
+<script src="locked.js?v=b1b9da91"></script>   <!-- data:  generated puzzles locked to dates -->
+<script src="engine.js?v=7b76736c"></script>   <!-- rules: checking answers, analysing and generating puzzles -->
+<script src="game.js?v=c05ecde4"></script>     <!-- page:  state, drawing, clicks and keys -->
 </body>
 </html>
