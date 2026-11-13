@@ -52,7 +52,7 @@ A daily compound-word grid. Each cell needs one word that joins both its row and
 - **Dictionary definitions.** After the game, 📖 Define next to each row in the answer review shows both compounds' definitions from Wiktionary, with a link to the full entry. The other words listed there can be tapped too. Nothing is defined during play, so it can't give answers away.
   Looked up only when tapped (just the compound, e.g. "snowfall", is sent to Wiktionary) and cached for the session. If Wiktionary is busy, it says so and the next tap tries again.
 - **Direction marker:** `SUN·` means the header comes first, and `·BALL` means it comes last.
-- **Stats and streaks:** after each puzzle, and from the chart button in the header: played, win %, current and best streak, and a chart of misses per solve.
+- **Stats and streaks:** after each puzzle, and from the chart button in the header: played, win %, current and best streak, and a chart of words found per game (e.g. 9/9, 7/9; Sundays are out of 16).
   Only the real day's puzzle counts, so admin previews don't. Stats are stored in each player's browser.
 - **Share card:** 🟩 solved on the first try, 🟨 took more than one try, ⬜ unsolved. A last line counts rare finds, e.g. `🔵 1 uncommon · 🟣 2 rare · ✨ 1 ultra rare`.
 

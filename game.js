@@ -723,27 +723,37 @@
     if (isPreview()) return;
     const stats = loadStats();
     if (stats.days[shownIso]) return; // already recorded
-    stats.days[shownIso] = { won: solvedCount() === cellCount(), misses: progress.missCount };
+    stats.days[shownIso] = { won: solvedCount() === cellCount(), misses: progress.missCount,
+                             found: solvedCount(), total: cellCount() };
     saveStats(stats);
   }
 
-  // The bars of the "misses per solve" chart. A day goes in the bar for its number of misses, or X if unsolved.
-  const MISS_BARS = ["0", "1", "2", "3", "4+", "X"];
-  function missBar(day) { return !day.won ? "X" : day.misses >= 4 ? "4+" : String(day.misses); }
+  // The "words found" chart: one bar per result like "9/9" or "7/9" (Sunday's 4x4 is out of 16).
+  // Days saved before this chart existed only know won/lost: a win means every word was found.
+  function foundOf(iso, day) {
+    if (day.found != null) return { found: day.found, total: day.total };
+    if (!day.won) return null; // an old loss: we don't know how many were found
+    const p = puzzleFor(iso);
+    const total = p.rows.length * p.cols.length;
+    return { found: total, total };
+  }
+  const foundLabel = (r) => r.found + "/" + r.total;
 
   function computeStats() {
     const days = loadStats().days, dates = Object.keys(days).sort();
-    const bars = {}; MISS_BARS.forEach((bar) => { bars[bar] = 0; });
+    const bars = {};
     let wins = 0, bestStreak = 0, streak = 0, previous = null;
     dates.forEach((iso) => {
       const day = days[iso];
       if (day.won) wins++;
-      bars[missBar(day)]++;
+      const result = foundOf(iso, day);
+      if (result) bars[foundLabel(result)] = (bars[foundLabel(result)] || 0) + 1;
       const dayAfterPrevious = previous && (fromIso(iso) - fromIso(previous)) === 864e5; // one day in milliseconds
       streak = day.won ? (dayAfterPrevious && streak > 0 ? streak + 1 : 1) : 0;
       if (streak > bestStreak) bestStreak = streak;
       previous = iso;
     });
+    if (!bars["9/9"]) bars["9/9"] = 0; // always show the full-grid row
 
     // Current streak: wins in a row ending today, or yesterday if today isn't played yet.
     let currentStreak = 0;
@@ -751,29 +761,34 @@
     if (!days[toIso(cursor)]) cursor.setDate(cursor.getDate() - 1);
     while (days[toIso(cursor)] && days[toIso(cursor)].won) { currentStreak++; cursor.setDate(cursor.getDate() - 1); }
 
+    const today = days[realTodayIso];
     return {
       played: dates.length,
       winPercent: dates.length ? Math.round(wins / dates.length * 100) : 0,
       currentStreak, bestStreak, bars,
-      today: days[realTodayIso]
+      todayLabel: today && foundOf(realTodayIso, today) ? foundLabel(foundOf(realTodayIso, today)) : null
     };
   }
 
   function statsHTML() {
     const stats = computeStats();
     const number = (value, label) => `<div><b>${value}</b><span>${label}</span></div>`;
-    const tallest = Math.max(1, ...MISS_BARS.map((bar) => stats.bars[bar]));
-    const todaysBar = stats.today ? missBar(stats.today) : null;
+    // Best results first: by share of the grid found, then by size (16/16 above 9/9).
+    const order = Object.keys(stats.bars).sort((a, b) => {
+      const [fa, ta] = a.split("/").map(Number), [fb, tb] = b.split("/").map(Number);
+      return fb / tb - fa / ta || tb - ta;
+    });
+    const tallest = Math.max(1, ...order.map((bar) => stats.bars[bar]));
 
     return '<div class="stats-nums">' +
         number(stats.played, "Played") + number(stats.winPercent, "Win %") +
         number(stats.currentStreak, "Current streak") + number(stats.bestStreak, "Best streak") +
       "</div>" +
-      '<div class="dist"><h3>Misses per solve</h3>' +
-        MISS_BARS.map((bar) => {
+      '<div class="dist"><h3>Words found</h3>' +
+        order.map((bar) => {
           const width = Math.max(8, Math.round(stats.bars[bar] / tallest * 100));
-          return `<div class="dist-row"><span class="lbl">${bar === "X" ? "Unsolved" : bar}</span>` +
-            `<div><div class="dist-bar${bar === todaysBar ? " today" : ""}" style="width:${width}%">${stats.bars[bar]}</div></div></div>`;
+          return `<div class="dist-row"><span class="lbl">${bar}</span>` +
+            `<div><div class="dist-bar${bar === stats.todayLabel ? " today" : ""}" style="width:${width}%">${stats.bars[bar]}</div></div></div>`;
         }).join("") +
       "</div>" +
       (stats.played ? "" : '<p class="stats-note">Finish today\'s puzzle to start your streak.</p>');
