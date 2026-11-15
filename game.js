@@ -10,7 +10,7 @@
 //    3. Game state         the puzzle on screen and the player's progress in it
 //    4. Rarity             colors for less expected answers
 //    5. Moves              select a cell, guess, arrow keys
-//    6. Drawing the page   title, guess pips, grid, entry box
+//    6. Drawing the page   title, attempt hearts, grid, entry box
 //    7. Results            end-of-game panel, share text, countdown
 //    8. Stats and streaks
 //    9. Dialogs and theme  how to play, rarity guide, light / dark
@@ -98,7 +98,7 @@
     for (let i = 0; i < p.rows.length * p.cols.length; i++) {
       cells.push({ word: null,     // the word placed here
                    misses: [],     // wrong words tried here
-                   attempts: 0,    // guesses spent here, right or wrong
+                   attempts: 0,    // words tried here, right or wrong (2+ = not first try)
                    hint: null });  // { word, shown }: the hinted word and how many letters are revealed
     }
     return { cells, guessesUsed: 0, missCount: 0, over: false, hintsUsed: 0,
@@ -136,8 +136,12 @@
 
   // --- questions about the game ---
   const cellCount = () => rowCount * colCount;
-  const totalGuesses = () => cellCount() + rowCount; // 12 for a 3×3 (3 spare), 20 for a 4×4 (4 spare)
-  const guessesLeft = () => totalGuesses() - progress.guessesUsed;
+  // 6 attempts. Only a wrong word or a hint uses one; right answers are free.
+  // Worked out from the miss and hint counts, so games saved under the old rules carry over.
+  const ATTEMPTS = 6;
+  const totalGuesses = () => ATTEMPTS;
+  const attemptsUsed = () => progress.missCount + (progress.hintsUsed || 0);
+  const guessesLeft = () => ATTEMPTS - attemptsUsed();
   const solvedCount = () => progress.cells.filter((cell) => cell.word).length;
   const missesText = () => plural(progress.missCount, "miss", "misses");
 
@@ -186,7 +190,7 @@
   // --- hints ---
   // A hint reveals one more letter of a word that fits the selected cell, for one guess.
   // The hinted word is always one that can legally go there (not used, doesn't strand another cell),
-  // preferring the intended answer. A hint can't spend your last guess, and never shows the whole word.
+  // preferring the intended answer. A hint can't spend your last attempt, and never shows the whole word.
   function hintWordFor(i) {
     const current = progress.cells[i].hint;
     const legal = (w) => whereUsed(w) < 0 && !wouldStrand(i, w);
@@ -207,11 +211,11 @@
     if (selected === null || !canHint(selected)) return;
     const cell = progress.cells[selected], word = hintWordFor(selected);
     cell.hint = { word, shown: cell.hint && cell.hint.word === word ? cell.hint.shown + 1 : 1 };
-    progress.guessesUsed++; progress.hintsUsed = (progress.hintsUsed || 0) + 1;
+    progress.hintsUsed = (progress.hintsUsed || 0) + 1;
     progress.history.push("hint");
     saveProgress();
     renderStatus(); renderGrid(); renderEntry();
-    setMessage(`Hint: ${hintPattern(cell.hint)} (${word.length} letters). That cost a guess.`, "info");
+    setMessage(`Hint: ${hintPattern(cell.hint)} (${word.length} letters). That used an attempt.`, "info");
     $("input").focus({ preventScroll: true });
   }
 
@@ -353,7 +357,7 @@
     if (!word) return;
     const at = selected, cell = progress.cells[at];
 
-    // Repeats are free: explain, don't charge a guess.
+    // Repeats are free: explain, don't use an attempt.
     const usedAt = whereUsed(word);
     if (usedAt >= 0) {
       // Answers can't be repeated. Say so, and note when it's that cell's only answer.
@@ -372,7 +376,7 @@
     const withRow = Engine.compound(rowHeader(at), word), withCol = Engine.compound(colHeader(at), word);
     const correct = withRow && withCol;
 
-    // Right word, wrong place: it's needed elsewhere. Explain, don't place it, don't charge a guess.
+    // Right word, wrong place: it's needed elsewhere. Explain, don't place it, don't use an attempt.
     // (Skipped if the puzzle was already stuck, e.g. progress saved before this check existed.)
     const strand = correct && !wouldStrand(-1, null) && wouldStrand(at, word);
     if (strand) {
@@ -383,8 +387,8 @@
       $("input").value = ""; renderEntry();
       return;
     }
-    progress.guessesUsed++; cell.attempts++;
-    progress.history.push(correct ? "hit" : "miss");
+    cell.attempts++;
+    if (!correct) progress.history.push("miss"); // right answers don't use an attempt
     if (correct) {
       cell.word = word;
       setMessage(`✓ ${withRow} + ${withCol} · ${rarityLabel(rarityOf(at))}`, "good");
@@ -484,16 +488,22 @@
     renderResults();
   }
 
-  // The row of pips, one per guess, filled in the order the guesses were made:
-  // green for a right answer, red for a miss, yellow for a hint, clear for a guess not used yet.
+  // The attempts indicator: 6 hearts. Filled hearts are attempts left; each wrong word or hint
+  // empties one, from the right. (Right answers are free.) The heart that was just lost shrinks away.
+  const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3l-1.3-1.2C6 14.9 3 12.2 3 8.8 3 6.1 5.1 4 7.8 4c1.5 0 3 .7 4.2 1.9C13.2 4.7 14.7 4 16.2 4 18.9 4 21 6.1 21 8.8c0 3.4-3 6.1-7.7 10.3L12 20.3z"/></svg>';
+  let heartsShown = null;
   function renderStatus() {
+    const left = guessesLeft();
     let html = "";
-    // "hint" is saved in history, but the pip class is "hinted" so it doesn't pick up the .hint text style.
-    const pipClass = { hit: "hit", miss: "miss", hint: "hinted" };
-    for (let i = 0; i < totalGuesses(); i++) html += `<div class="pip ${pipClass[progress.history[i]] || ""}"></div>`;
+    for (let i = 0; i < ATTEMPTS; i++) {
+      const justLost = heartsShown !== null && i < heartsShown && i >= left;
+      html += `<span class="heart ${i < left ? "full" : "lost"}${justLost ? " just-lost" : ""}">${HEART}</span>`;
+    }
+    heartsShown = left;
     $("pips").innerHTML = html;
-    $("guessText").textContent = `${guessesLeft()} of ${totalGuesses()} guesses left`;
+    $("guessText").textContent = `${left} of ${ATTEMPTS} attempts left`;
   }
+
 
   // --- the grid ---
 
@@ -595,7 +605,7 @@
     input.disabled = false; button.disabled = !word; input.placeholder = "Type a word";
     $("hintBtn").hidden = false;
     $("hintBtn").disabled = !canHint(selected);
-    $("hintBtn").title = guessesLeft() <= 1 ? "Hints can't use your last guess" : "Reveal a letter · costs 1 guess";
+    $("hintBtn").title = guessesLeft() <= 1 ? "Hints can't use your last attempt" : "Reveal a letter · uses 1 attempt";
   }
 
   // --- small feedback ---
@@ -628,7 +638,7 @@
     if (!progress.over) return;
 
     const solved = solvedCount(), total = cellCount();
-    const headline = solved < total ? "Out of guesses."
+    const headline = solved < total ? "Out of attempts."
       : progress.missCount === 0 ? "Flawless."
       : progress.missCount <= 1 ? "Nicely done."
       : "Got there.";

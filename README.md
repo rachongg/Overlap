@@ -34,21 +34,21 @@ A daily compound-word grid. Each cell needs one word that joins both its row and
   Otherwise the generator builds one from the date. Everyone gets the same grid, with no server needed.
   For testing, add `?date=2026-11-21` to the URL to preview another day.
 
-- **Guesses:** 12 for the 3×3 grid (3 spare).
-- **A miss costs a guess.** The cell stays open, and the player is told which header failed.
-- **Guess pills:** one per guess, clear until used. Each guess fills the next pill: green if it was right, red if it was a miss.
+- **Attempts:** 6. Only a wrong word or a hint uses one; right answers are free. The game ends when every cell is solved or the attempts run out.
+- **A miss uses an attempt.** The cell stays open, and the player is told which header failed.
+- **Attempts indicator:** 6 hearts. Each miss or hint empties one, from the right. Right answers don't cost a heart.
 - **Answers can't be repeated.** Typing a word that's already placed costs nothing; the message says where it is, and whether a cell needs it as its only answer.
 - **A word only goes where it can.** If a word is the only answer for a cell, it can't be placed anywhere else. More generally, a correct word is refused if placing it would leave any other cell with no possible answer.
-  The player is told why (*"FALL works here (snowfall, waterfall), but it can't be used here. It's the only answer for RAIN × FOOT."*) and isn't charged a guess. So the puzzle can never reach a dead end.
+  The player is told why (*"FALL works here (snowfall, waterfall), but it can't be used here. It's the only answer for RAIN × FOOT."*) and doesn't use an attempt. So the puzzle can never reach a dead end.
   The answer review tags "only answer" cells and explains each trap ("FALL also fits here, but it's the only answer for RAIN × FOOT").
 - **Any listed answer counts.** Solved cells are colored by rarity (no points):
   Common (green, the intended answer), Uncommon (blue, another everyday answer),
   Rare (purple, a less obvious word making two everyday compounds) and Ultra rare (gold, uses an unusual compound).
   Tapping the legend under the grid opens the rarity guide.
   Rarity is estimated from the word list (`OverlapEngine.rarity`). With real players, swap it for the share of players who gave each answer.
-- **Taking a word out.** Select a solved cell and tap the trash icon in its corner to empty it and use that word somewhere else. It's free (no guess), and it can't strand a cell since it only frees up options.
-- **Hints.** With a cell selected, Hint reveals one more letter of a word that fits there (`F _ _ _`, then `F A _ _`), for 1 guess each.
-  It never shows the whole word and can't spend your last guess. The hinted word is always one that can legally go there, preferring the intended answer. The share card notes how many hints were used.
+- **Taking a word out.** Select a solved cell and tap the trash icon in its corner to empty it and use that word somewhere else. It's free (no attempt), and it can't strand a cell since it only frees up options.
+- **Hints.** With a cell selected, Hint reveals one more letter of a word that fits there (`F _ _ _`, then `F A _ _`), for 1 attempt each.
+  It never shows the whole word and can't spend your last attempt. The hinted word is always one that can legally go there, preferring the intended answer. The share card notes how many hints were used.
 - **Dictionary definitions.** After the game, 📖 Define next to each row in the answer review shows both compounds' definitions from Wiktionary, with a link to the full entry. The other words listed there can be tapped too. Nothing is defined during play, so it can't give answers away.
   Looked up only when tapped (just the compound, e.g. "snowfall", is sent to Wiktionary) and cached for the session. If Wiktionary is busy, it says so and the next tap tries again.
 - **Direction marker:** `SUN·` means the header comes first, and `·BALL` means it comes last.

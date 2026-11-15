@@ -20,7 +20,7 @@
      1. Colors and fonts      light theme, dark theme
      2. Page basics           body, shared buttons, badges
      3. Top bar               logo, stats / theme / help buttons
-     4. Puzzle info           date, title, guess pips
+     4. Puzzle info           date, title, attempt hearts
      5. Board                 grid, headers, cells, rarity colors, legend
      6. Entry box             typing a guess, messages
      7. Results               end-of-game panel, share text, answer review
@@ -121,15 +121,16 @@ h1 .o2 { margin-left: -0.3em; color: var(--accent); mix-blend-mode: multiply; }
 .intro .note { font-size: 14px; color: var(--muted); margin-top: 2px; }
 .note:empty, .intro .title:empty { display: none; }
 
-/* Guess pips: one per guess. Clear until used, then green (right), red (wrong) or yellow (hint). */
+/* Attempts indicator (the hearts) */
 .status { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; font-size: 13px; color: var(--muted); }
-.pips { display: flex; align-items: center; gap: 3px; flex: 1; max-width: 260px; height: 16px; }
-.pip { flex: 1; height: 8px; border-radius: 999px; background: transparent; box-shadow: inset 0 0 0 1.5px var(--frame);
-  transition: height .2s, border-radius .2s, background .2s, box-shadow .2s; }               /* unused: a small pill */
-.pip.hit, .pip.miss, .pip.hinted { height: 16px; border-radius: 4px; }                   /* used: grows into a square */
-.pip.hit { background: var(--green); box-shadow: none; }
-.pip.miss { background: var(--red); box-shadow: none; }
-.pip.hinted { background: var(--yellow); box-shadow: none; }
+.pips { display: flex; align-items: center; gap: 4px; flex: 1; height: 22px; }
+/* Attempts: hearts. Filled = still yours, outline = used on a wrong word or hint. */
+.heart { display: inline-flex; width: 22px; height: 22px; }
+.heart svg { width: 100%; height: 100%; }
+.heart.full svg { fill: var(--accent); stroke: var(--accent); stroke-width: 1; }
+.heart.lost svg { fill: none; stroke: var(--frame); stroke-width: 1.6; }
+.heart.just-lost { animation: heart-lost .45s ease-out; }
+@keyframes heart-lost { 0% { transform: scale(1.25); } 60% { transform: scale(.8); } 100% { transform: scale(1); } }
 
 
 /* ---------- 5. Board ---------- */
@@ -432,7 +433,7 @@ dialog .close-btn { width: 100%; padding: 12px; }
   </section>
 
   <div class="layout">
-    <!-- Date, title and guess pips -->
+    <!-- Date, title and attempt hearts -->
     <div class="info">
       <div class="date" id="date"></div>
       <section class="intro">
@@ -516,7 +517,7 @@ dialog .close-btn { width: 100%; padding: 12px; }
   <ol class="steps">
     <li><span><b>Tap a cell</b> and type a word.</span></li>
     <li><span><b>Answers can't be repeated.</b> If a word is the only answer for a cell, it can only go there.</span></li>
-    <li><span><b><span id="helpGuesses">12</span> guesses.</b></span></li>
+    <li><span><b>Only <span id="helpGuesses">6</span> wrong attempts.</b></span></li>
   </ol>
 
   <details class="tips">
@@ -526,7 +527,7 @@ dialog .close-btn { width: 100%; padding: 12px; }
       <li><b>Any real answer counts.</b> Rarer answers get rarer colors. <a href="#" id="helpRarity">Rarity guide</a></li>
       <li><b>What's a trap?</b> A cell where a tempting word fits, but that word is needed in another cell. Traps are tagged <span class="badge trap">trap</span> in the answer review after you finish.</li>
       <li><b>Changed your mind?</b> Select a solved cell and tap the trash icon to take its word out and use it somewhere else. It's free.</li>
-      <li><b>Need a nudge?</b> Hint reveals one letter of the selected cell's answer. Each hint costs a guess.</li>
+      <li><b>Need a nudge?</b> Hint reveals one letter of the selected cell's answer. Each hint uses an attempt.</li>
     </ul>
   </details>
 
@@ -1542,7 +1543,7 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
 //    3. Game state         the puzzle on screen and the player's progress in it
 //    4. Rarity             colors for less expected answers
 //    5. Moves              select a cell, guess, arrow keys
-//    6. Drawing the page   title, guess pips, grid, entry box
+//    6. Drawing the page   title, attempt hearts, grid, entry box
 //    7. Results            end-of-game panel, share text, countdown
 //    8. Stats and streaks
 //    9. Dialogs and theme  how to play, rarity guide, light / dark
@@ -1630,7 +1631,7 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
     for (let i = 0; i < p.rows.length * p.cols.length; i++) {
       cells.push({ word: null,     // the word placed here
                    misses: [],     // wrong words tried here
-                   attempts: 0,    // guesses spent here, right or wrong
+                   attempts: 0,    // words tried here, right or wrong (2+ = not first try)
                    hint: null });  // { word, shown }: the hinted word and how many letters are revealed
     }
     return { cells, guessesUsed: 0, missCount: 0, over: false, hintsUsed: 0,
@@ -1668,8 +1669,12 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
 
   // --- questions about the game ---
   const cellCount = () => rowCount * colCount;
-  const totalGuesses = () => cellCount() + rowCount; // 12 for a 3×3 (3 spare), 20 for a 4×4 (4 spare)
-  const guessesLeft = () => totalGuesses() - progress.guessesUsed;
+  // 6 attempts. Only a wrong word or a hint uses one; right answers are free.
+  // Worked out from the miss and hint counts, so games saved under the old rules carry over.
+  const ATTEMPTS = 6;
+  const totalGuesses = () => ATTEMPTS;
+  const attemptsUsed = () => progress.missCount + (progress.hintsUsed || 0);
+  const guessesLeft = () => ATTEMPTS - attemptsUsed();
   const solvedCount = () => progress.cells.filter((cell) => cell.word).length;
   const missesText = () => plural(progress.missCount, "miss", "misses");
 
@@ -1718,7 +1723,7 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
   // --- hints ---
   // A hint reveals one more letter of a word that fits the selected cell, for one guess.
   // The hinted word is always one that can legally go there (not used, doesn't strand another cell),
-  // preferring the intended answer. A hint can't spend your last guess, and never shows the whole word.
+  // preferring the intended answer. A hint can't spend your last attempt, and never shows the whole word.
   function hintWordFor(i) {
     const current = progress.cells[i].hint;
     const legal = (w) => whereUsed(w) < 0 && !wouldStrand(i, w);
@@ -1739,11 +1744,11 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
     if (selected === null || !canHint(selected)) return;
     const cell = progress.cells[selected], word = hintWordFor(selected);
     cell.hint = { word, shown: cell.hint && cell.hint.word === word ? cell.hint.shown + 1 : 1 };
-    progress.guessesUsed++; progress.hintsUsed = (progress.hintsUsed || 0) + 1;
+    progress.hintsUsed = (progress.hintsUsed || 0) + 1;
     progress.history.push("hint");
     saveProgress();
     renderStatus(); renderGrid(); renderEntry();
-    setMessage(`Hint: ${hintPattern(cell.hint)} (${word.length} letters). That cost a guess.`, "info");
+    setMessage(`Hint: ${hintPattern(cell.hint)} (${word.length} letters). That used an attempt.`, "info");
     $("input").focus({ preventScroll: true });
   }
 
@@ -1885,7 +1890,7 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
     if (!word) return;
     const at = selected, cell = progress.cells[at];
 
-    // Repeats are free: explain, don't charge a guess.
+    // Repeats are free: explain, don't use an attempt.
     const usedAt = whereUsed(word);
     if (usedAt >= 0) {
       // Answers can't be repeated. Say so, and note when it's that cell's only answer.
@@ -1904,7 +1909,7 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
     const withRow = Engine.compound(rowHeader(at), word), withCol = Engine.compound(colHeader(at), word);
     const correct = withRow && withCol;
 
-    // Right word, wrong place: it's needed elsewhere. Explain, don't place it, don't charge a guess.
+    // Right word, wrong place: it's needed elsewhere. Explain, don't place it, don't use an attempt.
     // (Skipped if the puzzle was already stuck, e.g. progress saved before this check existed.)
     const strand = correct && !wouldStrand(-1, null) && wouldStrand(at, word);
     if (strand) {
@@ -1915,8 +1920,8 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
       $("input").value = ""; renderEntry();
       return;
     }
-    progress.guessesUsed++; cell.attempts++;
-    progress.history.push(correct ? "hit" : "miss");
+    cell.attempts++;
+    if (!correct) progress.history.push("miss"); // right answers don't use an attempt
     if (correct) {
       cell.word = word;
       setMessage(`✓ ${withRow} + ${withCol} · ${rarityLabel(rarityOf(at))}`, "good");
@@ -2016,16 +2021,22 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
     renderResults();
   }
 
-  // The row of pips, one per guess, filled in the order the guesses were made:
-  // green for a right answer, red for a miss, yellow for a hint, clear for a guess not used yet.
+  // The attempts indicator: 6 hearts. Filled hearts are attempts left; each wrong word or hint
+  // empties one, from the right. (Right answers are free.) The heart that was just lost shrinks away.
+  const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3l-1.3-1.2C6 14.9 3 12.2 3 8.8 3 6.1 5.1 4 7.8 4c1.5 0 3 .7 4.2 1.9C13.2 4.7 14.7 4 16.2 4 18.9 4 21 6.1 21 8.8c0 3.4-3 6.1-7.7 10.3L12 20.3z"/></svg>';
+  let heartsShown = null;
   function renderStatus() {
+    const left = guessesLeft();
     let html = "";
-    // "hint" is saved in history, but the pip class is "hinted" so it doesn't pick up the .hint text style.
-    const pipClass = { hit: "hit", miss: "miss", hint: "hinted" };
-    for (let i = 0; i < totalGuesses(); i++) html += `<div class="pip ${pipClass[progress.history[i]] || ""}"></div>`;
+    for (let i = 0; i < ATTEMPTS; i++) {
+      const justLost = heartsShown !== null && i < heartsShown && i >= left;
+      html += `<span class="heart ${i < left ? "full" : "lost"}${justLost ? " just-lost" : ""}">${HEART}</span>`;
+    }
+    heartsShown = left;
     $("pips").innerHTML = html;
-    $("guessText").textContent = `${guessesLeft()} of ${totalGuesses()} guesses left`;
+    $("guessText").textContent = `${left} of ${ATTEMPTS} attempts left`;
   }
+
 
   // --- the grid ---
 
@@ -2127,7 +2138,7 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
     input.disabled = false; button.disabled = !word; input.placeholder = "Type a word";
     $("hintBtn").hidden = false;
     $("hintBtn").disabled = !canHint(selected);
-    $("hintBtn").title = guessesLeft() <= 1 ? "Hints can't use your last guess" : "Reveal a letter · costs 1 guess";
+    $("hintBtn").title = guessesLeft() <= 1 ? "Hints can't use your last attempt" : "Reveal a letter · uses 1 attempt";
   }
 
   // --- small feedback ---
@@ -2160,7 +2171,7 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
     if (!progress.over) return;
 
     const solved = solvedCount(), total = cellCount();
-    const headline = solved < total ? "Out of guesses."
+    const headline = solved < total ? "Out of attempts."
       : progress.missCount === 0 ? "Flawless."
       : progress.missCount <= 1 ? "Nicely done."
       : "Got there.";
