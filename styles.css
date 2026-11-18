@@ -381,3 +381,6 @@ dialog .close-btn { width: 100%; padding: 12px; }
   color: var(--muted); background: var(--card); box-shadow: 0 1px 3px rgba(67,54,79,.18); cursor: pointer; }
 .cell-trash svg { width: 15px; height: 15px; }
 .cell-trash:hover { color: var(--red); }
+
+/* A toast placed over the middle of the board (e.g. "You already guessed this word") */
+.toast.on-board { transform: translate(-50%, -50%); font-size: 16px; padding: 12px 20px; z-index: 20; white-space: nowrap; }

@@ -367,8 +367,12 @@
       animate(usedAt, "pop");
       return;
     }
+    // Already guessed this word in this cell: pop up a note, don't use an attempt.
     if (cell.misses.includes(word)) {
-      setMessage(`You already tried ${word} here.`, "info");
+      toast("You already guessed this word", true);
+      setMessage(`You already guessed ${word} here.`, "info");
+      animate(at, "shake");
+      $("input").value = ""; renderEntry();
       return;
     }
 
@@ -613,10 +617,21 @@
   // The line under the entry box. kind: "good", "bad", "info" or "".
   function setMessage(text, kind) { const el = $("msg"); el.textContent = text; el.className = "msg " + (kind || ""); }
 
-  function toast(text) {
+  let toastTimer = null;
+  // toast(text) shows at the top of the screen; toast(text, true) shows over the middle of the board.
+  function toast(text, onBoard) {
     const el = $("toast");
+    el.classList.toggle("on-board", !!onBoard);
+    if (onBoard) {
+      const r = $("grid").getBoundingClientRect();
+      el.style.left = r.left + r.width / 2 + "px";
+      el.style.top = r.top + r.height / 2 + "px";
+    } else {
+      el.style.left = ""; el.style.top = "";
+    }
     el.textContent = text; el.classList.add("show");
-    setTimeout(() => el.classList.remove("show"), 1400);
+    clearTimeout(toastTimer); // a new toast restarts the timer instead of being cut short
+    toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
   }
 
   // Play a cell animation: "pop" (placed / already used here) or "shake" (miss).
