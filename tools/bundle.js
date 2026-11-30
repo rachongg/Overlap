@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Run after any change:  node tools/bundle.js
+// Run after any change:  npm run build   (or: node tools/bundle.js)
 //
 // 1. Stamps each script and stylesheet link in index.html with a short hash of that file's
-//    contents (words.js?v=1a2b3c4d). GitHub Pages lets browsers cache files for 10 minutes; the
+//    contents (data/words.js?v=1a2b3c4d). GitHub Pages lets browsers cache files for 10 minutes; the
 //    stamp changes whenever a file changes, so players always get matching, current files.
 // 2. Inlines those files into a single shareable file: overlap.html
 const fs = require("fs");
@@ -10,8 +10,8 @@ const path = require("path");
 const crypto = require("crypto");
 const root = path.join(__dirname, "..");
 
-const SCRIPT = /<script src="([\w.-]+\.js)(?:\?v=\w+)?"><\/script>/g;
-const STYLESHEET = /<link rel="stylesheet" href="([\w.-]+\.css)(?:\?v=\w+)?">/g;
+const SCRIPT = /<script src="([\w./-]+\.js)(?:\?v=\w+)?"><\/script>/g;
+const STYLESHEET = /<link rel="stylesheet" href="([\w./-]+\.css)(?:\?v=\w+)?">/g;
 
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const stamp = (file) => file + "?v=" + crypto.createHash("sha1").update(fs.readFileSync(path.join(root, file))).digest("hex").slice(0, 8);

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Writes PUZZLE_ANSWERS.md: every dated puzzle (hand-written and locked) with, for each cell,
+// Writes reports/PUZZLE_ANSWERS.md: every dated puzzle (hand-written and locked) with, for each cell,
 // the intended answer, the two compounds it makes, any other accepted answers, and whether
 // the cell has only one possible answer.
 //
@@ -33,6 +33,6 @@ puzzles.forEach((p) => {
   md += "\n";
 });
 
-fs.writeFileSync(path.join(root, "PUZZLE_ANSWERS.md"), md);
-console.log(`Wrote PUZZLE_ANSWERS.md: ${puzzles.length} puzzles, ${used.size} distinct compounds used as answers.`);
+fs.writeFileSync(path.join(root, "reports", "PUZZLE_ANSWERS.md"), md);
+console.log(`Wrote reports/PUZZLE_ANSWERS.md: ${puzzles.length} puzzles, ${used.size} distinct compounds used as answers.`);
 if (process.argv.includes("--compounds")) console.log([...used.keys()].sort().join("\n"));

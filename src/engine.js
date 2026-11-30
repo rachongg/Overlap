@@ -1,5 +1,5 @@
 // Overlap — the rules of the game.
-// No page code in here: this file runs in the browser (game.js) and in node (tools/).
+// No page code in here: this file runs in the browser (src/game.js) and in node (tools/).
 //
 // Vocabulary
 //   header      a word on the edge of the grid: { word: "SUN", dir: "pre" | "post" }

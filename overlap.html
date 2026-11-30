@@ -1143,7 +1143,7 @@ var OVERLAP_LOCKED = [
 </script>   <!-- data:  generated puzzles locked to dates -->
 <script>
 // Overlap — the rules of the game.
-// No page code in here: this file runs in the browser (game.js) and in node (tools/).
+// No page code in here: this file runs in the browser (src/game.js) and in node (tools/).
 //
 // Vocabulary
 //   header      a word on the edge of the grid: { word: "SUN", dir: "pre" | "post" }
@@ -1534,238 +1534,512 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
 
 </script>   <!-- rules: checking answers, analysing and generating puzzles -->
 <script>
-// Overlap — the game page.
+// Overlap — calendar dates.
 //
-// This file turns taps and typing into moves and draws the page. The rules of the word
-// game (which compounds exist, how a day's grid is generated, how rare an answer is) are
-// in engine.js. The page's elements are in index.html and their looks in styles.css.
-//
-// Contents
-//    1. Setup              engine, puzzle list, small helpers, browser storage
-//    2. Which day          today's date, the date on screen, finding its puzzle
-//    3. Game state         the puzzle on screen and the player's progress in it
-//    4. Rarity             colors for less expected answers
-//    5. Moves              select a cell, guess, arrow keys
-//    6. Drawing the page   title, attempt hearts, grid, entry box
-//    7. Results            end-of-game panel, share text, countdown
-//    8. Stats and streaks
-//    9. Dialogs and theme  how to play, rarity guide, light / dark
-//   10. Admin mode         browse dates, show answers
-//   11. Wiring             connect buttons and keys to the functions above
-//   12. Start
-(function () {
+// One puzzle per day, changing at local midnight. Dates are passed around as ISO strings
+// ("2026-11-21") and only turned into Date objects (local midnight) when doing arithmetic.
+// Pure: no DOM, no storage. Defines the global OverlapDates (and module.exports in node).
+
+var OverlapDates = (function () {
   "use strict";
 
-  // ---------------------------------------------------------------------------
-  // 1. Setup
-  // ---------------------------------------------------------------------------
+  const DAY_MS = 864e5;
+  const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
-  const Engine = OverlapEngine;
-  Engine.build(OVERLAP_WORDS);
+  const two = (n) => String(n).padStart(2, "0");
 
-  // Hand-written puzzles first, then locked generated days (tools/lock.js). Any other date is generated live.
-  const DATED_PUZZLES = OVERLAP_PUZZLES.concat(typeof OVERLAP_LOCKED !== "undefined" ? OVERLAP_LOCKED : []);
+  // Date -> "2026-11-21", in local time.
+  function toIso(date) { return date.getFullYear() + "-" + two(date.getMonth() + 1) + "-" + two(date.getDate()); }
 
-  const $ = (id) => document.getElementById(id);
-
-  // plural(1, "point") -> "1 point", plural(3, "point") -> "3 points", plural(2, "miss", "misses") -> "2 misses"
-  const plural = (count, one, many) => count + " " + (count === 1 ? one : many || one + "s");
-
-  // Everything saved lives in this browser only. A private window or blocked storage just starts fresh.
-  const STORE = { theme: "overlap:theme", stats: "overlap:stats", admin: "overlap:admin", seenHelp: "overlap:seenHelp" };
-  function load(key, fallback) {
-    try { const value = localStorage.getItem(key); return value ? JSON.parse(value) : fallback; } catch (e) { return fallback; }
-  }
-  function save(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} }
-  function forget(key) { try { localStorage.removeItem(key); } catch (e) {} }
-
-  // ---------------------------------------------------------------------------
-  // 2. Which day
-  // ---------------------------------------------------------------------------
-  // One puzzle per day, changing at local midnight. Dates are written "2026-11-21".
-
-  function toIso(date) {
-    return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
-  }
+  // "2026-11-21" -> Date at local midnight.
   function fromIso(iso) { return new Date(iso + "T00:00:00"); }
 
-  const now = new Date();
-  const realToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const realTodayIso = toIso(realToday);
+  function isIso(text) { return typeof text === "string" && ISO.test(text); }
 
-  // The date on screen. Usually today, but ?date= and admin mode can show another day.
-  let shownDate, shownIso;
-  function isPreview() { return shownIso !== realTodayIso; }
-
-  // For testing, ?date=2026-11-20 previews another day.
-  function dateFromUrl() {
-    try {
-      const q = new URLSearchParams(location.search).get("date");
-      return q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : null;
-    } catch (e) { return null; }
+  // addDays("2026-11-30", 1) -> "2026-12-01"
+  function addDays(iso, days) {
+    const date = fromIso(iso);
+    date.setDate(date.getDate() + days);
+    return toIso(date);
   }
 
-  // A puzzle dated that day wins. Otherwise the generator builds one from the date,
-  // so every player gets the same grid. The weekday sets the difficulty.
-  function puzzleFor(iso) {
-    return DATED_PUZZLES.find((p) => p.date === iso) || Engine.generate(iso) || DATED_PUZZLES[0];
+  // Today at local midnight, as an ISO string. `now` is injectable for tests.
+  function today(now) {
+    const d = now || new Date();
+    return toIso(new Date(d.getFullYear(), d.getMonth(), d.getDate()));
   }
 
-  function openDate(iso) {
-    shownDate = fromIso(iso);
-    shownIso = toIso(shownDate);
-    openPuzzle(puzzleFor(shownIso));
+  // Whole days since 1970 for a date; used to rotate through lists by date.
+  function dayNumber(iso) { return Math.round(fromIso(iso) / DAY_MS); }
+
+  return { DAY_MS, toIso, fromIso, isIso, addDays, today, dayNumber };
+})();
+
+if (typeof module !== "undefined") module.exports = OverlapDates;
+
+</script>        <!-- model: ISO date helpers -->
+<script>
+// Overlap — the state of one game.
+//
+// The model behind the page: one puzzle plus the player's progress in it, and every rule
+// about moves (guessing, hints, taking a word back out, when the game is over). Pure: no DOM,
+// no storage, no messages. Moves return an outcome object and the page decides how to show it.
+// Defines the global OverlapState (and module.exports in node). Needs OverlapEngine.
+//
+//   const game = OverlapState.create(OverlapEngine, puzzle, savedProgressOrNull);
+//   const outcome = game.guess(4, "LIGHT");   // { type: "hit", ... }
+//
+// Cells are numbered row by row from 0: in a 3×3 grid the middle cell is 4.
+
+var OverlapState = (function () {
+  "use strict";
+
+  // 6 attempts. Only a wrong word or a hint uses one; right answers are free.
+  const ATTEMPTS = 6;
+
+  // Progress is saved per date and per exact grid, so if a puzzle is ever corrected, players start it fresh.
+  function storageKey(iso, puzzle) {
+    const headers = puzzle.rows.concat(puzzle.cols).map((h) => (h.dir === "post" ? "_" : "") + h.word).join(",");
+    return "overlap:" + iso + ":" + headers;
   }
 
-  // ---------------------------------------------------------------------------
-  // 3. Game state
-  // ---------------------------------------------------------------------------
-  // Cells are numbered row by row from 0: in a 3×3 grid the middle cell is 4.
-
-  let puzzle;               // { title, note, rows: [header], cols: [header], answers: [[word]] }
-  let rowCount, colCount;
-  let progress;             // what the player has done so far, see freshProgress()
-  let selected = null;      // number of the selected cell, or null
-  let cachedAnalysis = null;
-  const admin = { on: false, showAnswers: false, peekCell: null };
-
-  function freshProgress(p) {
+  function freshProgress(puzzle) {
     const cells = [];
-    for (let i = 0; i < p.rows.length * p.cols.length; i++) {
+    for (let i = 0; i < puzzle.rows.length * puzzle.cols.length; i++) {
       cells.push({ word: null,     // the word placed here
                    misses: [],     // wrong words tried here
                    attempts: 0,    // words tried here, right or wrong (2+ = not first try)
                    hint: null });  // { word, shown }: the hinted word and how many letters are revealed
     }
     return { cells, guessesUsed: 0, missCount: 0, over: false, hintsUsed: 0,
-             history: [] };        // one "hit", "miss" or "hint" per guess spent, in order (colors the pips)
+             history: [] };        // one "hit", "miss" or "hint" per guess spent, in order
   }
 
-  // Progress is saved per date and per exact grid, so if a puzzle is ever corrected, players start it fresh.
-  function progressKey() {
-    const headers = puzzle.rows.concat(puzzle.cols).map((h) => (h.dir === "post" ? "_" : "") + h.word).join(",");
-    return "overlap:" + shownIso + ":" + headers;
-  }
-  function saveProgress() { save(progressKey(), progress); }
-
-  function openPuzzle(p) {
-    puzzle = p; rowCount = p.rows.length; colCount = p.cols.length;
-    progress = load(progressKey(), null) || freshProgress(p);
-    // Games saved before the pips were colored in order have no history: show their misses first.
+  // Bring progress saved by older versions of the game up to the current shape.
+  function upgrade(progress) {
+    // Saved before the history existed: show their misses first.
     if (!progress.history) {
       const hits = progress.guessesUsed - progress.missCount;
-      progress.history = Array(progress.missCount).fill("miss").concat(Array(hits).fill("hit"));
+      progress.history = Array(progress.missCount).fill("miss").concat(Array(Math.max(0, hits)).fill("hit"));
     }
-    cachedAnalysis = null; selected = null;
-    if (admin.peekCell != null) { admin.peekCell = null; $("peek").hidden = true; }
-    renderAll();
-    if (!progress.over) selectFirstOpen();
+    if (progress.hintsUsed == null) progress.hintsUsed = 0;
+    return progress;
   }
 
-  // --- questions about a cell ---
-  const rowHeader = (i) => puzzle.rows[Math.floor(i / colCount)];
-  const colHeader = (i) => puzzle.cols[i % colCount];
-  const keyAnswer = (i) => puzzle.answers[Math.floor(i / colCount)][i % colCount];
-  const keyIndexOf = (word) => puzzle.answers.flat().indexOf(word); // which cell the key uses this word for
-  const cellName = (i) => rowHeader(i).word + " × " + colHeader(i).word;
-  const cellElement = (i) => $("grid").querySelector('.cell[data-i="' + i + '"]');
+  function create(Engine, puzzle, saved) {
+    const rowCount = puzzle.rows.length, colCount = puzzle.cols.length;
+    const progress = saved ? upgrade(saved) : freshProgress(puzzle);
+    let cachedAnalysis = null;
 
-  // --- questions about the game ---
-  const cellCount = () => rowCount * colCount;
-  // 6 attempts. Only a wrong word or a hint uses one; right answers are free.
-  // Worked out from the miss and hint counts, so games saved under the old rules carry over.
-  const ATTEMPTS = 6;
-  const totalGuesses = () => ATTEMPTS;
-  const attemptsUsed = () => progress.missCount + (progress.hintsUsed || 0);
-  const guessesLeft = () => ATTEMPTS - attemptsUsed();
-  const solvedCount = () => progress.cells.filter((cell) => cell.word).length;
-  const missesText = () => plural(progress.missCount, "miss", "misses");
+    // --- questions about a cell ---
+    const rowOf = (i) => Math.floor(i / colCount);
+    const colOf = (i) => i % colCount;
+    const rowHeader = (i) => puzzle.rows[rowOf(i)];
+    const colHeader = (i) => puzzle.cols[colOf(i)];
+    const keyAnswer = (i) => puzzle.answers[rowOf(i)][colOf(i)];
+    const keyIndexOf = (word) => puzzle.answers.flat().indexOf(word); // which cell the key uses this word for
+    const cellName = (i) => rowHeader(i).word + " × " + colHeader(i).word;
+    const compounds = (i, word) => [Engine.compound(rowHeader(i), word), Engine.compound(colHeader(i), word)];
 
-  // The number of the cell holding this word, or -1.
-  function whereUsed(word) { return progress.cells.findIndex((cell) => cell.word === word); }
+    // --- questions about the game ---
+    const cellCount = () => rowCount * colCount;
+    const attemptsUsed = () => progress.missCount + (progress.hintsUsed || 0);
+    const attemptsLeft = () => ATTEMPTS - attemptsUsed();
+    const solvedCount = () => progress.cells.filter((cell) => cell.word).length;
+    const isOver = () => progress.over;
+    const isWon = () => solvedCount() === cellCount();
 
-  function isOnlyAnswer(i) { return analysis().cells[i].cands.length === 1; }
+    // The number of the cell holding this word, or -1.
+    const whereUsed = (word) => progress.cells.findIndex((cell) => cell.word === word);
 
-  // Every accepted word per cell, the traps and the solution count. Slow, so worked out once per puzzle.
-  function analysis() { return cachedAnalysis || (cachedAnalysis = Engine.analyse(puzzle, 20000)); }
+    // Every accepted word per cell, the traps and the solution count. Slow, so worked out once per puzzle.
+    function analysis() { return cachedAnalysis || (cachedAnalysis = Engine.analyse(puzzle, 20000)); }
+    const isOnlyAnswer = (i) => analysis().cells[i].cands.length === 1;
 
-  // Before a correct word goes into cell `at`, check every other open cell could still be
-  // filled with its own different word. Returns null if it's fine, or { cell, only } naming
-  // the cell that would be stranded (only: true when this word is that cell's only answer).
-  // This is what keeps a puzzle from ever reaching a "no word left" dead end.
-  function wouldStrand(at, word) {
-    const cells = analysis().cells;
-    const open = cells.map((_, i) => i).filter((i) => i !== at && !progress.cells[i].word);
+    // Rarity of the word placed in a cell (or of `word` there).
+    function rarityOf(i, word) { return Engine.rarity(rowHeader(i), colHeader(i), word || progress.cells[i].word, keyAnswer(i)); }
+    function rarityLabel(id) { return Engine.rarityTiers.find((tier) => tier.id === id).label; }
+    function rarityCounts() {
+      const counts = { common: 0, uncommon: 0, rare: 0, ultra: 0 };
+      progress.cells.forEach((cell, i) => { if (cell.word) counts[rarityOf(i)]++; });
+      return counts;
+    }
 
-    const onlyHere = open.find((i) => cells[i].cands.length === 1 && cells[i].cands[0] === word);
-    if (onlyHere !== undefined) return { cell: onlyHere, only: true };
+    // Before a correct word goes into cell `at`, check every other open cell could still be
+    // filled with its own different word. Returns null if it's fine, or { cell, only } naming
+    // the cell that would be stranded (only: true when this word is that cell's only answer).
+    // This is what keeps a puzzle from ever reaching a "no word left" dead end.
+    // wouldStrand(-1, null) asks whether the board is already stuck.
+    function wouldStrand(at, word) {
+      const cells = analysis().cells;
+      const open = cells.map((_, i) => i).filter((i) => i !== at && !progress.cells[i].word);
 
-    const taken = new Set(progress.cells.map((cell) => cell.word).filter(Boolean)).add(word);
-    const options = new Map(open.map((i) => [i, cells[i].cands.filter((w) => !taken.has(w))]));
+      const onlyHere = open.find((i) => cells[i].cands.length === 1 && cells[i].cands[0] === word);
+      if (onlyHere !== undefined) return { cell: onlyHere, only: true };
 
-    // Match each open cell to a distinct word (augmenting paths); a cell that can't be matched is stranded.
-    const holder = new Map(); // word -> cell using it
-    let involved;              // cells in the last failed search: the group that's short of words
-    const assign = (i, seen) => {
-      involved.add(i);
-      return options.get(i).some((w) => {
-        if (seen.has(w)) return false;
-        seen.add(w);
-        if (!holder.has(w) || assign(holder.get(w), seen)) { holder.set(w, i); return true; }
-        return false;
-      });
+      const taken = new Set(progress.cells.map((cell) => cell.word).filter(Boolean));
+      if (word) taken.add(word);
+      const options = new Map(open.map((i) => [i, cells[i].cands.filter((w) => !taken.has(w))]));
+
+      // Match each open cell to a distinct word (augmenting paths); a cell that can't be matched is stranded.
+      const holder = new Map(); // word -> cell using it
+      let involved;              // cells in the last failed search: the group that's short of words
+      const assign = (i, seen) => {
+        involved.add(i);
+        return options.get(i).some((w) => {
+          if (seen.has(w)) return false;
+          seen.add(w);
+          if (!holder.has(w) || assign(holder.get(w), seen)) { holder.set(w, i); return true; }
+          return false;
+        });
+      };
+      const stuck = open.sort((a, b) => options.get(a).length - options.get(b).length)
+        .find((i) => { involved = new Set(); return !assign(i, new Set()); });
+      if (stuck === undefined) return null;
+      // Name the cell in that group that wanted this word, since that's the one it visibly takes from.
+      const wanted = [...involved].find((i) => cells[i].cands.includes(word));
+      return { cell: wanted !== undefined ? wanted : stuck, only: false };
+    }
+
+    // --- moves ---
+
+    // Try `rawWord` in cell `at`. Returns one of:
+    //   { type: "empty" }                              nothing typed / game over
+    //   { type: "used", word, cell, onlyAnswer }       already placed in `cell`: free
+    //   { type: "retried", word }                      already missed in this cell: free
+    //   { type: "stranded", word, only }               right, but another cell needs it: free
+    //   { type: "hit", word, compounds, rarity, over } placed: free
+    //   { type: "miss", word, rowWorks, colWorks, over } wrong: uses an attempt
+    function guess(at, rawWord) {
+      const word = Engine.norm(rawWord);
+      if (!word || progress.over) return { type: "empty" };
+      const cell = progress.cells[at];
+
+      const usedAt = whereUsed(word);
+      if (usedAt >= 0) return { type: "used", word, cell: usedAt, onlyAnswer: isOnlyAnswer(usedAt) };
+      if (cell.misses.includes(word)) return { type: "retried", word };
+
+      // A real guess. It's right if the word makes a compound with both headers.
+      const [withRow, withCol] = compounds(at, word);
+      const correct = !!(withRow && withCol);
+
+      // Right word, wrong place. (Skipped if the board was already stuck, e.g. old saved progress.)
+      const strand = correct && !wouldStrand(-1, null) && wouldStrand(at, word);
+      if (strand) return { type: "stranded", word, only: strand.only };
+
+      cell.attempts++;
+      let outcome;
+      if (correct) {
+        cell.word = word;
+        if (isWon()) progress.over = true;
+        outcome = { type: "hit", word, compounds: [withRow, withCol], rarity: rarityOf(at) };
+      } else {
+        cell.misses.push(word);
+        progress.missCount++;
+        progress.history.push("miss");
+        outcome = { type: "miss", word, rowWorks: !!withRow, colWorks: !!withCol };
+      }
+      if (attemptsLeft() <= 0) progress.over = true;
+      outcome.over = progress.over;
+      return outcome;
+    }
+
+    // Take a placed word back out so it can go somewhere else. Free: no attempt is used.
+    // Taking a word out only adds options, so it can never strand another cell. Returns the word or null.
+    function takeOut(i) {
+      const cell = progress.cells[i];
+      if (progress.over || !cell.word) return null;
+      const word = cell.word;
+      cell.word = null;
+      cell.attempts = cell.misses.length; // the removed word no longer counts as a try here
+      return word;
+    }
+
+    // --- hints ---
+    // A hint reveals one more letter of a word that fits the cell, for one attempt.
+    // The hinted word is always one that can legally go there (not used, doesn't strand another cell),
+    // preferring the intended answer. A hint can't spend your last attempt, and never shows the whole word.
+    function hintWordFor(i) {
+      const current = progress.cells[i].hint;
+      const legal = (w) => whereUsed(w) < 0 && !wouldStrand(i, w);
+      if (current && legal(current.word)) return current.word;
+      const options = analysis().cells[i].cands.filter(legal);
+      const key = keyAnswer(i);
+      return options.includes(key) ? key
+        : options.find((w) => Engine.isCommon(rowHeader(i), w) && Engine.isCommon(colHeader(i), w)) || options[0] || null;
+    }
+    function canHint(i) {
+      const cell = progress.cells[i];
+      if (progress.over || cell.word || attemptsLeft() <= 1) return false;
+      const word = hintWordFor(i);
+      return !!word && !(cell.hint && cell.hint.word === word && cell.hint.shown >= word.length - 1);
+    }
+    // Reveal one more letter in cell i. Returns the hint { word, shown } or null if not allowed.
+    function useHint(i) {
+      if (!canHint(i)) return null;
+      const cell = progress.cells[i], word = hintWordFor(i);
+      cell.hint = { word, shown: cell.hint && cell.hint.word === word ? cell.hint.shown + 1 : 1 };
+      progress.hintsUsed = (progress.hintsUsed || 0) + 1;
+      progress.history.push("hint");
+      return cell.hint;
+    }
+
+    // --- navigation ---
+
+    // The first unsolved cell at or after `from`, wrapping around; null if none.
+    function firstOpen(from) {
+      const n = progress.cells.length, start = from == null ? 0 : from;
+      for (let k = 0; k < n; k++) {
+        const i = (start + k) % n;
+        if (!progress.cells[i].word) return i;
+      }
+      return null;
+    }
+
+    // The next unsolved cell from `i` stepping (rowStep, colStep), wrapping around; null if none.
+    function step(i, rowStep, colStep) {
+      const r = rowOf(i), c = colOf(i);
+      for (let k = 1; k <= Math.max(rowCount, colCount); k++) {
+        const next = ((r + rowStep * k + rowCount * 4) % rowCount) * colCount + (c + colStep * k + colCount * 4) % colCount;
+        if (!progress.cells[next].word) return next;
+      }
+      return null;
+    }
+
+    // --- sharing ---
+
+    // The text players paste to friends: 🟩 first try, 🟨 took more than one try, ⬜ unsolved.
+    function shareText(dayLabel) {
+      const misses = plural(progress.missCount, "miss", "misses");
+      const hints = progress.hintsUsed ? ` · ${plural(progress.hintsUsed, "hint")}` : "";
+      const lines = [`Overlap · ${dayLabel} — ${solvedCount()}/${cellCount()}, ${misses}${hints}`];
+      for (let r = 0; r < rowCount; r++) {
+        lines.push(progress.cells.slice(r * colCount, (r + 1) * colCount)
+          .map((cell) => !cell.word ? "⬜" : cell.attempts > 1 ? "🟨" : "🟩").join(""));
+      }
+      const counts = rarityCounts();
+      const finds = [["uncommon", "🔵"], ["rare", "🟣"], ["ultra", "✨"]]
+        .filter(([id]) => counts[id])
+        .map(([id, emoji]) => `${emoji} ${counts[id]} ${rarityLabel(id).toLowerCase()}`);
+      if (finds.length) lines.push(finds.join(" · "));
+      return lines.join("\n");
+    }
+
+    // What gets written to the stats when the game ends.
+    function result() {
+      return { won: isWon(), misses: progress.missCount, found: solvedCount(), total: cellCount() };
+    }
+
+    return {
+      ATTEMPTS, puzzle, progress, rowCount, colCount,
+      // cells
+      rowHeader, colHeader, keyAnswer, keyIndexOf, cellName, compounds, cell: (i) => progress.cells[i],
+      whereUsed, isOnlyAnswer, analysis, rarityOf, rarityLabel, rarityCounts, wouldStrand,
+      // game
+      cellCount, attemptsUsed, attemptsLeft, solvedCount, isOver, isWon, result,
+      // moves
+      guess, takeOut, hintWordFor, canHint, useHint, firstOpen, step,
+      shareText
     };
-    const stuck = open.sort((a, b) => options.get(a).length - options.get(b).length)
-      .find((i) => { involved = new Set(); return !assign(i, new Set()); });
-    if (stuck === undefined) return null;
-    // Name the cell in that group that wanted this word, since that's the one it visibly takes from.
-    const wanted = [...involved].find((i) => cells[i].cands.includes(word));
-    return { cell: wanted !== undefined ? wanted : stuck, only: false };
   }
 
-  // --- hints ---
-  // A hint reveals one more letter of a word that fits the selected cell, for one guess.
-  // The hinted word is always one that can legally go there (not used, doesn't strand another cell),
-  // preferring the intended answer. A hint can't spend your last attempt, and never shows the whole word.
-  function hintWordFor(i) {
-    const current = progress.cells[i].hint;
-    const legal = (w) => whereUsed(w) < 0 && !wouldStrand(i, w);
-    if (current && legal(current.word)) return current.word;
-    const options = analysis().cells[i].cands.filter(legal);
-    const key = keyAnswer(i);
-    return options.includes(key) ? key
-      : options.find((w) => Engine.isCommon(rowHeader(i), w) && Engine.isCommon(colHeader(i), w)) || options[0] || null;
-  }
+  // plural(1, "point") -> "1 point", plural(3, "point") -> "3 points", plural(2, "miss", "misses") -> "2 misses"
+  function plural(count, one, many) { return count + " " + (count === 1 ? one : many || one + "s"); }
+
+  // A hint as shown on the board: "S U _ _ _"
   function hintPattern(hint) { return hint.word.split("").map((ch, k) => (k < hint.shown ? ch : "_")).join(" "); }
-  function canHint(i) {
-    const cell = progress.cells[i];
-    if (progress.over || cell.word || guessesLeft() <= 1) return false;
-    const word = hintWordFor(i);
-    return !!word && !(cell.hint && cell.hint.word === word && cell.hint.shown >= word.length - 1);
-  }
-  function useHint() {
-    if (selected === null || !canHint(selected)) return;
-    const cell = progress.cells[selected], word = hintWordFor(selected);
-    cell.hint = { word, shown: cell.hint && cell.hint.word === word ? cell.hint.shown + 1 : 1 };
-    progress.hintsUsed = (progress.hintsUsed || 0) + 1;
-    progress.history.push("hint");
-    saveProgress();
-    renderStatus(); renderGrid(); renderEntry();
-    setMessage(`Hint: ${hintPattern(cell.hint)} (${word.length} letters). That used an attempt.`, "info");
-    $("input").focus({ preventScroll: true });
+
+  return { ATTEMPTS, create, freshProgress, upgrade, storageKey, plural, hintPattern };
+})();
+
+if (typeof module !== "undefined") module.exports = OverlapState;
+
+</script>        <!-- model: one game — guesses, hints, attempts -->
+<script>
+// Overlap — stats and streaks.
+//
+// Only the real day's puzzle counts (not previews of other dates). Saved as
+//   { days: { "2026-11-21": { won, misses, found, total } } }
+// Pure: the page loads and saves the object; this file only reads and updates it.
+// Defines the global OverlapStats (and module.exports in node). Needs OverlapDates.
+
+var OverlapStats = (function () {
+  "use strict";
+
+  const Dates = typeof OverlapDates !== "undefined" ? OverlapDates : require("./dates");
+
+  function empty() { return { days: {} }; }
+
+  // Adds a day's result. Returns true if it was new (a day is only ever recorded once).
+  function record(stats, iso, result) {
+    if (stats.days[iso]) return false;
+    stats.days[iso] = { won: result.won, misses: result.misses, found: result.found, total: result.total };
+    return true;
   }
 
-  // --- dictionary definitions (Wiktionary), to show answers are real words ---
-  // Fetched only when the player asks, cached for the session. Text is inserted as plain text.
-  const definitionCache = new Map();
+  // "9/9", "7/9"... for one day. Days saved before `found` existed only know won/lost:
+  // a win means every word was found (gridSize(iso) says how many), an old loss is unknown.
+  function foundLabel(iso, day, gridSize) {
+    if (day.found != null) return day.found + "/" + day.total;
+    if (!day.won) return null;
+    const total = gridSize(iso);
+    return total + "/" + total;
+  }
+
+  // Everything the stats panel shows. gridSize(iso) -> number of cells in that day's puzzle.
+  function summarize(stats, todayIso, gridSize) {
+    const days = stats.days, dates = Object.keys(days).sort();
+    const bars = {};
+    let wins = 0, bestStreak = 0, streak = 0, previous = null;
+    dates.forEach((iso) => {
+      const day = days[iso];
+      if (day.won) wins++;
+      const label = foundLabel(iso, day, gridSize);
+      if (label) bars[label] = (bars[label] || 0) + 1;
+      const dayAfterPrevious = previous && Dates.addDays(previous, 1) === iso;
+      streak = day.won ? (dayAfterPrevious && streak > 0 ? streak + 1 : 1) : 0;
+      if (streak > bestStreak) bestStreak = streak;
+      previous = iso;
+    });
+    if (!bars["9/9"]) bars["9/9"] = 0; // always show the full-grid row
+
+    // Current streak: wins in a row ending today, or yesterday if today isn't played yet.
+    let currentStreak = 0;
+    let cursor = days[todayIso] ? todayIso : Dates.addDays(todayIso, -1);
+    while (days[cursor] && days[cursor].won) { currentStreak++; cursor = Dates.addDays(cursor, -1); }
+
+    // Best results first: by share of the grid found, then by size (16/16 above 9/9).
+    const order = Object.keys(bars).sort((a, b) => {
+      const [fa, ta] = a.split("/").map(Number), [fb, tb] = b.split("/").map(Number);
+      return fb / tb - fa / ta || tb - ta;
+    });
+
+    return {
+      played: dates.length,
+      winPercent: dates.length ? Math.round(wins / dates.length * 100) : 0,
+      currentStreak, bestStreak,
+      bars: order.map((label) => ({ label, count: bars[label] })),
+      todayLabel: days[todayIso] ? foundLabel(todayIso, days[todayIso], gridSize) : null
+    };
+  }
+
+  return { empty, record, summarize };
+})();
+
+if (typeof module !== "undefined") module.exports = OverlapStats;
+
+</script>        <!-- model: streaks and the words-found chart -->
+<script>
+// Overlap — daily puzzle titles.
+//
+// Hand-written puzzles keep their own title. Every other day gets a word-play title picked by
+// date, skipping any title that uses one of that day's headers or answers (so it can't give
+// anything away). Defines the global OverlapTitles (and module.exports in node). Needs OverlapDates.
+
+var OverlapTitles = (function () {
+  "use strict";
+
+  const Dates = typeof OverlapDates !== "undefined" ? OverlapDates : require("./dates");
+
+  const TITLES = [
+    "Common Ground", "Double Take", "Fair Share", "Crossroads", "Middle Ground", "Two-Way Street",
+    "Mix and Match", "Halfway House", "Meeting Point", "Common Thread", "Pair Up", "Odd Couple",
+    "Shared Space", "Back to Back", "Side by Side", "Hand in Hand", "Two of a Kind", "Doubleheader",
+    "Tag Team", "Word Play", "Mash-Up", "Missing Link", "Joint Venture", "In Between", "Bridge the Gap",
+    "Close Quarters", "Crossover", "Second Nature", "Patchwork", "Building Blocks", "Puzzle Pieces",
+    "Common Cause", "Mutual Friends", "Plus One", "Best of Both", "Both Ways", "Team Effort",
+    "Perfect Match", "Better Half", "Common Denominator", "Join the Dots", "Word Ladder", "Linked Up",
+    "Tie the Knot", "Double Duty", "Meet in the Middle", "Kindred Spirits", "Partners in Rhyme",
+    "Crisscross", "Fill the Gap", "Brain Teaser", "Two by Two", "Common Knowledge", "All Together"
+  ];
+
+  // Step through the list 7 at a time (7 and the list length share no factor), so every title
+  // comes up once before any repeats. Skip forward past titles that would give something away.
+  const STRIDE = 7;
+
+  function titleFor(puzzle, iso) {
+    if (!puzzle.generated && puzzle.title) return puzzle.title;
+    const used = new Set(puzzle.rows.concat(puzzle.cols).map((h) => h.word).concat(puzzle.answers.flat()));
+    const fits = (title) => !title.toUpperCase().split(/[^A-Z]+/).some((w) => used.has(w));
+    const n = TITLES.length, day = Dates.dayNumber(iso);
+    for (let k = 0; k < n; k++) {
+      const title = TITLES[((day + k) * STRIDE) % n];
+      if (fits(title)) return title;
+    }
+    return TITLES[(day * STRIDE) % n];
+  }
+
+  return { TITLES, titleFor };
+})();
+
+if (typeof module !== "undefined") module.exports = OverlapTitles;
+
+</script>       <!-- model: the daily title -->
+<script>
+// Overlap — browser storage.
+//
+// Everything saved lives in this browser only (localStorage). Every access is wrapped so a
+// private window or blocked storage just starts fresh instead of breaking the page.
+// Defines the global OverlapStorage. See docs/ARCHITECTURE.md for what each key holds.
+
+var OverlapStorage = (function () {
+  "use strict";
+
+  const KEYS = {
+    theme: "overlap:theme",       // "dark" | "light" — read by the inline script in index.html, so stored unquoted
+    stats: "overlap:stats",
+    admin: "overlap:admin",
+    seenHelp: "overlap:seenHelp"
+  };
+
+  function store() {
+    try { return typeof localStorage !== "undefined" ? localStorage : null; } catch (e) { return null; }
+  }
+
+  // JSON values
+  function load(key, fallback) {
+    try { const value = store().getItem(key); return value ? JSON.parse(value) : fallback; } catch (e) { return fallback; }
+  }
+  function save(key, value) { try { store().setItem(key, JSON.stringify(value)); } catch (e) {} }
+  function forget(key) { try { store().removeItem(key); } catch (e) {} }
+
+  // Raw strings (for values read outside this file, like the theme)
+  function saveRaw(key, value) { try { store().setItem(key, value); } catch (e) {} }
+
+  return { KEYS, load, save, forget, saveRaw };
+})();
+
+if (typeof module !== "undefined") module.exports = OverlapStorage;
+
+</script>      <!-- io:    localStorage -->
+<script>
+// Overlap — dictionary definitions from Wiktionary, to show answers are real words.
+//
+// Fetched only when the player asks (📖 Define after the game), cached for the session.
+// Only the compound itself is sent. Defines the global OverlapDictionary.
+
+var OverlapDictionary = (function () {
+  "use strict";
+
+  const API = "https://en.wiktionary.org/api/rest_v1/page/definition/";
+  const PAGE = "https://en.wiktionary.org/wiki/";
+  const SENSES_SHOWN = 2;
+
+  const slug = (term) => encodeURIComponent(term.replace(/ /g, "_"));
+  const cache = new Map();
+
   function plainText(html) { return new DOMParser().parseFromString(html || "", "text/html").body.textContent.trim(); }
+
+  // Resolves to one of:
+  //   { senses: [{ pos, text }], via? }   found (via: followed an "Alternative spelling of …")
+  //   null                                no entry
+  //   { error: true }                     busy or offline; not cached, so the next call retries
   function lookUp(term) {
-    if (definitionCache.has(term)) return definitionCache.get(term);
+    if (cache.has(term)) return cache.get(term);
     const request = (async () => {
-      const url = "https://en.wiktionary.org/api/rest_v1/page/definition/" + encodeURIComponent(term.replace(/ /g, "_"));
-      const res = await fetch(url);
-      if (res.status === 404) return null;                 // genuinely no entry
-      if (!res.ok) throw new Error("dictionary " + res.status); // busy or offline: say so, retry later
+      const res = await fetch(API + slug(term));
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error("dictionary " + res.status);
       const data = await res.json();
       const senses = [];
       (data.en || []).forEach((entry) => (entry.definitions || []).forEach((d) => {
@@ -1777,198 +2051,225 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
       const alt = senses[0].text.match(/^Alternative (?:spelling|form|letter-case form) of (.+?)\.?$/i);
       if (alt && alt[1].toLowerCase() !== term) {
         const target = await lookUp(alt[1].toLowerCase());
-        if (target) return Object.assign({}, target, { via: alt[1] });
+        if (target && !target.error) return Object.assign({}, target, { via: alt[1] });
       }
-      return { senses: senses.slice(0, 2) };
+      return { senses: senses.slice(0, SENSES_SHOWN) };
     })().catch(() => {
-      definitionCache.delete(term); // don't remember failures, so the next tap tries again
+      cache.delete(term);
       return { error: true };
     });
-    definitionCache.set(term, request);
+    cache.set(term, request);
     return request;
   }
-  function wiktionaryLink(term) { return "https://en.wiktionary.org/wiki/" + encodeURIComponent(term.replace(/ /g, "_")); }
 
-  // Opens the dictionary popup for a word placed in cell i (both of its compounds).
-  function showDefinitions(i, word) {
-    const terms = [Engine.compound(rowHeader(i), word), Engine.compound(colHeader(i), word)].filter(Boolean);
-    const body = $("defBody");
-    body.textContent = "";
-    $("defTitle").textContent = word;
-    terms.forEach((term) => {
-      const block = document.createElement("div");
-      block.className = "def";
-      const head = document.createElement("h3");
-      head.textContent = term;
-      const text = document.createElement("div");
-      text.className = "def-text";
-      text.textContent = "Looking it up…";
-      const link = document.createElement("a");
-      link.href = wiktionaryLink(term); link.target = "_blank"; link.rel = "noopener";
-      link.textContent = "Wiktionary ↗";
-      block.append(head, text, link);
-      body.append(block);
-      lookUp(term).then((entry) => {
-        text.textContent = "";
-        if (!entry) { text.textContent = "No dictionary entry found."; return; }
-        if (entry.error) { text.textContent = "Couldn't reach the dictionary just now. Close this and try again in a moment."; return; }
-        if (entry.via) {
-          const via = document.createElement("div");
-          via.className = "def-via";
-          via.textContent = `Also written “${entry.via}”`;
-          text.append(via);
-        }
-        entry.senses.forEach((sense) => {
-          const line = document.createElement("p");
-          if (sense.pos) { const pos = document.createElement("i"); pos.textContent = sense.pos.toLowerCase() + " "; line.append(pos); }
-          line.append(sense.text);
-          text.append(line);
-        });
-      });
-    });
-    $("defDialog").showModal();
-  }
+  function pageUrl(term) { return PAGE + slug(term); }
+
+  return { lookUp, pageUrl };
+})();
+
+</script>   <!-- io:    Wiktionary lookups -->
+<script>
+// Overlap — the game page.
+//
+// The view and controller: turns taps and typing into moves on the game state and draws the
+// page from it. The rules live elsewhere, and none of them touch the DOM:
+//   engine.js      which compounds exist, analysing and generating puzzles
+//   state.js       one game: guesses, hints, attempts, when it's over
+//   stats.js       streaks and the words-found chart
+//   titles.js      the daily title
+//   dates.js       ISO date helpers
+//   storage.js     localStorage, failing quietly
+//   dictionary.js  Wiktionary lookups
+// The page's elements are in index.html and their looks in styles.css.
+//
+// Contents
+//    1. Setup              modules, small DOM helpers
+//    2. Which day          the date on screen, finding its puzzle
+//    3. Page state         the game on screen, the selected cell, admin mode
+//    4. Moves              select, guess, hint, take out, reset
+//    5. Drawing the page   title, hearts, grid, entry box, feedback
+//    6. Results            end-of-game panel, answer review, sharing, countdown
+//    7. Stats
+//    8. Dialogs and theme  how to play, rarity guide, definitions, light / dark
+//    9. Admin mode         browse dates, show answers
+//   10. Wiring             connect buttons and keys to the functions above
+//   11. Start
+(function () {
+  "use strict";
 
   // ---------------------------------------------------------------------------
-  // 4. Rarity
+  // 1. Setup
   // ---------------------------------------------------------------------------
 
+  const Engine = OverlapEngine, State = OverlapState, Stats = OverlapStats;
+  const Dates = OverlapDates, Store = OverlapStorage, Dictionary = OverlapDictionary;
+  const { plural, hintPattern } = State;
+  Engine.build(OVERLAP_WORDS);
 
-  // Shown in the rarity guide: [answer, compound with one header, compound with the other]
-  const RARITY_EXAMPLES = {
-    common: ["LIGHT", "firelight", "sunlight"], uncommon: ["SIDE", "fireside", "backside"],
-    rare: ["PRINT", "footprint", "handprint"], ultra: ["FALL", "snowfall", "starfall"]
+  // Hand-written puzzles first, then locked generated days (tools/lock.js). Any other date is generated live.
+  const DATED_PUZZLES = OVERLAP_PUZZLES.concat(typeof OVERLAP_LOCKED !== "undefined" ? OVERLAP_LOCKED : []);
+
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
   };
 
-  function rarityLabel(id) { return Engine.rarityTiers.find((tier) => tier.id === id).label; }
-  function rarityBadge(id) { return `<span class="badge rar rar-${id}">${rarityLabel(id)}</span>`; }
+  const TOAST_MS = 1800;
+  const LOGO_TAPS_FOR_ADMIN = 5, LOGO_TAP_WINDOW_MS = 1500;
 
-  // Rarity of the word placed in a cell.
-  function rarityOf(i) { return Engine.rarity(rowHeader(i), colHeader(i), progress.cells[i].word, keyAnswer(i)); }
+  // ---------------------------------------------------------------------------
+  // 2. Which day
+  // ---------------------------------------------------------------------------
 
-  function rarityCounts() {
-    const counts = { common: 0, uncommon: 0, rare: 0, ultra: 0 };
-    progress.cells.forEach((cell, i) => { if (cell.word) counts[rarityOf(i)]++; });
-    return counts;
+  const todayIso = Dates.today();
+  let shownIso;                                     // the date on screen
+  const isPreview = () => shownIso !== todayIso;    // ?date= and admin mode can show another day
+
+  // For testing, ?date=2026-11-20 previews another day.
+  function dateFromUrl() {
+    try { const q = new URLSearchParams(location.search).get("date"); return Dates.isIso(q) ? q : null; } catch (e) { return null; }
+  }
+
+  // A puzzle dated that day wins. Otherwise the generator builds one from the date,
+  // so every player gets the same grid.
+  function puzzleFor(iso) {
+    return DATED_PUZZLES.find((p) => p.date === iso) || Engine.generate(iso) || DATED_PUZZLES[0];
+  }
+
+  function openDate(iso) {
+    shownIso = Dates.toIso(Dates.fromIso(iso)); // normalises e.g. 2026-02-30
+    openPuzzle(puzzleFor(shownIso));
   }
 
   // ---------------------------------------------------------------------------
-  // 5. Moves
+  // 3. Page state
   // ---------------------------------------------------------------------------
 
+  let game;                 // OverlapState for the puzzle on screen
+  let selected = null;      // number of the selected cell, or null
+  const admin = { on: false, showAnswers: false, peekCell: null };
+
+  const progressKey = () => State.storageKey(shownIso, game.puzzle);
+  const saveProgress = () => Store.save(progressKey(), game.progress);
+
+  function openPuzzle(puzzle) {
+    game = State.create(Engine, puzzle, Store.load(State.storageKey(shownIso, puzzle), null));
+    selected = null;
+    heartsShown = null;
+    if (admin.peekCell != null) { admin.peekCell = null; $("peek").hidden = true; }
+    renderAll();
+    if (!game.isOver()) selectFirstOpen();
+  }
+
+  // ---------------------------------------------------------------------------
+  // 4. Moves
+  // ---------------------------------------------------------------------------
+
+  const focusInput = () => $("input").focus({ preventScroll: true });
+  const clearInput = () => { $("input").value = ""; };
+
   function select(i) {
-    if (progress.over) return;
+    if (game.isOver()) return;
     selected = i;
     setMessage("", "");
-    $("input").value = "";
+    clearInput();
     renderGrid(); renderEntry();
-    if (!progress.cells[i].word) $("input").focus({ preventScroll: true });
+    if (!game.cell(i).word) focusInput();
   }
 
   // Select the first unsolved cell at or after `from`, wrapping around.
   function selectFirstOpen(from) {
-    const start = from == null ? 0 : from;
-    for (let k = 0; k < progress.cells.length; k++) {
-      const i = (start + k) % progress.cells.length;
-      if (!progress.cells[i].word) { selected = i; renderGrid(); renderEntry(); return; }
-    }
-    selected = null; renderEntry();
+    selected = game.firstOpen(from);
+    if (selected !== null) renderGrid();
+    renderEntry();
   }
 
   // Arrow keys: step to the next unsolved cell in that direction, wrapping around.
   function move(rowStep, colStep) {
     if (selected === null) return selectFirstOpen();
-    const r = Math.floor(selected / colCount), c = selected % colCount;
-    for (let step = 1; step <= Math.max(rowCount, colCount); step++) {
-      const nextRow = (r + rowStep * step + rowCount * 4) % rowCount;
-      const nextCol = (c + colStep * step + colCount * 4) % colCount;
-      const i = nextRow * colCount + nextCol;
-      if (!progress.cells[i].word) { select(i); return; }
-    }
+    const next = game.step(selected, rowStep, colStep);
+    if (next !== null) select(next);
   }
 
   function guess() {
-    if (selected === null || progress.over) return;
-    const word = Engine.norm($("input").value);
-    if (!word) return;
-    const at = selected, cell = progress.cells[at];
+    if (selected === null || game.isOver()) return;
+    const at = selected;
+    const outcome = game.guess(at, $("input").value);
+    const word = outcome.word;
 
-    // Repeats are free: explain, don't use an attempt.
-    const usedAt = whereUsed(word);
-    if (usedAt >= 0) {
-      // Answers can't be repeated. Say so, and note when it's that cell's only answer.
-      setMessage(isOnlyAnswer(usedAt)
-        ? `${word} is already used in ${cellName(usedAt)}, where it's the only answer. Answers can't be repeated.`
-        : `${word} is already used in ${cellName(usedAt)}. Answers can't be repeated.`, "info");
-      animate(usedAt, "pop");
-      return;
-    }
-    // Already guessed this word in this cell: pop up a note, don't use an attempt.
-    if (cell.misses.includes(word)) {
-      toast("You already guessed this word", true);
-      setMessage(`You already guessed ${word} here.`, "info");
-      animate(at, "shake");
-      $("input").value = ""; renderEntry();
-      return;
+    switch (outcome.type) {
+      case "empty":
+        return;
+
+      case "used": // answers can't repeat: explain, no attempt used
+        setMessage(`${word} is already used in ${game.cellName(outcome.cell)}` +
+          (outcome.onlyAnswer ? ", where it's the only answer" : "") + ". Answers can't be repeated.", "info");
+        animate(outcome.cell, "pop");
+        return;
+
+      case "retried": // same wrong word in the same cell: no attempt used
+        toast("You already guessed this word", true);
+        setMessage(`You already guessed ${word} here.`, "info");
+        animate(at, "shake");
+        clearInput(); renderEntry();
+        return;
+
+      case "stranded": // right word, but another cell needs it: no attempt used
+        setMessage(outcome.only
+          // Don't say which cell needs it: that would give away an answer.
+          ? `${word} works here, but it can't be used here. Another cell needs it.`
+          : `${word} works here, but it can't be used here. It would leave another cell without an answer.`, "info");
+        clearInput(); renderEntry();
+        return;
+
+      case "hit":
+        setMessage(`✓ ${outcome.compounds[0]} + ${outcome.compounds[1]} · ${game.rarityLabel(outcome.rarity)}`, "good");
+        break;
+
+      case "miss": {
+        const row = game.rowHeader(at).word, col = game.colHeader(at).word;
+        const why = outcome.rowWorks ? `${row} works, ${col} doesn't`
+          : outcome.colWorks ? `${col} works, ${row} doesn't`
+          : "Neither header makes a word with it";
+        setMessage(`✗ ${word}: ${why}.`, "bad");
+        break;
+      }
     }
 
-    // A real guess. It's right if the word makes a compound with both headers.
-    const withRow = Engine.compound(rowHeader(at), word), withCol = Engine.compound(colHeader(at), word);
-    const correct = withRow && withCol;
-
-    // Right word, wrong place: it's needed elsewhere. Explain, don't place it, don't use an attempt.
-    // (Skipped if the puzzle was already stuck, e.g. progress saved before this check existed.)
-    const strand = correct && !wouldStrand(-1, null) && wouldStrand(at, word);
-    if (strand) {
-      setMessage(strand.only
-        // Don't say which cell needs it: that would give away an answer.
-        ? `${word} works here, but it can't be used here. Another cell needs it.`
-        : `${word} works here, but it can't be used here. It would leave another cell without an answer.`, "info");
-      $("input").value = ""; renderEntry();
-      return;
-    }
-    cell.attempts++;
-    if (!correct) progress.history.push("miss"); // right answers don't use an attempt
-    if (correct) {
-      cell.word = word;
-      setMessage(`✓ ${withRow} + ${withCol} · ${rarityLabel(rarityOf(at))}`, "good");
-      if (solvedCount() === cellCount()) progress.over = true;
-    } else {
-      cell.misses.push(word); progress.missCount++;
-      const row = rowHeader(at).word, col = colHeader(at).word;
-      const why = withRow ? `${row} works, ${col} doesn't`
-        : withCol ? `${col} works, ${row} doesn't`
-        : "Neither header makes a word with it";
-      setMessage(`✗ ${word}: ${why}.`, "bad");
-    }
-    if (guessesLeft() <= 0) progress.over = true;
     saveProgress();
-    $("input").value = "";
-
-    if (progress.over) { showGameOver(); return; }
+    clearInput();
+    if (outcome.over) return showGameOver();
 
     renderStatus();
-    if (correct) {
+    if (outcome.type === "hit") {
       selectFirstOpen(at + 1);
       animate(at, "pop");
-      $("input").focus({ preventScroll: true });
+      focusInput();
     } else {
       renderGrid(); renderEntry();
       animate(at, "shake");
     }
   }
 
-
-  // Take a placed word back out so it can go somewhere else. Free: no guess is used.
-  // Taking a word out only adds options, so it can never strand another cell.
-  function takeOutSelected() {
-    if (selected === null || progress.over) return;
-    const at = selected, cell = progress.cells[at], word = cell.word;
-    if (!word) return;
-    cell.word = null;
-    cell.attempts = cell.misses.length; // the removed word no longer counts as a try here
+  function useHint() {
+    if (selected === null) return;
+    const hint = game.useHint(selected);
+    if (!hint) return;
     saveProgress();
-    select(at); // redraws the grid and the typing box for this now-empty cell
+    renderStatus(); renderGrid(); renderEntry();
+    setMessage(`Hint: ${hintPattern(hint)} (${hint.word.length} letters). That used an attempt.`, "info");
+    focusInput();
+  }
+
+  // Take a placed word back out so it can go somewhere else. Free: no attempt is used.
+  function takeOut(i) {
+    const word = game.takeOut(i);
+    if (!word) return;
+    saveProgress();
+    select(i); // redraws the grid and the typing box for this now-empty cell
     setMessage(`${word} taken out. You can use it somewhere else.`, "info");
   }
 
@@ -1979,71 +2280,43 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
   }
 
   function resetPuzzle() {
-    forget(progressKey());
-    openPuzzle(puzzle);
+    Store.forget(progressKey());
+    openPuzzle(game.puzzle);
     toast("Puzzle reset");
   }
 
   // ---------------------------------------------------------------------------
-  // 6. Drawing the page
+  // 5. Drawing the page
   // ---------------------------------------------------------------------------
   // Each render function rebuilds one part of the page from the state above.
 
-  // --- daily titles ---
-  // Hand-written puzzles keep their own title. Every other day gets a word-play title picked by date,
-  // skipping any title that uses one of that day's headers or answers (so it can't give anything away).
-  const DAILY_TITLES = [
-    "Common Ground", "Double Take", "Fair Share", "Crossroads", "Middle Ground", "Two-Way Street",
-    "Mix and Match", "Halfway House", "Meeting Point", "Common Thread", "Pair Up", "Odd Couple",
-    "Shared Space", "Back to Back", "Side by Side", "Hand in Hand", "Two of a Kind", "Doubleheader",
-    "Tag Team", "Word Play", "Mash-Up", "Missing Link", "Joint Venture", "In Between", "Bridge the Gap",
-    "Close Quarters", "Crossover", "Second Nature", "Patchwork", "Building Blocks", "Puzzle Pieces",
-    "Common Cause", "Mutual Friends", "Plus One", "Best of Both", "Both Ways", "Team Effort",
-    "Perfect Match", "Better Half", "Common Denominator", "Join the Dots", "Word Ladder", "Linked Up",
-    "Tie the Knot", "Double Duty", "Meet in the Middle", "Kindred Spirits", "Partners in Rhyme",
-    "Crisscross", "Fill the Gap", "Brain Teaser", "Two by Two", "Common Knowledge", "All Together"
-  ];
-  function titleFor(p, iso) {
-    if (!p.generated && p.title) return p.title;
-    const used = new Set(p.rows.concat(p.cols).map((h) => h.word).concat(p.answers.flat()));
-    const fits = (t) => !t.toUpperCase().split(/[^A-Z]+/).some((w) => used.has(w));
-    // Step through the list 7 at a time (7 and the list length share no factor), so every title
-    // comes up once before any repeats. Skip forward past titles that would give something away.
-    const n = DAILY_TITLES.length, day = Math.round(fromIso(iso) / 864e5);
-    for (let k = 0; k < n; k++) {
-      const title = DAILY_TITLES[((day + k) * 7) % n];
-      if (fits(title)) return title;
-    }
-    return DAILY_TITLES[(day * 7) % n];
-  }
-
   function renderAll() {
-    $("title").textContent = titleFor(puzzle, shownIso);
+    $("title").textContent = OverlapTitles.titleFor(game.puzzle, shownIso);
     $("note").textContent = ""; // titles only, no explanation underneath
-    $("helpGuesses").textContent = totalGuesses();
-    $("date").textContent = shownDate.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) +
+    $("helpGuesses").textContent = game.ATTEMPTS;
+    $("date").textContent = Dates.fromIso(shownIso).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) +
       (isPreview() ? " · preview" : "");
     renderStatus(); renderGrid(); renderEntry();
-    if (progress.over) recordResult();
+    if (game.isOver()) recordResult();
     renderResults();
   }
 
-  // The attempts indicator: 6 hearts. Filled hearts are attempts left; each wrong word or hint
-  // empties one, from the right. (Right answers are free.) The heart that was just lost shrinks away.
+  // --- attempts: 6 hearts ---
+  // Filled hearts are attempts left; each wrong word or hint empties one, from the right.
+  // The heart that was just lost shrinks away.
   const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3l-1.3-1.2C6 14.9 3 12.2 3 8.8 3 6.1 5.1 4 7.8 4c1.5 0 3 .7 4.2 1.9C13.2 4.7 14.7 4 16.2 4 18.9 4 21 6.1 21 8.8c0 3.4-3 6.1-7.7 10.3L12 20.3z"/></svg>';
   let heartsShown = null;
   function renderStatus() {
-    const left = guessesLeft();
+    const left = game.attemptsLeft();
     let html = "";
-    for (let i = 0; i < ATTEMPTS; i++) {
+    for (let i = 0; i < game.ATTEMPTS; i++) {
       const justLost = heartsShown !== null && i < heartsShown && i >= left;
       html += `<span class="heart ${i < left ? "full" : "lost"}${justLost ? " just-lost" : ""}">${HEART}</span>`;
     }
     heartsShown = left;
     $("pips").innerHTML = html;
-    $("guessText").textContent = `${left} of ${ATTEMPTS} attempts left`;
+    $("guessText").textContent = `${left} of ${game.ATTEMPTS} attempts left`;
   }
-
 
   // --- the grid ---
 
@@ -2059,56 +2332,56 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
   }
 
   function renderGrid() {
-    const grid = $("grid");
+    const grid = $("grid"), { puzzle, rowCount, colCount } = game;
     grid.className = "grid n" + rowCount;
     grid.style.gridTemplateColumns = `minmax(64px, 0.9fr) repeat(${colCount}, 1fr)`;
-    let html = `<div class="corner">${solvedCount()}/${cellCount()}<br>solved</div>`;
+    let html = `<div class="corner">${game.solvedCount()}/${game.cellCount()}<br>solved</div>`;
     html += puzzle.cols.map((header) => headerCellHTML(header, "col")).join("");
     puzzle.rows.forEach((header, r) => {
       html += headerCellHTML(header, "row");
-      for (let c = 0; c < colCount; c++) {
-        const i = r * colCount + c;
-        html += cellHTML(i);
-      }
+      for (let c = 0; c < colCount; c++) html += cellHTML(r * colCount + c);
     });
     grid.innerHTML = html;
   }
 
+  // A word with both of its compounds underneath.
+  function wordHTML(i, word, extraClass) {
+    const [withRow, withCol] = game.compounds(i, word);
+    return `<div class="w${extraClass || ""}">${word}</div><div class="c">${withRow}<br>${withCol}</div>`;
+  }
+
+  const TRASH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h8a1.5 1.5 0 0 0 1.5-1.5L18.5 7M9 7V4.5h6V7"/></svg>';
+
   function cellHTML(i) {
-    const cell = progress.cells[i];
+    const cell = game.cell(i), over = game.isOver();
     const classes = ["cell"];
-    const missMarks = (cell.hint && !cell.word ? `<div class="hintpat">${hintPattern(cell.hint)}</div>` : "") +
+    const marks = (cell.hint && !cell.word ? `<div class="hintpat">${hintPattern(cell.hint)}</div>` : "") +
       (cell.misses.length ? `<div class="tries">${"×".repeat(cell.misses.length)}</div>` : "");
     let inner;
 
     if (cell.word) {
-      classes.push("solved", "rar-" + rarityOf(i));
-      inner = `<div class="w">${cell.word}</div>` +
-        `<div class="c">${Engine.compound(rowHeader(i), cell.word)}<br>${Engine.compound(colHeader(i), cell.word)}</div>`;
+      classes.push("solved", "rar-" + game.rarityOf(i));
+      inner = wordHTML(i, cell.word);
     } else if (admin.showAnswers) {
-      inner = adminAnswerHTML(i) + missMarks;
-    } else if (progress.over) {
-      classes.push("revealed");
-      // Show the answer with both compounds, so the player sees why it works.
-      const answer = keyAnswer(i);
-      inner = `<div class="w">${answer}</div>` +
-        `<div class="c">${Engine.compound(rowHeader(i), answer)}<br>${Engine.compound(colHeader(i), answer)}</div>`;
+      inner = adminAnswerHTML(i) + marks;
+    } else if (over) {
+      classes.push("revealed"); // show the answer with both compounds, so the player sees why it works
+      inner = wordHTML(i, game.keyAnswer(i));
     } else {
-      inner = missMarks;
+      inner = marks;
     }
 
     if (selected === i) classes.push("sel");
 
     // A selected solved cell gets a small trash icon in its corner to take the word out.
-    if (cell.word && selected === i && !progress.over) {
-      inner += `<span class="cell-trash" data-takeout="${i}" role="button" aria-label="Take out ${cell.word}" title="Take out ${cell.word}">` +
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-        '<path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h8a1.5 1.5 0 0 0 1.5-1.5L18.5 7M9 7V4.5h6V7"/></svg></span>';
+    if (cell.word && selected === i && !over) {
+      inner += `<span class="cell-trash" data-takeout="${i}" role="button" aria-label="Take out ${cell.word}" title="Take out ${cell.word}">${TRASH_ICON}</span>`;
     }
 
-    const label = cellName(i) + (cell.word ? `, solved: ${cell.word} (${rarityLabel(rarityOf(i))})` : ", empty");
+    const label = game.cellName(i) + (cell.word ? `, solved: ${cell.word} (${game.rarityLabel(game.rarityOf(i))})` : ", empty");
     return `<button class="${classes.join(" ")}" data-i="${i}" role="gridcell" aria-label="${label}"` +
-      `${progress.over ? " disabled" : ""}>${inner}</button>`;
+      `${over ? " disabled" : ""}>${inner}</button>`;
   }
 
   // --- the entry box under the grid ---
@@ -2120,11 +2393,11 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
   }
 
   function renderEntry() {
-    const input = $("input"), button = $("go");
-    if (progress.over) { $("entry").hidden = true; return; }
+    const input = $("input"), button = $("go"), hintBtn = $("hintBtn");
+    if (game.isOver()) { $("entry").hidden = true; return; }
     $("entry").hidden = false; $("form").hidden = false;
 
-    $("hintBtn").hidden = true;
+    hintBtn.hidden = true;
     if (selected === null) {
       $("preview").innerHTML = '<div class="hint">Tap a cell to start.</div>';
       input.disabled = true; button.disabled = true; input.placeholder = "Pick a cell";
@@ -2132,8 +2405,7 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
     }
 
     // A solved cell: just show its word. The trash icon on the cell takes it out.
-    // (Definitions wait for the answer review at the end.)
-    const placed = progress.cells[selected].word;
+    const placed = game.cell(selected).word;
     $("form").hidden = !!placed;
     if (placed) {
       $("preview").innerHTML = `<div class="hint">${placed} is placed here.</div>`;
@@ -2141,67 +2413,67 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
     }
 
     const word = Engine.norm(input.value);
-    $("preview").innerHTML = previewHTML(rowHeader(selected), word) + previewHTML(colHeader(selected), word);
+    $("preview").innerHTML = previewHTML(game.rowHeader(selected), word) + previewHTML(game.colHeader(selected), word);
     input.disabled = false; button.disabled = !word; input.placeholder = "Type a word";
-    $("hintBtn").hidden = false;
-    $("hintBtn").disabled = !canHint(selected);
-    $("hintBtn").title = guessesLeft() <= 1 ? "Hints can't use your last attempt" : "Reveal a letter · uses 1 attempt";
+    hintBtn.hidden = false;
+    hintBtn.disabled = !game.canHint(selected);
+    hintBtn.title = game.attemptsLeft() <= 1 ? "Hints can't use your last attempt" : "Reveal a letter · uses 1 attempt";
   }
 
   // --- small feedback ---
 
   // The line under the entry box. kind: "good", "bad", "info" or "".
-  function setMessage(text, kind) { const el = $("msg"); el.textContent = text; el.className = "msg " + (kind || ""); }
+  function setMessage(text, kind) { const box = $("msg"); box.textContent = text; box.className = "msg " + (kind || ""); }
 
   let toastTimer = null;
   // toast(text) shows at the top of the screen; toast(text, true) shows over the middle of the board.
   function toast(text, onBoard) {
-    const el = $("toast");
-    el.classList.toggle("on-board", !!onBoard);
+    const box = $("toast");
+    box.classList.toggle("on-board", !!onBoard);
     if (onBoard) {
       const r = $("grid").getBoundingClientRect();
-      el.style.left = r.left + r.width / 2 + "px";
-      el.style.top = r.top + r.height / 2 + "px";
+      box.style.left = r.left + r.width / 2 + "px";
+      box.style.top = r.top + r.height / 2 + "px";
     } else {
-      el.style.left = ""; el.style.top = "";
+      box.style.left = ""; box.style.top = "";
     }
-    el.textContent = text; el.classList.add("show");
+    box.textContent = text; box.classList.add("show");
     clearTimeout(toastTimer); // a new toast restarts the timer instead of being cut short
-    toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+    toastTimer = setTimeout(() => box.classList.remove("show"), TOAST_MS);
   }
 
   // Play a cell animation: "pop" (placed / already used here) or "shake" (miss).
   function animate(i, name) {
-    const el = cellElement(i);
-    if (!el) return;
-    el.classList.remove("shake");
-    void el.offsetWidth; // restarts the animation if it is already running
-    el.classList.add(name);
+    const cellEl = $("grid").querySelector('.cell[data-i="' + i + '"]');
+    if (!cellEl) return;
+    cellEl.classList.remove("shake");
+    void cellEl.offsetWidth; // restarts the animation if it is already running
+    cellEl.classList.add(name);
   }
 
   // ---------------------------------------------------------------------------
-  // 7. Results
+  // 6. Results
   // ---------------------------------------------------------------------------
 
   function renderResults() {
     const box = $("results");
-    box.hidden = !progress.over;
-    if (!progress.over) return;
+    box.hidden = !game.isOver();
+    if (!game.isOver()) return;
 
-    const solved = solvedCount(), total = cellCount();
+    const solved = game.solvedCount(), total = game.cellCount(), misses = game.progress.missCount;
     const headline = solved < total ? "Out of attempts."
-      : progress.missCount === 0 ? "Flawless."
-      : progress.missCount <= 1 ? "Nicely done."
+      : misses === 0 ? "Flawless."
+      : misses <= 1 ? "Nicely done."
       : "Got there.";
 
     box.innerHTML =
       `<h2>${headline}</h2>` +
-      `<div class="sub">${solved} of ${total} solved · ${missesText()}</div>` +
+      `<div class="sub">${solved} of ${total} solved · ${plural(misses, "miss", "misses")}</div>` +
       `<div class="share" id="shareText">${shareText()}</div>` +
       '<div class="row-btns"><button class="primary" id="copyBtn">Copy result</button></div>' +
       '<div class="countdown" id="countdown"></div>' +
       (isPreview() ? "" : `<div class="stats-block"><h3>Your stats</h3>${statsHTML()}</div>`) +
-      `<div class="review"><h3>Answer review</h3>${analysis().cells.map(reviewRowHTML).join("")}</div>`;
+      `<div class="review"><h3>Answer review</h3>${game.analysis().cells.map(reviewRowHTML).join("")}</div>`;
 
     $("copyBtn").onclick = copyShareText;
     box.onclick = (e) => {
@@ -2211,57 +2483,44 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
     startCountdown();
   }
 
+  const badge = (kind, text, title) => `<span class="badge ${kind}"${title ? ` title="${title}"` : ""}>${text}</span>`;
+  const rarityBadge = (id) => badge("rar rar-" + id, game.rarityLabel(id));
+
   // One line of the answer review: what the player wrote, the key, and what else would have worked.
   function reviewRowHTML(cell, i) {
-    const mine = progress.cells[i].word, intended = keyAnswer(i);
-    const trapWords = [...new Set(analysis().traps.filter((t) => t.r === cell.r && t.c === cell.c).map((t) => t.word))];
+    const mine = game.cell(i).word, intended = game.keyAnswer(i);
+    const trapWords = [...new Set(game.analysis().traps.filter((t) => t.r === cell.r && t.c === cell.c).map((t) => t.word))];
     const others = cell.cands.filter((word) => word !== mine && word !== intended && !trapWords.includes(word));
 
-    const badges = (mine ? rarityBadge(rarityOf(i)) : '<span class="badge miss">unsolved</span>') +
-      (cell.cands.length === 1 ? '<span class="badge only">only answer</span>' : "") +
-      (trapWords.length ? '<span class="badge trap" title="Trap: a word that fits here is needed in another cell">trap</span>' : "");
+    const badges = (mine ? rarityBadge(game.rarityOf(i)) : badge("miss", "unsolved")) +
+      (cell.cands.length === 1 ? badge("only", "only answer") : "") +
+      (trapWords.length ? badge("trap", "trap", "Trap: a word that fits here is needed in another cell") : "");
     // Unsolved cells show the key answer itself; solved-with-another-word cells note the key.
     const keyNote = mine && mine !== intended ? ` <span class="key-note">(key: ${intended})</span>` : "";
 
     // A word chip; tapping it shows that word's two compounds in the dictionary.
-    const SEP = '<span class="sep">,</span>'; // words are listed with commas: CAKE, POT
+    const SEP = '<span class="sep">,</span>';
     const chip = (word, note) => `<button class="chip" data-def="${i}" data-word="${word}" title="Definitions">` +
       `${word}${note ? `<small>(${note})</small>` : ""}</button>`;
+    const chipList = (label, chips) => chips ? `<div class="chips"><span class="chips-label">${label}</span>${chips}</div>` : "";
 
-    let lists = "";
-    if (others.length) {
-      lists += `<div class="chips"><span class="chips-label">Also works here:</span>${others.map((w) => chip(w)).join(SEP)}</div>`;
-    }
     // Words that fit here too, but the key needs them in another cell (answers can't repeat).
     const elsewhere = trapWords.map((word) => {
-      const j = keyIndexOf(word);
-      return j < 0 ? "" : chip(word, (isOnlyAnswer(j) ? "only answer for " : "for ") + cellName(j));
+      const j = game.keyIndexOf(word);
+      return j < 0 ? "" : chip(word, (game.isOnlyAnswer(j) ? "only answer for " : "for ") + game.cellName(j));
     }).filter(Boolean).join(SEP);
-    if (elsewhere) lists += `<div class="chips"><span class="chips-label">Needed elsewhere:</span>${elsewhere}</div>`;
 
-    const defWord = mine || intended;
-    const define = `<button class="defbtn" data-def="${i}" data-word="${defWord}">📖 Define</button>`;
-    return `<div class="rv"><div class="rv-head"><div><span class="k">${cellName(i)}</span>` +
-      `<span class="ans">${mine || intended}</span>${keyNote}${badges}</div>${define}</div>` +
-      lists + "</div>";
+    const shown = mine || intended;
+    return `<div class="rv"><div class="rv-head"><div><span class="k">${game.cellName(i)}</span>` +
+      `<span class="ans">${shown}</span>${keyNote}${badges}</div>` +
+      `<button class="defbtn" data-def="${i}" data-word="${shown}">📖 Define</button></div>` +
+      chipList("Also works here:", others.map((w) => chip(w)).join(SEP)) +
+      chipList("Needed elsewhere:", elsewhere) +
+      "</div>";
   }
 
-
-  // The text players paste to friends: 🟩 first try, 🟨 took more than one try, ⬜ unsolved.
   function shareText() {
-    const day = shownDate.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-    const hints = progress.hintsUsed ? ` · ${plural(progress.hintsUsed, "hint")}` : "";
-    const lines = [`Overlap · ${day} — ${solvedCount()}/${cellCount()}, ${missesText()}${hints}`];
-    for (let r = 0; r < rowCount; r++) {
-      lines.push(progress.cells.slice(r * colCount, (r + 1) * colCount)
-        .map((cell) => !cell.word ? "⬜" : cell.attempts > 1 ? "🟨" : "🟩").join(""));
-    }
-    const counts = rarityCounts();
-    const finds = [["uncommon", "🔵"], ["rare", "🟣"], ["ultra", "✨"]]
-      .filter(([id]) => counts[id])
-      .map(([id, emoji]) => `${emoji} ${counts[id]} ${rarityLabel(id).toLowerCase()}`);
-    if (finds.length) lines.push(finds.join(" · "));
-    return lines.join("\n");
+    return game.shareText(Dates.fromIso(shownIso).toLocaleDateString("en-US", { month: "short", day: "numeric" }));
   }
 
   function copyShareText() {
@@ -2282,16 +2541,16 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
   let countdownTimer = null;
   function startCountdown() {
     const two = (number) => String(number).padStart(2, "0");
+    const midnight = Dates.fromIso(Dates.addDays(todayIso, 1));
     const tick = () => {
-      const el = $("countdown");
-      if (!el) return clearInterval(countdownTimer);
-      const midnight = new Date(realToday.getFullYear(), realToday.getMonth(), realToday.getDate() + 1);
+      const box = $("countdown");
+      if (!box) return clearInterval(countdownTimer);
       const msLeft = midnight - new Date(), seconds = Math.floor(msLeft / 1000);
       if (msLeft <= 0) {
-        el.innerHTML = 'A new puzzle is ready. <button class="ghost" onclick="location.reload()">Play</button>';
+        box.innerHTML = 'A new puzzle is ready. <button class="ghost" onclick="location.reload()">Play</button>';
         return clearInterval(countdownTimer);
       }
-      el.innerHTML = `Next puzzle in<b>${Math.floor(seconds / 3600)}:${two(Math.floor(seconds % 3600 / 60))}:${two(seconds % 60)}</b>`;
+      box.innerHTML = `Next puzzle in<b>${Math.floor(seconds / 3600)}:${two(Math.floor(seconds % 3600 / 60))}:${two(seconds % 60)}</b>`;
     };
     clearInterval(countdownTimer);
     tick();
@@ -2299,95 +2558,52 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
   }
 
   // ---------------------------------------------------------------------------
-  // 8. Stats and streaks
+  // 7. Stats
   // ---------------------------------------------------------------------------
   // Only the real day's puzzle counts (not previews of other dates).
-  // Saved as { days: { "2026-11-21": { won, misses } } }.
 
   let statsInMemory = null; // keeps stats for this visit if the browser won't store them
-  function loadStats() { return load(STORE.stats, null) || statsInMemory || { days: {} }; }
-  function saveStats(stats) { statsInMemory = stats; save(STORE.stats, stats); }
+  function loadStats() { return Store.load(Store.KEYS.stats, null) || statsInMemory || Stats.empty(); }
 
   function recordResult() {
     if (isPreview()) return;
     const stats = loadStats();
-    if (stats.days[shownIso]) return; // already recorded
-    stats.days[shownIso] = { won: solvedCount() === cellCount(), misses: progress.missCount,
-                             found: solvedCount(), total: cellCount() };
-    saveStats(stats);
-  }
-
-  // The "words found" chart: one bar per result like "9/9" or "7/9" (Sunday's 4x4 is out of 16).
-  // Days saved before this chart existed only know won/lost: a win means every word was found.
-  function foundOf(iso, day) {
-    if (day.found != null) return { found: day.found, total: day.total };
-    if (!day.won) return null; // an old loss: we don't know how many were found
-    const p = puzzleFor(iso);
-    const total = p.rows.length * p.cols.length;
-    return { found: total, total };
-  }
-  const foundLabel = (r) => r.found + "/" + r.total;
-
-  function computeStats() {
-    const days = loadStats().days, dates = Object.keys(days).sort();
-    const bars = {};
-    let wins = 0, bestStreak = 0, streak = 0, previous = null;
-    dates.forEach((iso) => {
-      const day = days[iso];
-      if (day.won) wins++;
-      const result = foundOf(iso, day);
-      if (result) bars[foundLabel(result)] = (bars[foundLabel(result)] || 0) + 1;
-      const dayAfterPrevious = previous && (fromIso(iso) - fromIso(previous)) === 864e5; // one day in milliseconds
-      streak = day.won ? (dayAfterPrevious && streak > 0 ? streak + 1 : 1) : 0;
-      if (streak > bestStreak) bestStreak = streak;
-      previous = iso;
-    });
-    if (!bars["9/9"]) bars["9/9"] = 0; // always show the full-grid row
-
-    // Current streak: wins in a row ending today, or yesterday if today isn't played yet.
-    let currentStreak = 0;
-    const cursor = new Date(realToday);
-    if (!days[toIso(cursor)]) cursor.setDate(cursor.getDate() - 1);
-    while (days[toIso(cursor)] && days[toIso(cursor)].won) { currentStreak++; cursor.setDate(cursor.getDate() - 1); }
-
-    const today = days[realTodayIso];
-    return {
-      played: dates.length,
-      winPercent: dates.length ? Math.round(wins / dates.length * 100) : 0,
-      currentStreak, bestStreak, bars,
-      todayLabel: today && foundOf(realTodayIso, today) ? foundLabel(foundOf(realTodayIso, today)) : null
-    };
+    if (!Stats.record(stats, shownIso, game.result())) return;
+    statsInMemory = stats;
+    Store.save(Store.KEYS.stats, stats);
   }
 
   function statsHTML() {
-    const stats = computeStats();
+    const gridSize = (iso) => { const p = puzzleFor(iso); return p.rows.length * p.cols.length; };
+    const s = Stats.summarize(loadStats(), todayIso, gridSize);
     const number = (value, label) => `<div><b>${value}</b><span>${label}</span></div>`;
-    // Best results first: by share of the grid found, then by size (16/16 above 9/9).
-    const order = Object.keys(stats.bars).sort((a, b) => {
-      const [fa, ta] = a.split("/").map(Number), [fb, tb] = b.split("/").map(Number);
-      return fb / tb - fa / ta || tb - ta;
-    });
-    const tallest = Math.max(1, ...order.map((bar) => stats.bars[bar]));
+    const tallest = Math.max(1, ...s.bars.map((bar) => bar.count));
 
     return '<div class="stats-nums">' +
-        number(stats.played, "Played") + number(stats.winPercent, "Win %") +
-        number(stats.currentStreak, "Current streak") + number(stats.bestStreak, "Best streak") +
+        number(s.played, "Played") + number(s.winPercent, "Win %") +
+        number(s.currentStreak, "Current streak") + number(s.bestStreak, "Best streak") +
       "</div>" +
       '<div class="dist"><h3>Words found</h3>' +
-        order.map((bar) => {
-          const width = Math.max(8, Math.round(stats.bars[bar] / tallest * 100));
-          return `<div class="dist-row"><span class="lbl">${bar}</span>` +
-            `<div><div class="dist-bar${bar === stats.todayLabel ? " today" : ""}" style="width:${width}%">${stats.bars[bar]}</div></div></div>`;
+        s.bars.map((bar) => {
+          const width = Math.max(8, Math.round(bar.count / tallest * 100));
+          return `<div class="dist-row"><span class="lbl">${bar.label}</span>` +
+            `<div><div class="dist-bar${bar.label === s.todayLabel ? " today" : ""}" style="width:${width}%">${bar.count}</div></div></div>`;
         }).join("") +
       "</div>" +
-      (stats.played ? "" : '<p class="stats-note">Finish today\'s puzzle to start your streak.</p>');
+      (s.played ? "" : '<p class="stats-note">Finish today\'s puzzle to start your streak.</p>');
   }
 
   // ---------------------------------------------------------------------------
-  // 9. Dialogs and theme
+  // 8. Dialogs and theme
   // ---------------------------------------------------------------------------
 
   function openStats() { $("statsBody").innerHTML = statsHTML(); $("statsDialog").showModal(); }
+
+  // Shown in the rarity guide: [answer, compound with one header, compound with the other]
+  const RARITY_EXAMPLES = {
+    common: ["LIGHT", "firelight", "sunlight"], uncommon: ["SIDE", "fireside", "backside"],
+    rare: ["PRINT", "footprint", "handprint"], ultra: ["FALL", "snowfall", "starfall"]
+  };
 
   function openRarityGuide() {
     $("tierList").innerHTML = Engine.rarityTiers.map((tier) => {
@@ -2399,8 +2615,38 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
     $("rarityGuide").showModal();
   }
 
+  // The dictionary popup for a word in cell i: both of its compounds.
+  // Definitions come from outside, so they are only ever inserted as plain text.
+  function showDefinitions(i, word) {
+    const body = $("defBody");
+    body.textContent = "";
+    $("defTitle").textContent = word;
+    game.compounds(i, word).filter(Boolean).forEach((term) => {
+      const text = el("div", "def-text", "Looking it up…");
+      const link = el("a", null, "Wiktionary ↗");
+      link.href = Dictionary.pageUrl(term); link.target = "_blank"; link.rel = "noopener";
+      const block = el("div", "def");
+      block.append(el("h3", null, term), text, link);
+      body.append(block);
+
+      Dictionary.lookUp(term).then((entry) => {
+        text.textContent = "";
+        if (!entry) { text.textContent = "No dictionary entry found."; return; }
+        if (entry.error) { text.textContent = "Couldn't reach the dictionary just now. Close this and try again in a moment."; return; }
+        if (entry.via) text.append(el("div", "def-via", `Also written “${entry.via}”`));
+        entry.senses.forEach((sense) => {
+          const line = el("p");
+          if (sense.pos) line.append(el("i", null, sense.pos.toLowerCase() + " "));
+          line.append(sense.text);
+          text.append(line);
+        });
+      });
+    });
+    $("defDialog").showModal();
+  }
+
   // Light is the default. A small script in index.html applies the saved theme before the page first shows.
-  function isDark() { return document.documentElement.getAttribute("data-theme") === "dark"; }
+  const isDark = () => document.documentElement.getAttribute("data-theme") === "dark";
   function syncThemeLabel() {
     $("themeBtn").setAttribute("aria-label", isDark() ? "Switch to light mode" : "Switch to dark mode");
   }
@@ -2408,12 +2654,12 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
     const dark = !isDark();
     if (dark) document.documentElement.setAttribute("data-theme", "dark");
     else document.documentElement.removeAttribute("data-theme");
-    try { localStorage.setItem(STORE.theme, dark ? "dark" : "light"); } catch (e) {}
+    Store.saveRaw(Store.KEYS.theme, dark ? "dark" : "light");
     syncThemeLabel();
   }
 
   // ---------------------------------------------------------------------------
-  // 10. Admin mode
+  // 9. Admin mode
   // ---------------------------------------------------------------------------
   // Turn on with ?admin in the URL, or tap the logo 5 times. Stays on until Exit.
   // This is a convenience for testing, not security: anyone can read answers in the page source.
@@ -2421,7 +2667,7 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
   function setAdmin(on) {
     admin.on = on;
     if (!on) { admin.showAnswers = false; admin.peekCell = null; $("peek").hidden = true; }
-    save(STORE.admin, on);
+    Store.save(Store.KEYS.admin, on);
     renderAdmin(); renderGrid();
   }
 
@@ -2430,7 +2676,7 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
     if (!admin.on) return;
     $("adDate").value = shownIso;
     $("adShow").checked = admin.showAnswers;
-    const a = analysis();
+    const a = game.analysis(), puzzle = game.puzzle;
     const source = !puzzle.generated ? "Hand-written"
       : (puzzle.locked ? "Locked" : "Generated live") + (puzzle.onTarget === false ? " (off difficulty target)" : "");
     $("adStats").innerHTML = [
@@ -2442,16 +2688,11 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
   }
 
   function adminGoTo(iso) { openDate(iso); renderAdmin(); }
-  function adminShiftDay(days) {
-    const date = new Date(shownDate);
-    date.setDate(date.getDate() + days);
-    adminGoTo(toIso(date));
-  }
 
   // "Show answers": what an open cell shows instead of being empty.
   function adminAnswerHTML(i) {
-    const others = analysis().cells[i].cands.length - 1;
-    return `<div class="w key">${keyAnswer(i)}</div>` + (others
+    const others = game.analysis().cells[i].cands.length - 1;
+    return `<div class="w key">${game.keyAnswer(i)}</div>` + (others
       ? `<div class="c alts more${admin.peekCell === i ? " on" : ""}" data-peek="${i}" title="See all accepted answers">+${plural(others, "other")}</div>`
       : '<div class="c alts">only answer</div>');
   }
@@ -2460,19 +2701,19 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
   function togglePeek(i) {
     if (admin.peekCell === i) return hidePeek();
     admin.peekCell = i;
-    const cell = analysis().cells[i];
-    const answerKey = [].concat(...puzzle.answers);
+    const cell = game.analysis().cells[i];
     const words = [cell.answer].concat(cell.cands.filter((word) => word !== cell.answer)); // the key first
 
     $("peek").innerHTML =
-      `<div class="peek-head"><b>${cellName(i)}: ${cell.cands.length} accepted</b>` +
+      `<div class="peek-head"><b>${game.cellName(i)}: ${cell.cands.length} accepted</b>` +
       '<button class="peek-close" id="peekClose" aria-label="Close">×</button></div><ul>' +
       words.map((word) => {
-        const isKey = word === cell.answer, neededAt = answerKey.indexOf(word);
+        const isKey = word === cell.answer, neededAt = game.keyIndexOf(word);
+        const [withRow, withCol] = game.compounds(i, word);
         return `<li class="${isKey ? "is-key" : ""}"><span class="pw">${word}</span>` +
-          `<span class="pc">${Engine.compound(rowHeader(i), word)} · ${Engine.compound(colHeader(i), word)}</span>` +
-          rarityBadge(Engine.rarity(rowHeader(i), colHeader(i), word, cell.answer)) +
-          (!isKey && neededAt >= 0 ? `<span class="badge trap">needed in ${cellName(neededAt)}</span>` : "") + "</li>";
+          `<span class="pc">${withRow} · ${withCol}</span>` +
+          rarityBadge(game.rarityOf(i, word)) +
+          (!isKey && neededAt >= 0 ? badge("trap", "needed in " + game.cellName(neededAt)) : "") + "</li>";
       }).join("") + "</ul>";
     $("peek").hidden = false;
     $("peekClose").onclick = hidePeek;
@@ -2481,7 +2722,7 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
   function hidePeek() { admin.peekCell = null; $("peek").hidden = true; renderGrid(); }
 
   // ---------------------------------------------------------------------------
-  // 11. Wiring
+  // 10. Wiring
   // ---------------------------------------------------------------------------
 
   // The grid
@@ -2489,7 +2730,7 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
     const peekLink = e.target.closest("[data-peek]");
     if (peekLink) { e.stopPropagation(); togglePeek(+peekLink.dataset.peek); return; }
     const trash = e.target.closest("[data-takeout]");
-    if (trash) { e.stopPropagation(); selected = +trash.dataset.takeout; takeOutSelected(); return; }
+    if (trash) { e.stopPropagation(); takeOut(+trash.dataset.takeout); return; }
     const cell = e.target.closest(".cell");
     if (cell && !cell.disabled) select(+cell.dataset.i);
   });
@@ -2519,9 +2760,9 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
   $("resetBtn").onclick = resetPuzzle;
 
   // Admin panel
-  $("adPrev").onclick = () => adminShiftDay(-1);
-  $("adNext").onclick = () => adminShiftDay(1);
-  $("adToday").onclick = () => adminGoTo(realTodayIso);
+  $("adPrev").onclick = () => adminGoTo(Dates.addDays(shownIso, -1));
+  $("adNext").onclick = () => adminGoTo(Dates.addDays(shownIso, 1));
+  $("adToday").onclick = () => adminGoTo(todayIso);
   $("adDate").onchange = (e) => { if (e.target.value) adminGoTo(e.target.value); };
   $("adShow").onchange = (e) => { admin.showAnswers = e.target.checked; if (!admin.showAnswers) hidePeek(); renderGrid(); };
   $("adReset").onclick = () => { resetPuzzle(); renderAdmin(); };
@@ -2532,25 +2773,25 @@ if (typeof module !== "undefined") module.exports = OverlapEngine;
   document.querySelector("h1").addEventListener("click", () => {
     logoTaps++;
     clearTimeout(logoTapTimer);
-    logoTapTimer = setTimeout(() => { logoTaps = 0; }, 1500);
-    if (logoTaps >= 5) { logoTaps = 0; setAdmin(!admin.on); toast(admin.on ? "Admin on" : "Admin off"); }
+    logoTapTimer = setTimeout(() => { logoTaps = 0; }, LOGO_TAP_WINDOW_MS);
+    if (logoTaps >= LOGO_TAPS_FOR_ADMIN) { logoTaps = 0; setAdmin(!admin.on); toast(admin.on ? "Admin on" : "Admin off"); }
   });
 
   // ---------------------------------------------------------------------------
-  // 12. Start
+  // 11. Start
   // ---------------------------------------------------------------------------
 
-  try { if (new URLSearchParams(location.search).has("admin")) save(STORE.admin, true); } catch (e) {}
-  admin.on = !!load(STORE.admin, false);
+  try { if (new URLSearchParams(location.search).has("admin")) Store.save(Store.KEYS.admin, true); } catch (e) {}
+  admin.on = !!Store.load(Store.KEYS.admin, false);
 
   syncThemeLabel();
-  openDate(dateFromUrl() || realTodayIso);
+  openDate(dateFromUrl() || todayIso);
   renderAdmin();
 
   // First visit: show how to play.
-  if (!admin.on && !load(STORE.seenHelp, false)) { $("help").showModal(); save(STORE.seenHelp, true); }
+  if (!admin.on && !Store.load(Store.KEYS.seenHelp, false)) { $("help").showModal(); Store.save(Store.KEYS.seenHelp, true); }
 })();
 
-</script>     <!-- page:  state, drawing, clicks and keys -->
+</script>         <!-- page:  drawing, clicks and keys -->
 </body>
 </html>

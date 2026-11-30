@@ -1,0 +1,18 @@
+{
+  "name": "overlap",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A daily compound-word grid game. Static site, no build step for the browser, no dependencies.",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node tools/serve.js",
+    "test": "node --test test/*.test.js",
+    "check": "node tools/check.js --quiet",
+    "build": "node tools/bundle.js",
+    "lock": "node tools/lock.js",
+    "reports": "node tools/report.js && node tools/export.js"
+  }
+}

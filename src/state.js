@@ -1,0 +1,274 @@
+// Overlap — the state of one game.
+//
+// The model behind the page: one puzzle plus the player's progress in it, and every rule
+// about moves (guessing, hints, taking a word back out, when the game is over). Pure: no DOM,
+// no storage, no messages. Moves return an outcome object and the page decides how to show it.
+// Defines the global OverlapState (and module.exports in node). Needs OverlapEngine.
+//
+//   const game = OverlapState.create(OverlapEngine, puzzle, savedProgressOrNull);
+//   const outcome = game.guess(4, "LIGHT");   // { type: "hit", ... }
+//
+// Cells are numbered row by row from 0: in a 3×3 grid the middle cell is 4.
+
+var OverlapState = (function () {
+  "use strict";
+
+  // 6 attempts. Only a wrong word or a hint uses one; right answers are free.
+  const ATTEMPTS = 6;
+
+  // Progress is saved per date and per exact grid, so if a puzzle is ever corrected, players start it fresh.
+  function storageKey(iso, puzzle) {
+    const headers = puzzle.rows.concat(puzzle.cols).map((h) => (h.dir === "post" ? "_" : "") + h.word).join(",");
+    return "overlap:" + iso + ":" + headers;
+  }
+
+  function freshProgress(puzzle) {
+    const cells = [];
+    for (let i = 0; i < puzzle.rows.length * puzzle.cols.length; i++) {
+      cells.push({ word: null,     // the word placed here
+                   misses: [],     // wrong words tried here
+                   attempts: 0,    // words tried here, right or wrong (2+ = not first try)
+                   hint: null });  // { word, shown }: the hinted word and how many letters are revealed
+    }
+    return { cells, guessesUsed: 0, missCount: 0, over: false, hintsUsed: 0,
+             history: [] };        // one "hit", "miss" or "hint" per guess spent, in order
+  }
+
+  // Bring progress saved by older versions of the game up to the current shape.
+  function upgrade(progress) {
+    // Saved before the history existed: show their misses first.
+    if (!progress.history) {
+      const hits = progress.guessesUsed - progress.missCount;
+      progress.history = Array(progress.missCount).fill("miss").concat(Array(Math.max(0, hits)).fill("hit"));
+    }
+    if (progress.hintsUsed == null) progress.hintsUsed = 0;
+    return progress;
+  }
+
+  function create(Engine, puzzle, saved) {
+    const rowCount = puzzle.rows.length, colCount = puzzle.cols.length;
+    const progress = saved ? upgrade(saved) : freshProgress(puzzle);
+    let cachedAnalysis = null;
+
+    // --- questions about a cell ---
+    const rowOf = (i) => Math.floor(i / colCount);
+    const colOf = (i) => i % colCount;
+    const rowHeader = (i) => puzzle.rows[rowOf(i)];
+    const colHeader = (i) => puzzle.cols[colOf(i)];
+    const keyAnswer = (i) => puzzle.answers[rowOf(i)][colOf(i)];
+    const keyIndexOf = (word) => puzzle.answers.flat().indexOf(word); // which cell the key uses this word for
+    const cellName = (i) => rowHeader(i).word + " × " + colHeader(i).word;
+    const compounds = (i, word) => [Engine.compound(rowHeader(i), word), Engine.compound(colHeader(i), word)];
+
+    // --- questions about the game ---
+    const cellCount = () => rowCount * colCount;
+    const attemptsUsed = () => progress.missCount + (progress.hintsUsed || 0);
+    const attemptsLeft = () => ATTEMPTS - attemptsUsed();
+    const solvedCount = () => progress.cells.filter((cell) => cell.word).length;
+    const isOver = () => progress.over;
+    const isWon = () => solvedCount() === cellCount();
+
+    // The number of the cell holding this word, or -1.
+    const whereUsed = (word) => progress.cells.findIndex((cell) => cell.word === word);
+
+    // Every accepted word per cell, the traps and the solution count. Slow, so worked out once per puzzle.
+    function analysis() { return cachedAnalysis || (cachedAnalysis = Engine.analyse(puzzle, 20000)); }
+    const isOnlyAnswer = (i) => analysis().cells[i].cands.length === 1;
+
+    // Rarity of the word placed in a cell (or of `word` there).
+    function rarityOf(i, word) { return Engine.rarity(rowHeader(i), colHeader(i), word || progress.cells[i].word, keyAnswer(i)); }
+    function rarityLabel(id) { return Engine.rarityTiers.find((tier) => tier.id === id).label; }
+    function rarityCounts() {
+      const counts = { common: 0, uncommon: 0, rare: 0, ultra: 0 };
+      progress.cells.forEach((cell, i) => { if (cell.word) counts[rarityOf(i)]++; });
+      return counts;
+    }
+
+    // Before a correct word goes into cell `at`, check every other open cell could still be
+    // filled with its own different word. Returns null if it's fine, or { cell, only } naming
+    // the cell that would be stranded (only: true when this word is that cell's only answer).
+    // This is what keeps a puzzle from ever reaching a "no word left" dead end.
+    // wouldStrand(-1, null) asks whether the board is already stuck.
+    function wouldStrand(at, word) {
+      const cells = analysis().cells;
+      const open = cells.map((_, i) => i).filter((i) => i !== at && !progress.cells[i].word);
+
+      const onlyHere = open.find((i) => cells[i].cands.length === 1 && cells[i].cands[0] === word);
+      if (onlyHere !== undefined) return { cell: onlyHere, only: true };
+
+      const taken = new Set(progress.cells.map((cell) => cell.word).filter(Boolean));
+      if (word) taken.add(word);
+      const options = new Map(open.map((i) => [i, cells[i].cands.filter((w) => !taken.has(w))]));
+
+      // Match each open cell to a distinct word (augmenting paths); a cell that can't be matched is stranded.
+      const holder = new Map(); // word -> cell using it
+      let involved;              // cells in the last failed search: the group that's short of words
+      const assign = (i, seen) => {
+        involved.add(i);
+        return options.get(i).some((w) => {
+          if (seen.has(w)) return false;
+          seen.add(w);
+          if (!holder.has(w) || assign(holder.get(w), seen)) { holder.set(w, i); return true; }
+          return false;
+        });
+      };
+      const stuck = open.sort((a, b) => options.get(a).length - options.get(b).length)
+        .find((i) => { involved = new Set(); return !assign(i, new Set()); });
+      if (stuck === undefined) return null;
+      // Name the cell in that group that wanted this word, since that's the one it visibly takes from.
+      const wanted = [...involved].find((i) => cells[i].cands.includes(word));
+      return { cell: wanted !== undefined ? wanted : stuck, only: false };
+    }
+
+    // --- moves ---
+
+    // Try `rawWord` in cell `at`. Returns one of:
+    //   { type: "empty" }                              nothing typed / game over
+    //   { type: "used", word, cell, onlyAnswer }       already placed in `cell`: free
+    //   { type: "retried", word }                      already missed in this cell: free
+    //   { type: "stranded", word, only }               right, but another cell needs it: free
+    //   { type: "hit", word, compounds, rarity, over } placed: free
+    //   { type: "miss", word, rowWorks, colWorks, over } wrong: uses an attempt
+    function guess(at, rawWord) {
+      const word = Engine.norm(rawWord);
+      if (!word || progress.over) return { type: "empty" };
+      const cell = progress.cells[at];
+
+      const usedAt = whereUsed(word);
+      if (usedAt >= 0) return { type: "used", word, cell: usedAt, onlyAnswer: isOnlyAnswer(usedAt) };
+      if (cell.misses.includes(word)) return { type: "retried", word };
+
+      // A real guess. It's right if the word makes a compound with both headers.
+      const [withRow, withCol] = compounds(at, word);
+      const correct = !!(withRow && withCol);
+
+      // Right word, wrong place. (Skipped if the board was already stuck, e.g. old saved progress.)
+      const strand = correct && !wouldStrand(-1, null) && wouldStrand(at, word);
+      if (strand) return { type: "stranded", word, only: strand.only };
+
+      cell.attempts++;
+      let outcome;
+      if (correct) {
+        cell.word = word;
+        if (isWon()) progress.over = true;
+        outcome = { type: "hit", word, compounds: [withRow, withCol], rarity: rarityOf(at) };
+      } else {
+        cell.misses.push(word);
+        progress.missCount++;
+        progress.history.push("miss");
+        outcome = { type: "miss", word, rowWorks: !!withRow, colWorks: !!withCol };
+      }
+      if (attemptsLeft() <= 0) progress.over = true;
+      outcome.over = progress.over;
+      return outcome;
+    }
+
+    // Take a placed word back out so it can go somewhere else. Free: no attempt is used.
+    // Taking a word out only adds options, so it can never strand another cell. Returns the word or null.
+    function takeOut(i) {
+      const cell = progress.cells[i];
+      if (progress.over || !cell.word) return null;
+      const word = cell.word;
+      cell.word = null;
+      cell.attempts = cell.misses.length; // the removed word no longer counts as a try here
+      return word;
+    }
+
+    // --- hints ---
+    // A hint reveals one more letter of a word that fits the cell, for one attempt.
+    // The hinted word is always one that can legally go there (not used, doesn't strand another cell),
+    // preferring the intended answer. A hint can't spend your last attempt, and never shows the whole word.
+    function hintWordFor(i) {
+      const current = progress.cells[i].hint;
+      const legal = (w) => whereUsed(w) < 0 && !wouldStrand(i, w);
+      if (current && legal(current.word)) return current.word;
+      const options = analysis().cells[i].cands.filter(legal);
+      const key = keyAnswer(i);
+      return options.includes(key) ? key
+        : options.find((w) => Engine.isCommon(rowHeader(i), w) && Engine.isCommon(colHeader(i), w)) || options[0] || null;
+    }
+    function canHint(i) {
+      const cell = progress.cells[i];
+      if (progress.over || cell.word || attemptsLeft() <= 1) return false;
+      const word = hintWordFor(i);
+      return !!word && !(cell.hint && cell.hint.word === word && cell.hint.shown >= word.length - 1);
+    }
+    // Reveal one more letter in cell i. Returns the hint { word, shown } or null if not allowed.
+    function useHint(i) {
+      if (!canHint(i)) return null;
+      const cell = progress.cells[i], word = hintWordFor(i);
+      cell.hint = { word, shown: cell.hint && cell.hint.word === word ? cell.hint.shown + 1 : 1 };
+      progress.hintsUsed = (progress.hintsUsed || 0) + 1;
+      progress.history.push("hint");
+      return cell.hint;
+    }
+
+    // --- navigation ---
+
+    // The first unsolved cell at or after `from`, wrapping around; null if none.
+    function firstOpen(from) {
+      const n = progress.cells.length, start = from == null ? 0 : from;
+      for (let k = 0; k < n; k++) {
+        const i = (start + k) % n;
+        if (!progress.cells[i].word) return i;
+      }
+      return null;
+    }
+
+    // The next unsolved cell from `i` stepping (rowStep, colStep), wrapping around; null if none.
+    function step(i, rowStep, colStep) {
+      const r = rowOf(i), c = colOf(i);
+      for (let k = 1; k <= Math.max(rowCount, colCount); k++) {
+        const next = ((r + rowStep * k + rowCount * 4) % rowCount) * colCount + (c + colStep * k + colCount * 4) % colCount;
+        if (!progress.cells[next].word) return next;
+      }
+      return null;
+    }
+
+    // --- sharing ---
+
+    // The text players paste to friends: 🟩 first try, 🟨 took more than one try, ⬜ unsolved.
+    function shareText(dayLabel) {
+      const misses = plural(progress.missCount, "miss", "misses");
+      const hints = progress.hintsUsed ? ` · ${plural(progress.hintsUsed, "hint")}` : "";
+      const lines = [`Overlap · ${dayLabel} — ${solvedCount()}/${cellCount()}, ${misses}${hints}`];
+      for (let r = 0; r < rowCount; r++) {
+        lines.push(progress.cells.slice(r * colCount, (r + 1) * colCount)
+          .map((cell) => !cell.word ? "⬜" : cell.attempts > 1 ? "🟨" : "🟩").join(""));
+      }
+      const counts = rarityCounts();
+      const finds = [["uncommon", "🔵"], ["rare", "🟣"], ["ultra", "✨"]]
+        .filter(([id]) => counts[id])
+        .map(([id, emoji]) => `${emoji} ${counts[id]} ${rarityLabel(id).toLowerCase()}`);
+      if (finds.length) lines.push(finds.join(" · "));
+      return lines.join("\n");
+    }
+
+    // What gets written to the stats when the game ends.
+    function result() {
+      return { won: isWon(), misses: progress.missCount, found: solvedCount(), total: cellCount() };
+    }
+
+    return {
+      ATTEMPTS, puzzle, progress, rowCount, colCount,
+      // cells
+      rowHeader, colHeader, keyAnswer, keyIndexOf, cellName, compounds, cell: (i) => progress.cells[i],
+      whereUsed, isOnlyAnswer, analysis, rarityOf, rarityLabel, rarityCounts, wouldStrand,
+      // game
+      cellCount, attemptsUsed, attemptsLeft, solvedCount, isOver, isWon, result,
+      // moves
+      guess, takeOut, hintWordFor, canHint, useHint, firstOpen, step,
+      shareText
+    };
+  }
+
+  // plural(1, "point") -> "1 point", plural(3, "point") -> "3 points", plural(2, "miss", "misses") -> "2 misses"
+  function plural(count, one, many) { return count + " " + (count === 1 ? one : many || one + "s"); }
+
+  // A hint as shown on the board: "S U _ _ _"
+  function hintPattern(hint) { return hint.word.split("").map((ch, k) => (k < hint.shown ? ch : "_")).join(" "); }
+
+  return { ATTEMPTS, create, freshProgress, upgrade, storageKey, plural, hintPattern };
+})();
+
+if (typeof module !== "undefined") module.exports = OverlapState;

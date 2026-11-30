@@ -2,7 +2,7 @@
 // Puzzle-writing helper for Overlap.
 //
 //   node tools/check.js
-//       Checks every puzzle in puzzles.js: the answer key is valid, words are distinct,
+//       Checks every dated puzzle (data/puzzles.js and data/locked.js): the answer key is valid, words are distinct,
 //       how many full solutions exist, and which cells are traps.
 //
 //   node tools/check.js --quiet

@@ -13,7 +13,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=94811fe2">
+<link rel="stylesheet" href="src/styles.css?v=94811fe2">
 </head>
 <body>
 <main class="game">
@@ -153,10 +153,16 @@
 <div class="toast" id="toast"></div>
 
 <!-- Scripts, in the order they depend on each other. Run node tools/bundle.js after changing any of them. -->
-<script src="words.js?v=ac0c1949"></script>    <!-- data:  the compound list -->
-<script src="puzzles.js?v=4ff9f812"></script>  <!-- data:  hand-written puzzles -->
-<script src="locked.js?v=b1b9da91"></script>   <!-- data:  generated puzzles locked to dates -->
-<script src="engine.js?v=7b76736c"></script>   <!-- rules: checking answers, analysing and generating puzzles -->
-<script src="game.js?v=1d121adb"></script>     <!-- page:  state, drawing, clicks and keys -->
+<script src="data/words.js?v=ac0c1949"></script>    <!-- data:  the compound list -->
+<script src="data/puzzles.js?v=4ff9f812"></script>  <!-- data:  hand-written puzzles -->
+<script src="data/locked.js?v=b1b9da91"></script>   <!-- data:  generated puzzles locked to dates -->
+<script src="src/engine.js?v=2b336070"></script>   <!-- rules: checking answers, analysing and generating puzzles -->
+<script src="src/dates.js?v=802dafde"></script>        <!-- model: ISO date helpers -->
+<script src="src/state.js?v=71230f77"></script>        <!-- model: one game — guesses, hints, attempts -->
+<script src="src/stats.js?v=158f2ba9"></script>        <!-- model: streaks and the words-found chart -->
+<script src="src/titles.js?v=3f39f8fb"></script>       <!-- model: the daily title -->
+<script src="src/storage.js?v=957fbb2a"></script>      <!-- io:    localStorage -->
+<script src="src/dictionary.js?v=32ceed5c"></script>   <!-- io:    Wiktionary lookups -->
+<script src="src/game.js?v=6ec39952"></script>         <!-- page:  drawing, clicks and keys -->
 </body>
 </html>

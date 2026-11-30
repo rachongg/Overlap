@@ -1,0 +1,142 @@
+// Tests for one game's rules (src/state.js): guesses, hints, attempts, sharing.
+// Uses the first hand-written puzzle (2026-11-10, FIRE / HEAD / FOOT × SNOW / BACK / HAND).
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { engine: E, state: S, handWritten } = require("../tools/load");
+
+const plain = (value) => JSON.parse(JSON.stringify(value));
+const PUZZLE = handWritten.find((p) => p.date === "2026-11-10");
+const newGame = (saved) => S.create(E, PUZZLE, saved ? plain(saved) : null);
+
+// The answer key, solved in order.
+const KEY = PUZZLE.answers.flat();
+
+test("a fresh game has every cell empty and all attempts left", () => {
+  const g = newGame();
+  assert.equal(g.cellCount(), 9);
+  assert.equal(g.solvedCount(), 0);
+  assert.equal(g.attemptsLeft(), S.ATTEMPTS);
+  assert.equal(g.isOver(), false);
+  assert.equal(g.cellName(4), "HEAD × BACK");
+});
+
+test("a right word is placed for free, with both compounds", () => {
+  const g = newGame();
+  const out = g.guess(0, " man ");
+  assert.deepEqual(plain(out), { type: "hit", word: "MAN", compounds: ["fireman", "snowman"], rarity: "common", over: false });
+  assert.equal(g.cell(0).word, "MAN");
+  assert.equal(g.attemptsLeft(), S.ATTEMPTS);
+});
+
+test("a wrong word uses an attempt and says which header worked", () => {
+  const g = newGame();
+  const out = g.guess(0, "work"); // firework, not snowwork
+  assert.equal(out.type, "miss");
+  assert.equal(out.rowWorks, true);
+  assert.equal(out.colWorks, false);
+  assert.equal(g.attemptsLeft(), S.ATTEMPTS - 1);
+  assert.deepEqual(plain(g.progress.history), ["miss"]);
+});
+
+test("free outcomes: blank, repeated miss, word already placed", () => {
+  const g = newGame();
+  assert.equal(g.guess(0, "  ").type, "empty");
+
+  g.guess(0, "zzz");
+  const left = g.attemptsLeft();
+  assert.equal(g.guess(0, "ZZZ").type, "retried");
+  assert.equal(g.attemptsLeft(), left);
+
+  g.guess(0, "man");
+  const used = g.guess(6, "man");
+  assert.equal(used.type, "used");
+  assert.equal(used.cell, 0);
+  assert.equal(g.attemptsLeft(), left);
+});
+
+test("a right word that would leave another cell with no answer is refused for free", () => {
+  const g = newGame();
+  g.guess(0, "ball");                    // FIRE × HAND now only has WORK left
+  const out = g.guess(8, "work");        // ...so WORK can't go in FOOT × HAND
+  assert.equal(out.type, "stranded");
+  assert.equal(g.cell(8).word, null);
+  assert.equal(g.attemptsLeft(), S.ATTEMPTS);
+});
+
+test("solving every cell ends the game as a win", () => {
+  const g = newGame();
+  KEY.forEach((word, i) => g.guess(i, word));
+  assert.equal(g.isOver(), true);
+  assert.equal(g.isWon(), true);
+  assert.deepEqual(plain(g.result()), { won: true, misses: 0, found: 9, total: 9 });
+});
+
+test("running out of attempts ends the game as a loss", () => {
+  const g = newGame();
+  for (let k = 0; k < S.ATTEMPTS; k++) g.guess(0, "nope" + "x".repeat(k));
+  assert.equal(g.isOver(), true);
+  assert.equal(g.isWon(), false);
+  assert.equal(g.guess(0, "man").type, "empty"); // no moves after the end
+});
+
+test("taking a word out frees the cell and doesn't count it as a try", () => {
+  const g = newGame();
+  g.guess(1, "zzz");
+  g.guess(1, "light");
+  assert.equal(g.takeOut(1), "LIGHT");
+  assert.equal(g.cell(1).word, null);
+  assert.equal(g.cell(1).attempts, 1);
+  assert.equal(g.takeOut(1), null);
+});
+
+test("hints reveal the key answer a letter at a time, cost an attempt, and never the last one", () => {
+  const g = newGame();
+  const hint = g.useHint(4);
+  assert.deepEqual(plain(hint), { word: "ACHE", shown: 1 });
+  assert.equal(S.hintPattern(hint), "A _ _ _");
+  assert.equal(g.useHint(4).shown, 2);
+  assert.equal(g.useHint(4).shown, 3);
+  assert.equal(g.useHint(4), null, "never the whole word");
+  assert.equal(g.attemptsLeft(), S.ATTEMPTS - 3);
+
+  const h = newGame();
+  for (let k = 0; k < S.ATTEMPTS - 1; k++) h.guess(0, "nope" + "x".repeat(k));
+  assert.equal(h.canHint(4), false, "can't spend the last attempt");
+});
+
+test("arrow-key steps and first-open skip solved cells and wrap around", () => {
+  const g = newGame();
+  g.guess(1, "light");
+  assert.equal(g.firstOpen(1), 2);
+  assert.equal(g.firstOpen(8), 8);
+  assert.equal(g.step(0, 0, 1), 2);  // right, skipping solved cell 1
+  assert.equal(g.step(0, -1, 0), 6); // up wraps to the bottom row
+});
+
+test("share text: grid of first-try / later / unsolved and the misses", () => {
+  const g = newGame();
+  g.guess(0, "zzz");
+  g.guess(0, "man");
+  g.guess(1, "light");
+  assert.equal(g.shareText("Nov 10"), [
+    "Overlap · Nov 10 — 2/9, 1 miss",
+    "🟨🟩⬜", "⬜⬜⬜", "⬜⬜⬜"
+  ].join("\n"));
+});
+
+test("progress saved by older versions is upgraded", () => {
+  const old = S.freshProgress(PUZZLE);
+  delete old.history; delete old.hintsUsed;
+  old.guessesUsed = 3; old.missCount = 1;
+  const g = newGame(old);
+  assert.deepEqual(plain(g.progress.history), ["miss", "hit", "hit"]);
+  assert.equal(g.attemptsLeft(), S.ATTEMPTS - 1);
+});
+
+test("storage key changes if the puzzle's headers change", () => {
+  const key = S.storageKey("2026-11-10", PUZZLE);
+  assert.equal(key, "overlap:2026-11-10:FIRE,HEAD,FOOT,SNOW,BACK,HAND");
+  const edited = Object.assign({}, PUZZLE, { cols: [{ word: "BALL", dir: "post" }].concat(PUZZLE.cols.slice(1)) });
+  assert.notEqual(S.storageKey("2026-11-10", edited), key);
+});
