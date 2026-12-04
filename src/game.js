@@ -224,7 +224,7 @@
   function renderAll() {
     $("helpGuesses").textContent = game.ATTEMPTS;
     $("date").textContent = Dates.fromIso(shownIso).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) +
-      (isPreview() ? " · preview" : "");
+      (shownIso > todayIso ? " · preview" : shownIso < todayIso ? " · archive" : "");
     renderStatus(); renderTimer(); renderGrid(); renderEntry();
     if (game.isOver()) recordResult();
     renderResults();
@@ -624,7 +624,8 @@
   // Light is the default. A small script in index.html applies the saved theme before the page first shows.
   const isDark = () => document.documentElement.getAttribute("data-theme") === "dark";
   function syncThemeLabel() {
-    $("themeBtn").setAttribute("aria-label", isDark() ? "Switch to light mode" : "Switch to dark mode");
+    $("themeBtn").setAttribute("aria-label", isDark() ? "Theme: dark. Switch to light" : "Theme: light. Switch to dark");
+    $("themeName").textContent = isDark() ? "Dark" : "Light";
   }
   function toggleTheme() {
     const dark = !isDark();
@@ -633,6 +634,64 @@
     Store.saveRaw(Store.KEYS.theme, dark ? "dark" : "light");
     syncThemeLabel();
   }
+
+  // ---------------------------------------------------------------------------
+  // Menu and puzzle archive
+  // ---------------------------------------------------------------------------
+
+  // Opens another day and puts it in the address, so a reload stays on it. Today has a plain address.
+  function goToDate(iso) {
+    openDate(iso);
+    try { history.replaceState(null, "", iso === todayIso ? location.pathname : "?date=" + iso); } catch (e) {}
+  }
+
+  function setMenu(open) {
+    $("menu").hidden = !open;
+    $("menuBtn").setAttribute("aria-expanded", String(open));
+    if (open) $("menuDailySub").textContent = shownIso === todayIso ? "Today's puzzle" : "Back to today's puzzle";
+  }
+  const menuThen = (fn) => () => { setMenu(false); fn(); };
+
+  // A day's state, read from its saved progress: "won", "lost", "going" or "new".
+  function dayState(iso) {
+    const puzzle = puzzleFor(iso);
+    const saved = Store.load(State.storageKey(iso, puzzle), null);
+    if (!saved) return "new";
+    const g = State.create(Engine, puzzle, saved);
+    if (g.isOver()) return g.isWon() ? "won" : "lost";
+    return g.attemptsUsed() || g.solvedCount() ? "going" : "new";
+  }
+
+  // The first day there's a puzzle for, up to yesterday, laid out as month calendars, newest first.
+  const ARCHIVE_START = DATED_PUZZLES.map((p) => p.date).filter(Boolean).sort()[0];
+  function renderArchive() {
+    const months = [];
+    for (let iso = Dates.addDays(todayIso, -1); iso >= ARCHIVE_START; iso = Dates.addDays(iso, -1)) {
+      const key = iso.slice(0, 7);
+      if (!months.length || months[months.length - 1].key !== key) months.push({ key, days: [] });
+      months[months.length - 1].days.push(iso);
+    }
+    if (!months.length) { $("archiveBody").innerHTML = '<p class="archive-sub">No past puzzles yet. Come back tomorrow!</p>'; return; }
+    $("archiveBody").innerHTML = months.map(({ key, days }) => {
+      const first = Dates.fromIso(key + "-01");
+      const label = first.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+      const lastDay = Math.max(...days.map((iso) => +iso.slice(8)));   // stop at the newest day, no empty weeks after it
+      const have = new Set(days);
+      let cells = "";
+      for (let i = 0; i < first.getDay(); i++) cells += "<span></span>";
+      for (let d = 1; d <= lastDay; d++) {
+        const iso = key + "-" + String(d).padStart(2, "0");
+        if (!have.has(iso)) { cells += `<span class="day off">${d}</span>`; continue; }
+        const st = dayState(iso);
+        const name = Dates.fromIso(iso).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+        const said = { won: "solved", lost: "out of tries", going: "started", new: "not played" }[st];
+        cells += `<button class="day ${st}${iso === shownIso ? " here" : ""}" data-day="${iso}" aria-label="${name}, ${said}">${d}</button>`;
+      }
+      return `<section class="month"><h3>${label}</h3><div class="cal">` +
+        ["S", "M", "T", "W", "T", "F", "S"].map((w) => `<span class="wk">${w}</span>`).join("") + cells + "</div></section>";
+    }).join("");
+  }
+  function openArchive() { renderArchive(); $("archive").showModal(); }
 
   // ---------------------------------------------------------------------------
   // 9. Admin mode
@@ -762,10 +821,46 @@
     if (step) { e.preventDefault(); move(step[0], step[1]); }
   });
 
+  // The game's own keyboard. On a touch screen the phone's keyboard stays closed (inputmode="none"),
+  // so the board keeps its size; these keys type into the same hidden input.
+  const touch = window.matchMedia("(pointer: coarse)").matches;
+  document.documentElement.classList.toggle("touch", touch);
+  if (touch) $("input").setAttribute("inputmode", "none");
+  document.querySelectorAll(".key-row").forEach((row) => {
+    row.innerHTML = row.textContent.trim().split(" ").map((k) => k === "⌫"
+      ? '<button type="button" class="key wide" data-key="back" aria-label="Delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7z"/><path d="m12 9 5 6M17 9l-5 6"/></svg></button>'
+      : `<button type="button" class="key" data-key="${k}">${k}</button>`).join("");
+  });
+  $("keys").addEventListener("pointerdown", (e) => e.preventDefault());   // keep focus (and the caret) on the board
+  $("keys").addEventListener("click", (e) => {
+    const key = e.target.closest("[data-key]");
+    const input = $("input");
+    if (!key || input.disabled) return;
+    if (key.dataset.key === "back") input.value = input.value.slice(0, -1);
+    else if (input.value.length < input.maxLength) input.value += key.dataset.key;
+    input.dispatchEvent(new Event("input"));
+    focusInput();
+  });
+
   // Header buttons, dialogs, footer
   $("statsBtn").onclick = openStats;
-  $("themeBtn").onclick = toggleTheme;
+  $("themeBtn").onclick = toggleTheme;   // in the menu; the menu stays open so the change shows
+  $("menuBtn").onclick = (e) => { e.stopPropagation(); setMenu($("menu").hidden); };
+  document.addEventListener("click", (e) => { if (!$("menu").hidden && !$("menu").contains(e.target)) setMenu(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("menu").hidden) { setMenu(false); $("menuBtn").focus(); } });
+  $("menuDaily").onclick = menuThen(() => goToDate(todayIso));
+  $("menuArchive").onclick = menuThen(openArchive);
+  $("menuStats").onclick = menuThen(() => $("statsBtn").click());
+  $("menuHelp").onclick = menuThen(() => $("helpBtn").click());
+  $("menuMaker").onclick = () => setMenu(false);   // a plain link to rdchong.com, in a new tab
+  $("archiveBody").addEventListener("click", (e) => {
+    const day = e.target.closest("[data-day]");
+    if (!day) return;
+    $("archive").close();
+    goToDate(day.dataset.day);
+  });
   $("helpBtn").onclick = () => $("help").showModal();
+  // About the maker
   $("helpRarity").onclick = (e) => { e.preventDefault(); $("help").close(); openRarityGuide(); };
   document.querySelectorAll("[data-close]").forEach((button) => {
     button.onclick = () => button.closest("dialog").close();

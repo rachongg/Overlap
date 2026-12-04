@@ -199,6 +199,20 @@ h1 .join { color: var(--pink); font-size: 0.3em; margin: 0 0.08em; top: -0.9em; 
 .entry[hidden] { display: none; }
 .entry form { display: flex; gap: 8px; }
 .entry form[hidden] { display: none; }
+/* The game's own keyboard: touch screens only */
+.keys { display: none; }
+.touch .keys { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; user-select: none; -webkit-user-select: none; }
+.entry:has(form[hidden]) .keys { display: none; }                 /* a placed word is selected: nothing to type */
+.key-row { display: flex; justify-content: center; gap: 5px; }
+.key { flex: 1; max-width: 40px; height: 46px; padding: 0; border: 0; border-radius: 8px; background: var(--reveal-bg); color: var(--ink);
+  font: 800 16px var(--font-display); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.key.wide { flex: 1.6; max-width: 64px; display: grid; place-items: center; }
+.key.wide svg { width: 22px; height: 22px; transform: translateX(-2px); }   /* the arrow tip is light, so nudge left to look centered */
+.key:active { background: var(--line); transform: scale(.94); }
+.touch .msg { min-height: 0; }
+/* On a short phone, squares get shorter so the board, buttons and keyboard all fit on one screen */
+.touch body { padding-bottom: 16px; }
+.touch .cell { max-height: max(48px, calc((100dvh - 510px) / 3)); }
 .entry form button { flex: 1; min-height: 48px; justify-content: center; }
 
 /* The line of feedback under the buttons */
@@ -427,6 +441,54 @@ dialog .close-btn { width: 100%; padding: 12px; }
 
 /* A toast placed over the middle of the board (e.g. "You already guessed this word") */
 .toast.on-board { transform: translate(-50%, -50%); font-size: 16px; padding: 12px 20px; z-index: 20; white-space: nowrap; }
+
+/* ---------- Menu ---------- */
+header { position: relative; }
+.head-left { display: flex; align-items: center; gap: 12px; }
+.menu-btn svg { width: 19px; height: 19px; }
+.menu { position: absolute; top: calc(100% + 10px); left: 0; z-index: 30; width: min(300px, calc(100vw - 32px)); padding: 8px;
+  background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow), 0 16px 40px rgba(43,40,38,.12); }
+.menu hr { border: 0; border-top: 1px solid var(--line); margin: 6px 6px; }
+.menu button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }
+.menu-big { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 12px; }
+.menu-big b { display: block; font-family: var(--font-display); font-weight: 800; font-size: 17px; }
+.menu-big small { display: block; font-size: 13px; font-weight: 600; color: var(--muted); }
+.menu-tile { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: #fff; }
+.menu-tile svg { width: 22px; height: 22px; }
+.menu-tile.daily { background: var(--pink); }
+.menu-tile.archive { background: var(--dot); }
+.menu-row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 12px; font-size: 15px !important; font-weight: 700 !important; }
+.menu-ico { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--bg); font-weight: 800; font-family: var(--font-display); }
+.menu-ico svg { width: 16px; height: 16px; }
+.menu-theme { justify-content: space-between; padding: 10px 10px !important; }
+.menu-val { color: var(--muted); }
+.menu-big:hover, .menu-row:hover, .menu-foot a:hover { background: var(--bg); }
+.menu-foot { display: flex; justify-content: center; }
+.menu-foot a { text-decoration: none; padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--muted); }
+
+/* ---------- Puzzle archive ---------- */
+.dialog-x { position: absolute; top: 10px; right: 12px; width: 32px; height: 32px; border: 0; border-radius: 999px; background: transparent;
+  color: var(--muted); font-size: 24px; line-height: 1; cursor: pointer; }
+.dialog-x:hover { background: var(--bg); color: var(--ink); }
+#archive { position: relative; max-width: 380px; max-height: min(640px, calc(100dvh - 32px)); overflow-y: auto; }
+#archive::backdrop { background: rgba(43, 40, 38, .35); }
+.archive-sub { color: var(--muted); font-size: 14px !important; margin: 0 0 10px; }
+.archive-key { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+.archive-key span { display: inline-flex; align-items: center; gap: 5px; }
+.archive-key i { width: 11px; height: 11px; border-radius: 4px; }
+.month h3 { font-family: var(--font-display); font-weight: 800; font-size: 16px; margin: 14px 0 8px; }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.cal .wk { text-align: center; font-size: 11px; font-weight: 800; color: var(--muted); }
+.day { aspect-ratio: 1; border-radius: 10px; display: grid; place-items: center; font: 800 14px var(--font-display); border: 1.5px solid transparent; padding: 0; }
+.day.off { color: var(--line); }
+button.day { cursor: pointer; color: var(--ink); }
+button.day:hover { transform: translateY(-1px); }
+.day.new, .k-new { background: var(--bg); border-color: var(--line) !important; }
+.day.going, .k-going { background: var(--card); border-color: var(--pink) !important; border-style: dashed !important; }
+.day.won, .k-won { background: var(--green-bg); border-color: var(--green) !important; }
+.day.lost, .k-lost { background: var(--reveal-bg); border-color: var(--line) !important; color: var(--muted) !important; }
+.archive-key i { border: 1.5px solid transparent; }
+.day.here { box-shadow: 0 0 0 2px var(--focus); }
 
 /* ---------- Phone keyboard open ---------- */
 /* game.js adds .kb while typing on a phone. Everything from the date to the buttons fits above

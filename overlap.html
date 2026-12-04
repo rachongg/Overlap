@@ -215,6 +215,20 @@ h1 .join { color: var(--pink); font-size: 0.3em; margin: 0 0.08em; top: -0.9em; 
 .entry[hidden] { display: none; }
 .entry form { display: flex; gap: 8px; }
 .entry form[hidden] { display: none; }
+/* The game's own keyboard: touch screens only */
+.keys { display: none; }
+.touch .keys { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; user-select: none; -webkit-user-select: none; }
+.entry:has(form[hidden]) .keys { display: none; }                 /* a placed word is selected: nothing to type */
+.key-row { display: flex; justify-content: center; gap: 5px; }
+.key { flex: 1; max-width: 40px; height: 46px; padding: 0; border: 0; border-radius: 8px; background: var(--reveal-bg); color: var(--ink);
+  font: 800 16px var(--font-display); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.key.wide { flex: 1.6; max-width: 64px; display: grid; place-items: center; }
+.key.wide svg { width: 22px; height: 22px; transform: translateX(-2px); }   /* the arrow tip is light, so nudge left to look centered */
+.key:active { background: var(--line); transform: scale(.94); }
+.touch .msg { min-height: 0; }
+/* On a short phone, squares get shorter so the board, buttons and keyboard all fit on one screen */
+.touch body { padding-bottom: 16px; }
+.touch .cell { max-height: max(48px, calc((100dvh - 510px) / 3)); }
 .entry form button { flex: 1; min-height: 48px; justify-content: center; }
 
 /* The line of feedback under the buttons */
@@ -444,6 +458,54 @@ dialog .close-btn { width: 100%; padding: 12px; }
 /* A toast placed over the middle of the board (e.g. "You already guessed this word") */
 .toast.on-board { transform: translate(-50%, -50%); font-size: 16px; padding: 12px 20px; z-index: 20; white-space: nowrap; }
 
+/* ---------- Menu ---------- */
+header { position: relative; }
+.head-left { display: flex; align-items: center; gap: 12px; }
+.menu-btn svg { width: 19px; height: 19px; }
+.menu { position: absolute; top: calc(100% + 10px); left: 0; z-index: 30; width: min(300px, calc(100vw - 32px)); padding: 8px;
+  background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow), 0 16px 40px rgba(43,40,38,.12); }
+.menu hr { border: 0; border-top: 1px solid var(--line); margin: 6px 6px; }
+.menu button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }
+.menu-big { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 12px; }
+.menu-big b { display: block; font-family: var(--font-display); font-weight: 800; font-size: 17px; }
+.menu-big small { display: block; font-size: 13px; font-weight: 600; color: var(--muted); }
+.menu-tile { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: #fff; }
+.menu-tile svg { width: 22px; height: 22px; }
+.menu-tile.daily { background: var(--pink); }
+.menu-tile.archive { background: var(--dot); }
+.menu-row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 12px; font-size: 15px !important; font-weight: 700 !important; }
+.menu-ico { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--bg); font-weight: 800; font-family: var(--font-display); }
+.menu-ico svg { width: 16px; height: 16px; }
+.menu-theme { justify-content: space-between; padding: 10px 10px !important; }
+.menu-val { color: var(--muted); }
+.menu-big:hover, .menu-row:hover, .menu-foot a:hover { background: var(--bg); }
+.menu-foot { display: flex; justify-content: center; }
+.menu-foot a { text-decoration: none; padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--muted); }
+
+/* ---------- Puzzle archive ---------- */
+.dialog-x { position: absolute; top: 10px; right: 12px; width: 32px; height: 32px; border: 0; border-radius: 999px; background: transparent;
+  color: var(--muted); font-size: 24px; line-height: 1; cursor: pointer; }
+.dialog-x:hover { background: var(--bg); color: var(--ink); }
+#archive { position: relative; max-width: 380px; max-height: min(640px, calc(100dvh - 32px)); overflow-y: auto; }
+#archive::backdrop { background: rgba(43, 40, 38, .35); }
+.archive-sub { color: var(--muted); font-size: 14px !important; margin: 0 0 10px; }
+.archive-key { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+.archive-key span { display: inline-flex; align-items: center; gap: 5px; }
+.archive-key i { width: 11px; height: 11px; border-radius: 4px; }
+.month h3 { font-family: var(--font-display); font-weight: 800; font-size: 16px; margin: 14px 0 8px; }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.cal .wk { text-align: center; font-size: 11px; font-weight: 800; color: var(--muted); }
+.day { aspect-ratio: 1; border-radius: 10px; display: grid; place-items: center; font: 800 14px var(--font-display); border: 1.5px solid transparent; padding: 0; }
+.day.off { color: var(--line); }
+button.day { cursor: pointer; color: var(--ink); }
+button.day:hover { transform: translateY(-1px); }
+.day.new, .k-new { background: var(--bg); border-color: var(--line) !important; }
+.day.going, .k-going { background: var(--card); border-color: var(--pink) !important; border-style: dashed !important; }
+.day.won, .k-won { background: var(--green-bg); border-color: var(--green) !important; }
+.day.lost, .k-lost { background: var(--reveal-bg); border-color: var(--line) !important; color: var(--muted) !important; }
+.archive-key i { border: 1.5px solid transparent; }
+.day.here { box-shadow: 0 0 0 2px var(--focus); }
+
 /* ---------- Phone keyboard open ---------- */
 /* game.js adds .kb while typing on a phone. Everything from the date to the buttons fits above
    the keyboard: shorter squares (from --view-h, the height left) and answers without their compounds. */
@@ -467,17 +529,43 @@ body.kb .msg { order: -1; margin: 0 0 4px; min-height: 0; font-size: 13px; }
 <body>
 <main class="game">
   <header>
+    <div class="head-left">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu" aria-haspopup="menu" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
     <h1 aria-label="Ooverlapp"><span class="o1">O</span><span class="o2">O</span>ver<span class="join" aria-hidden="true">●</span>la<span class="p1">p</span><span class="p2">p</span></h1>
+    </div>
     <div class="head-btns">
       <button class="icon-btn" id="statsBtn" aria-label="Your stats" title="Stats">
         <svg viewBox="0 0 24 24" fill="currentColor"><rect x="3.5" y="12" width="4" height="8" rx="1.3"/><rect x="10" y="6" width="4" height="14" rx="1.3"/><rect x="16.5" y="9" width="4" height="11" rx="1.3"/></svg>
       </button>
-      <button class="icon-btn" id="themeBtn" aria-label="Switch to dark mode" title="Light / dark mode">
-        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
-        <svg class="moon" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1z"/></svg>
-      </button>
       <button class="icon-btn" id="helpBtn" aria-label="How to play">?</button>
     </div>
+
+    <!-- The menu (opened by the button at the top left) -->
+    <nav class="menu" id="menu" hidden aria-label="Menu">
+      <button class="menu-big" id="menuDaily" type="button">
+        <span class="menu-tile daily"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M9 15l2 2 4-4"/></svg></span>
+        <span><b>Daily</b><small id="menuDailySub">Today's puzzle</small></span>
+      </button>
+      <button class="menu-big" id="menuArchive" type="button">
+        <span class="menu-tile archive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></span>
+        <span><b>Puzzle archive</b><small>Play past days</small></span>
+      </button>
+      <hr>
+      <button class="menu-row" id="menuStats" type="button">
+        <span class="menu-ico"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3.5" y="12" width="4" height="8" rx="1.3"/><rect x="10" y="6" width="4" height="14" rx="1.3"/><rect x="16.5" y="9" width="4" height="11" rx="1.3"/></svg></span>Your stats
+      </button>
+      <button class="menu-row" id="menuHelp" type="button"><span class="menu-ico">?</span>How to play</button>
+      <hr>
+      <button class="menu-row menu-theme" id="themeBtn" type="button" aria-label="Switch to dark mode">
+        Theme <span class="menu-val"><span id="themeName">Light</span> <span aria-hidden="true">›</span></span>
+      </button>
+      <hr>
+      <div class="menu-foot">
+        <a id="menuMaker" href="https://rdchong.com" target="_blank" rel="noopener">Meet the maker ↗</a>
+      </div>
+    </nav>
   </header>
 
   <!-- Admin bar: hidden unless admin mode is on -->
@@ -532,6 +620,12 @@ body.kb .msg { order: -1; margin: 0 0 4px; min-height: 0; font-size: 13px; }
           <button class="primary" id="go" disabled>Guess</button>
         </form>
         <div class="msg" id="msg" aria-live="polite"></div>
+        <!-- The game's own keyboard, on touch screens only (the phone's keyboard stays closed) -->
+        <div class="keys" id="keys" aria-label="Keyboard">
+          <div class="key-row">Q W E R T Y U I O P</div>
+          <div class="key-row">A S D F G H J K L</div>
+          <div class="key-row">Z X C V B N M ⌫</div>
+        </div>
       </section>
 
       <section class="peek" id="peek" hidden aria-live="polite"></section>
@@ -539,9 +633,20 @@ body.kb .msg { order: -1; margin: 0 0 4px; min-height: 0; font-size: 13px; }
 
     </div>
   </div>
+
 </main>
 
 <!-- Dialogs -->
+<dialog id="archive" aria-labelledby="archiveTitle">
+  <button class="dialog-x" data-close aria-label="Close">×</button>
+  <h2 id="archiveTitle">Puzzle archive</h2>
+  <p class="archive-sub">Play any past day. Archive games don't change your streak.</p>
+  <div class="archive-key">
+    <span><i class="k-won"></i>Solved</span><span><i class="k-lost"></i>Out of tries</span><span><i class="k-going"></i>Started</span><span><i class="k-new"></i>Not played</span>
+  </div>
+  <div id="archiveBody"></div>
+</dialog>
+
 <dialog id="defDialog">
   <h2 id="defTitle"></h2>
   <div id="defBody"></div>
@@ -3519,7 +3624,7 @@ var OverlapDictionary = (function () {
   function renderAll() {
     $("helpGuesses").textContent = game.ATTEMPTS;
     $("date").textContent = Dates.fromIso(shownIso).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) +
-      (isPreview() ? " · preview" : "");
+      (shownIso > todayIso ? " · preview" : shownIso < todayIso ? " · archive" : "");
     renderStatus(); renderTimer(); renderGrid(); renderEntry();
     if (game.isOver()) recordResult();
     renderResults();
@@ -3919,7 +4024,8 @@ var OverlapDictionary = (function () {
   // Light is the default. A small script in index.html applies the saved theme before the page first shows.
   const isDark = () => document.documentElement.getAttribute("data-theme") === "dark";
   function syncThemeLabel() {
-    $("themeBtn").setAttribute("aria-label", isDark() ? "Switch to light mode" : "Switch to dark mode");
+    $("themeBtn").setAttribute("aria-label", isDark() ? "Theme: dark. Switch to light" : "Theme: light. Switch to dark");
+    $("themeName").textContent = isDark() ? "Dark" : "Light";
   }
   function toggleTheme() {
     const dark = !isDark();
@@ -3928,6 +4034,64 @@ var OverlapDictionary = (function () {
     Store.saveRaw(Store.KEYS.theme, dark ? "dark" : "light");
     syncThemeLabel();
   }
+
+  // ---------------------------------------------------------------------------
+  // Menu and puzzle archive
+  // ---------------------------------------------------------------------------
+
+  // Opens another day and puts it in the address, so a reload stays on it. Today has a plain address.
+  function goToDate(iso) {
+    openDate(iso);
+    try { history.replaceState(null, "", iso === todayIso ? location.pathname : "?date=" + iso); } catch (e) {}
+  }
+
+  function setMenu(open) {
+    $("menu").hidden = !open;
+    $("menuBtn").setAttribute("aria-expanded", String(open));
+    if (open) $("menuDailySub").textContent = shownIso === todayIso ? "Today's puzzle" : "Back to today's puzzle";
+  }
+  const menuThen = (fn) => () => { setMenu(false); fn(); };
+
+  // A day's state, read from its saved progress: "won", "lost", "going" or "new".
+  function dayState(iso) {
+    const puzzle = puzzleFor(iso);
+    const saved = Store.load(State.storageKey(iso, puzzle), null);
+    if (!saved) return "new";
+    const g = State.create(Engine, puzzle, saved);
+    if (g.isOver()) return g.isWon() ? "won" : "lost";
+    return g.attemptsUsed() || g.solvedCount() ? "going" : "new";
+  }
+
+  // The first day there's a puzzle for, up to yesterday, laid out as month calendars, newest first.
+  const ARCHIVE_START = DATED_PUZZLES.map((p) => p.date).filter(Boolean).sort()[0];
+  function renderArchive() {
+    const months = [];
+    for (let iso = Dates.addDays(todayIso, -1); iso >= ARCHIVE_START; iso = Dates.addDays(iso, -1)) {
+      const key = iso.slice(0, 7);
+      if (!months.length || months[months.length - 1].key !== key) months.push({ key, days: [] });
+      months[months.length - 1].days.push(iso);
+    }
+    if (!months.length) { $("archiveBody").innerHTML = '<p class="archive-sub">No past puzzles yet. Come back tomorrow!</p>'; return; }
+    $("archiveBody").innerHTML = months.map(({ key, days }) => {
+      const first = Dates.fromIso(key + "-01");
+      const label = first.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+      const lastDay = Math.max(...days.map((iso) => +iso.slice(8)));   // stop at the newest day, no empty weeks after it
+      const have = new Set(days);
+      let cells = "";
+      for (let i = 0; i < first.getDay(); i++) cells += "<span></span>";
+      for (let d = 1; d <= lastDay; d++) {
+        const iso = key + "-" + String(d).padStart(2, "0");
+        if (!have.has(iso)) { cells += `<span class="day off">${d}</span>`; continue; }
+        const st = dayState(iso);
+        const name = Dates.fromIso(iso).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+        const said = { won: "solved", lost: "out of tries", going: "started", new: "not played" }[st];
+        cells += `<button class="day ${st}${iso === shownIso ? " here" : ""}" data-day="${iso}" aria-label="${name}, ${said}">${d}</button>`;
+      }
+      return `<section class="month"><h3>${label}</h3><div class="cal">` +
+        ["S", "M", "T", "W", "T", "F", "S"].map((w) => `<span class="wk">${w}</span>`).join("") + cells + "</div></section>";
+    }).join("");
+  }
+  function openArchive() { renderArchive(); $("archive").showModal(); }
 
   // ---------------------------------------------------------------------------
   // 9. Admin mode
@@ -4057,10 +4221,46 @@ var OverlapDictionary = (function () {
     if (step) { e.preventDefault(); move(step[0], step[1]); }
   });
 
+  // The game's own keyboard. On a touch screen the phone's keyboard stays closed (inputmode="none"),
+  // so the board keeps its size; these keys type into the same hidden input.
+  const touch = window.matchMedia("(pointer: coarse)").matches;
+  document.documentElement.classList.toggle("touch", touch);
+  if (touch) $("input").setAttribute("inputmode", "none");
+  document.querySelectorAll(".key-row").forEach((row) => {
+    row.innerHTML = row.textContent.trim().split(" ").map((k) => k === "⌫"
+      ? '<button type="button" class="key wide" data-key="back" aria-label="Delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7z"/><path d="m12 9 5 6M17 9l-5 6"/></svg></button>'
+      : `<button type="button" class="key" data-key="${k}">${k}</button>`).join("");
+  });
+  $("keys").addEventListener("pointerdown", (e) => e.preventDefault());   // keep focus (and the caret) on the board
+  $("keys").addEventListener("click", (e) => {
+    const key = e.target.closest("[data-key]");
+    const input = $("input");
+    if (!key || input.disabled) return;
+    if (key.dataset.key === "back") input.value = input.value.slice(0, -1);
+    else if (input.value.length < input.maxLength) input.value += key.dataset.key;
+    input.dispatchEvent(new Event("input"));
+    focusInput();
+  });
+
   // Header buttons, dialogs, footer
   $("statsBtn").onclick = openStats;
-  $("themeBtn").onclick = toggleTheme;
+  $("themeBtn").onclick = toggleTheme;   // in the menu; the menu stays open so the change shows
+  $("menuBtn").onclick = (e) => { e.stopPropagation(); setMenu($("menu").hidden); };
+  document.addEventListener("click", (e) => { if (!$("menu").hidden && !$("menu").contains(e.target)) setMenu(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("menu").hidden) { setMenu(false); $("menuBtn").focus(); } });
+  $("menuDaily").onclick = menuThen(() => goToDate(todayIso));
+  $("menuArchive").onclick = menuThen(openArchive);
+  $("menuStats").onclick = menuThen(() => $("statsBtn").click());
+  $("menuHelp").onclick = menuThen(() => $("helpBtn").click());
+  $("menuMaker").onclick = () => setMenu(false);   // a plain link to rdchong.com, in a new tab
+  $("archiveBody").addEventListener("click", (e) => {
+    const day = e.target.closest("[data-day]");
+    if (!day) return;
+    $("archive").close();
+    goToDate(day.dataset.day);
+  });
   $("helpBtn").onclick = () => $("help").showModal();
+  // About the maker
   $("helpRarity").onclick = (e) => { e.preventDefault(); $("help").close(); openRarityGuide(); };
   document.querySelectorAll("[data-close]").forEach((button) => {
     button.onclick = () => button.closest("dialog").close();
