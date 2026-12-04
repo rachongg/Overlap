@@ -444,9 +444,8 @@ dialog .close-btn { width: 100%; padding: 12px; }
 
 /* ---------- Menu ---------- */
 header { position: relative; }
-.head-left { display: flex; align-items: center; gap: 12px; }
 .menu-btn svg { width: 19px; height: 19px; }
-.menu { position: absolute; top: calc(100% + 10px); left: 0; z-index: 30; width: min(300px, calc(100vw - 32px)); padding: 8px;
+.menu { position: absolute; top: calc(100% + 10px); right: 0; z-index: 30; width: min(300px, calc(100vw - 32px)); padding: 8px;
   background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow), 0 16px 40px rgba(43,40,38,.12); }
 .menu hr { border: 0; border-top: 1px solid var(--line); margin: 6px 6px; }
 .menu button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }

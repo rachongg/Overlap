@@ -460,9 +460,8 @@ dialog .close-btn { width: 100%; padding: 12px; }
 
 /* ---------- Menu ---------- */
 header { position: relative; }
-.head-left { display: flex; align-items: center; gap: 12px; }
 .menu-btn svg { width: 19px; height: 19px; }
-.menu { position: absolute; top: calc(100% + 10px); left: 0; z-index: 30; width: min(300px, calc(100vw - 32px)); padding: 8px;
+.menu { position: absolute; top: calc(100% + 10px); right: 0; z-index: 30; width: min(300px, calc(100vw - 32px)); padding: 8px;
   background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow), 0 16px 40px rgba(43,40,38,.12); }
 .menu hr { border: 0; border-top: 1px solid var(--line); margin: 6px 6px; }
 .menu button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }
@@ -529,20 +528,15 @@ body.kb .msg { order: -1; margin: 0 0 4px; min-height: 0; font-size: 13px; }
 <body>
 <main class="game">
   <header>
-    <div class="head-left">
-    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu" aria-haspopup="menu" aria-expanded="false">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-    </button>
     <h1 aria-label="Ooverlapp"><span class="o1">O</span><span class="o2">O</span>ver<span class="join" aria-hidden="true">●</span>la<span class="p1">p</span><span class="p2">p</span></h1>
-    </div>
     <div class="head-btns">
-      <button class="icon-btn" id="statsBtn" aria-label="Your stats" title="Stats">
-        <svg viewBox="0 0 24 24" fill="currentColor"><rect x="3.5" y="12" width="4" height="8" rx="1.3"/><rect x="10" y="6" width="4" height="14" rx="1.3"/><rect x="16.5" y="9" width="4" height="11" rx="1.3"/></svg>
-      </button>
       <button class="icon-btn" id="helpBtn" aria-label="How to play">?</button>
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu" aria-haspopup="menu" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
     </div>
 
-    <!-- The menu (opened by the button at the top left) -->
+    <!-- The menu (opened by the button at the top right) -->
     <nav class="menu" id="menu" hidden aria-label="Menu">
       <button class="menu-big" id="menuDaily" type="button">
         <span class="menu-tile daily"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M9 15l2 2 4-4"/></svg></span>
@@ -4062,7 +4056,7 @@ var OverlapDictionary = (function () {
     return g.attemptsUsed() || g.solvedCount() ? "going" : "new";
   }
 
-  // The first day there's a puzzle for, up to yesterday, laid out as month calendars, newest first.
+  // The first day there's a puzzle for, up to yesterday, laid out as month calendars, oldest first.
   const ARCHIVE_START = DATED_PUZZLES.map((p) => p.date).filter(Boolean).sort()[0];
   function renderArchive() {
     const months = [];
@@ -4071,6 +4065,7 @@ var OverlapDictionary = (function () {
       if (!months.length || months[months.length - 1].key !== key) months.push({ key, days: [] });
       months[months.length - 1].days.push(iso);
     }
+    months.reverse();   // oldest month first
     if (!months.length) { $("archiveBody").innerHTML = '<p class="archive-sub">No past puzzles yet. Come back tomorrow!</p>'; return; }
     $("archiveBody").innerHTML = months.map(({ key, days }) => {
       const first = Dates.fromIso(key + "-01");
@@ -4243,14 +4238,13 @@ var OverlapDictionary = (function () {
   });
 
   // Header buttons, dialogs, footer
-  $("statsBtn").onclick = openStats;
   $("themeBtn").onclick = toggleTheme;   // in the menu; the menu stays open so the change shows
   $("menuBtn").onclick = (e) => { e.stopPropagation(); setMenu($("menu").hidden); };
   document.addEventListener("click", (e) => { if (!$("menu").hidden && !$("menu").contains(e.target)) setMenu(false); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("menu").hidden) { setMenu(false); $("menuBtn").focus(); } });
   $("menuDaily").onclick = menuThen(() => goToDate(todayIso));
   $("menuArchive").onclick = menuThen(openArchive);
-  $("menuStats").onclick = menuThen(() => $("statsBtn").click());
+  $("menuStats").onclick = menuThen(openStats);
   $("menuHelp").onclick = menuThen(() => $("helpBtn").click());
   $("menuMaker").onclick = () => setMenu(false);   // a plain link to rdchong.com, in a new tab
   $("archiveBody").addEventListener("click", (e) => {

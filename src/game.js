@@ -662,7 +662,7 @@
     return g.attemptsUsed() || g.solvedCount() ? "going" : "new";
   }
 
-  // The first day there's a puzzle for, up to yesterday, laid out as month calendars, newest first.
+  // The first day there's a puzzle for, up to yesterday, laid out as month calendars, oldest first.
   const ARCHIVE_START = DATED_PUZZLES.map((p) => p.date).filter(Boolean).sort()[0];
   function renderArchive() {
     const months = [];
@@ -671,6 +671,7 @@
       if (!months.length || months[months.length - 1].key !== key) months.push({ key, days: [] });
       months[months.length - 1].days.push(iso);
     }
+    months.reverse();   // oldest month first
     if (!months.length) { $("archiveBody").innerHTML = '<p class="archive-sub">No past puzzles yet. Come back tomorrow!</p>'; return; }
     $("archiveBody").innerHTML = months.map(({ key, days }) => {
       const first = Dates.fromIso(key + "-01");
@@ -843,14 +844,13 @@
   });
 
   // Header buttons, dialogs, footer
-  $("statsBtn").onclick = openStats;
   $("themeBtn").onclick = toggleTheme;   // in the menu; the menu stays open so the change shows
   $("menuBtn").onclick = (e) => { e.stopPropagation(); setMenu($("menu").hidden); };
   document.addEventListener("click", (e) => { if (!$("menu").hidden && !$("menu").contains(e.target)) setMenu(false); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("menu").hidden) { setMenu(false); $("menuBtn").focus(); } });
   $("menuDaily").onclick = menuThen(() => goToDate(todayIso));
   $("menuArchive").onclick = menuThen(openArchive);
-  $("menuStats").onclick = menuThen(() => $("statsBtn").click());
+  $("menuStats").onclick = menuThen(openStats);
   $("menuHelp").onclick = menuThen(() => $("helpBtn").click());
   $("menuMaker").onclick = () => setMenu(false);   // a plain link to rdchong.com, in a new tab
   $("archiveBody").addEventListener("click", (e) => {
