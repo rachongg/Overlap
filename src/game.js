@@ -852,7 +852,7 @@
   $("menuArchive").onclick = menuThen(openArchive);
   $("menuStats").onclick = menuThen(openStats);
   $("menuHelp").onclick = menuThen(() => $("helpBtn").click());
-  $("menuMaker").onclick = () => setMenu(false);   // a plain link to rdchong.com, in a new tab
+  $("menuMaker").onclick = () => setTimeout(() => setMenu(false), 0);   // a link to rdchong.com in a new tab; close the menu after the tab opens
   $("archiveBody").addEventListener("click", (e) => {
     const day = e.target.closest("[data-day]");
     if (!day) return;
