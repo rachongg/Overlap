@@ -42,7 +42,7 @@
   color-scheme: light;
   --bg: #F9F6F1; --card: #FFFFFF; --ink: #2B2826; --muted: #6B6560; --line: #D9D4CC; --tile: #FFFEFC;
   --frame: #6B6560; --grid-frame: #D9D4CC; --cell-line: #D9D4CC; --accent: #3F3A36; --accent-ink: #FFFFFF; --focus: #D65F8C;
-  --pink: #E784A8; --dot: #B5654A; --typed: #A05238;   /* hearts and logo, header dots, the word being typed */
+  --pink: #E784A8; --dot: var(--pink); --typed: #A05238;   /* hearts and logo, header dots (same pink), the word being typed */
   --green: #5FAF6E; --green-bg: #DDF4D6; --yellow: #D9A23A; --yellow-bg: #FFF6CC;
   --red: #E2506E; --reveal-bg: #F0EADF;
   --r1: #FFDCE3; --r2: #FFE6CF; --r3: #FFF6CC; --r5: #CFF1EC; --r6: #D6E6FF; --r7: #E7DDFF; --r8: #FCDCF2; --r9: #F0EADF;
@@ -57,7 +57,7 @@
   color-scheme: dark;
   --bg: #1E1A24; --card: #2A2531; --ink: #F4ECF6; --muted: #B7A9C4; --line: #3A3243; --tile: #2F2937;
   --frame: #5E4F6A; --grid-frame: #463C50; --cell-line: #322B39; --accent: #F2A6C2; --accent-ink: #3A1626; --focus: #F2A6C2;
-  --pink: #F2A6C2; --dot: #F2A6C2; --typed: #F2A6C2;
+  --pink: #F2A6C2; --dot: var(--pink); --typed: #F2A6C2;
   --green: #8FD69B; --green-bg: #3E5640; --yellow: #F0CF6A; --yellow-bg: #5A5338;
   --red: #FF7F98; --reveal-bg: #332C3A;
   --r1: #7C5662; --r2: #7C6450; --r3: #767052; --r5: #4E6F6B; --r6: #556887; --r7: #675C85; --r8: #7A5674; --r9: #6A645B;
@@ -471,7 +471,7 @@ header { position: relative; }
 .menu-tile { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: #fff; }
 .menu-tile svg { width: 22px; height: 22px; }
 .menu-tile.daily { background: var(--pink); }
-.menu-tile.archive { background: var(--dot); }
+.menu-tile.archive { background: #B5654A; }   /* brown, so it stands apart from the pink Daily tile */
 .menu-row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 12px; font-size: 15px !important; font-weight: 700 !important; }
 .menu-ico { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--bg); font-weight: 800; font-family: var(--font-display); }
 .menu-ico svg { width: 16px; height: 16px; }
@@ -3312,7 +3312,8 @@ var OverlapStorage = (function () {
     theme: "overlap:theme",       // "dark" | "light" — read by the inline script in index.html, so stored unquoted
     stats: "overlap:stats",
     admin: "overlap:admin",
-    seenHelp: "overlap:seenHelp"
+    seenHelp: "overlap:seenHelp",
+    guessedOnce: "overlap:guessedOnce"   // set after the first guess: the "Type your word" tip stops showing
   };
 
   function store() {
@@ -3447,6 +3448,7 @@ var OverlapDictionary = (function () {
   // ---------------------------------------------------------------------------
 
   const todayIso = Dates.today();
+  const touch = window.matchMedia("(pointer: coarse)").matches;   // phone or tablet: gets the game's own keyboard
   let shownIso;                                     // the date on screen
   const isPreview = () => shownIso !== todayIso;    // ?date= and admin mode can show another day
 
@@ -3522,6 +3524,7 @@ var OverlapDictionary = (function () {
     if (selected === null || game.isOver()) return;
     const at = selected;
     const outcome = game.guess(at, $("input").value);
+    if (outcome.type !== "empty") Store.save(Store.KEYS.guessedOnce, true);
     const word = outcome.word;
 
     switch (outcome.type) {
@@ -3774,6 +3777,7 @@ var OverlapDictionary = (function () {
     }
 
     const word = Engine.norm(input.value);
+    showTypeTip(word);
     renderTyped();
     $("preview").innerHTML = previewHTML(game.rowHeader(selected), word) + previewHTML(game.colHeader(selected), word);
     input.disabled = false; button.disabled = !word;
@@ -3785,6 +3789,16 @@ var OverlapDictionary = (function () {
   // --- small feedback ---
 
   // The line by the buttons. kind: "good", "bad", "info" or "".
+  // On a computer, until the first guess ever: a quiet tip under the buttons that typing works.
+  // Phones and tablets don't need it: they have the game's keyboard.
+  const TYPE_TIP = "Type your word, then press Enter ↵";
+  function showTypeTip(word) {
+    const box = $("msg");
+    const want = !touch && !word && !Store.load(Store.KEYS.guessedOnce, false);
+    if (want && !box.textContent) setMessage(TYPE_TIP, "info");
+    else if (!want && box.textContent === TYPE_TIP) setMessage("", "");
+  }
+
   function setMessage(text, kind) { const box = $("msg"); box.textContent = text; box.className = "msg " + (kind || ""); }
 
   let toastTimer = null;
@@ -4218,7 +4232,6 @@ var OverlapDictionary = (function () {
 
   // The game's own keyboard. On a touch screen the phone's keyboard stays closed (inputmode="none"),
   // so the board keeps its size; these keys type into the same hidden input.
-  const touch = window.matchMedia("(pointer: coarse)").matches;
   document.documentElement.classList.toggle("touch", touch);
   if (touch) $("input").setAttribute("inputmode", "none");
   document.querySelectorAll(".key-row").forEach((row) => {

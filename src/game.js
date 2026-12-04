@@ -53,6 +53,7 @@
   // ---------------------------------------------------------------------------
 
   const todayIso = Dates.today();
+  const touch = window.matchMedia("(pointer: coarse)").matches;   // phone or tablet: gets the game's own keyboard
   let shownIso;                                     // the date on screen
   const isPreview = () => shownIso !== todayIso;    // ?date= and admin mode can show another day
 
@@ -128,6 +129,7 @@
     if (selected === null || game.isOver()) return;
     const at = selected;
     const outcome = game.guess(at, $("input").value);
+    if (outcome.type !== "empty") Store.save(Store.KEYS.guessedOnce, true);
     const word = outcome.word;
 
     switch (outcome.type) {
@@ -380,6 +382,7 @@
     }
 
     const word = Engine.norm(input.value);
+    showTypeTip(word);
     renderTyped();
     $("preview").innerHTML = previewHTML(game.rowHeader(selected), word) + previewHTML(game.colHeader(selected), word);
     input.disabled = false; button.disabled = !word;
@@ -391,6 +394,16 @@
   // --- small feedback ---
 
   // The line by the buttons. kind: "good", "bad", "info" or "".
+  // On a computer, until the first guess ever: a quiet tip under the buttons that typing works.
+  // Phones and tablets don't need it: they have the game's keyboard.
+  const TYPE_TIP = "Type your word, then press Enter ↵";
+  function showTypeTip(word) {
+    const box = $("msg");
+    const want = !touch && !word && !Store.load(Store.KEYS.guessedOnce, false);
+    if (want && !box.textContent) setMessage(TYPE_TIP, "info");
+    else if (!want && box.textContent === TYPE_TIP) setMessage("", "");
+  }
+
   function setMessage(text, kind) { const box = $("msg"); box.textContent = text; box.className = "msg " + (kind || ""); }
 
   let toastTimer = null;
@@ -824,7 +837,6 @@
 
   // The game's own keyboard. On a touch screen the phone's keyboard stays closed (inputmode="none"),
   // so the board keeps its size; these keys type into the same hidden input.
-  const touch = window.matchMedia("(pointer: coarse)").matches;
   document.documentElement.classList.toggle("touch", touch);
   if (touch) $("input").setAttribute("inputmode", "none");
   document.querySelectorAll(".key-row").forEach((row) => {

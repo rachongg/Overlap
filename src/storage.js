@@ -11,7 +11,8 @@ var OverlapStorage = (function () {
     theme: "overlap:theme",       // "dark" | "light" — read by the inline script in index.html, so stored unquoted
     stats: "overlap:stats",
     admin: "overlap:admin",
-    seenHelp: "overlap:seenHelp"
+    seenHelp: "overlap:seenHelp",
+    guessedOnce: "overlap:guessedOnce"   // set after the first guess: the "Type your word" tip stops showing
   };
 
   function store() {
