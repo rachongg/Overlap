@@ -114,14 +114,14 @@ test("arrow-key steps and first-open skip solved cells and wrap around", () => {
   assert.equal(g.step(0, -1, 0), 6); // up wraps to the bottom row
 });
 
-test("share text: grid of first-try / later / unsolved and the misses", () => {
+test("share text: grid of solved / unsolved and the misses", () => {
   const g = newGame();
   g.guess(0, "zzz");
   g.guess(0, "man");
   g.guess(1, "light");
   assert.equal(g.shareText("Nov 10"), [
-    "Overlap · Nov 10 — 2/9, 1 miss",
-    "🟨🟩⬜", "⬜⬜⬜", "⬜⬜⬜"
+    "Ooverlapp · Nov 10 — 2/9, 1 miss",
+    "🟩🟩⬜", "⬜⬜⬜", "⬜⬜⬜"
   ].join("\n"));
 });
 
@@ -139,4 +139,31 @@ test("storage key changes if the puzzle's headers change", () => {
   assert.equal(key, "overlap:2026-11-10:FIRE,HEAD,FOOT,SNOW,BACK,HAND");
   const edited = Object.assign({}, PUZZLE, { cols: [{ word: "BALL", dir: "post" }].concat(PUZZLE.cols.slice(1)) });
   assert.notEqual(S.storageKey("2026-11-10", edited), key);
+});
+
+test("a square solved after a hint counts as hinted and shares as yellow", () => {
+  const g = newGame();
+  assert.equal(g.usedHint(0), false);
+  g.useHint(0);
+  assert.equal(g.guess(0, g.cell(0).hint.word).type, "hit");
+  g.guess(1, "light");
+  assert.equal(g.usedHint(0), true);
+  assert.equal(g.usedHint(1), false);
+  assert.equal(g.shareText("Nov 10").split("\n")[1], "🟨🟩⬜");
+});
+
+test("the timer counts up, stops when the game is over, and starts at 0 for old saves", () => {
+  const g = newGame();
+  g.tick(); g.tick();
+  assert.equal(g.progress.seconds, 2);
+  g.progress.over = true;
+  g.tick();
+  assert.equal(g.progress.seconds, 2);
+
+  const old = plain(newGame().progress);
+  delete old.seconds;
+  assert.equal(newGame(old).progress.seconds, 0);
+  assert.equal(S.formatTime(0), "0:00");
+  assert.equal(S.formatTime(134), "2:14");
+  assert.equal(S.formatTime(3725), "1:02:05");
 });

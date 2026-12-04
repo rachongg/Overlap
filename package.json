@@ -10,6 +10,7 @@
   "scripts": {
     "start": "node tools/serve.js",
     "test": "node --test test/*.test.js",
+    "words": "node tools/words.js",
     "check": "node tools/check.js --quiet",
     "build": "node tools/bundle.js",
     "lock": "node tools/lock.js",

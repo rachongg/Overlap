@@ -4,15 +4,15 @@
      1. Colors and fonts      light theme, dark theme
      2. Page basics           body, shared buttons, badges
      3. Top bar               logo, stats / theme / help buttons
-     4. Puzzle info           date, title, attempt hearts
-     5. Board                 grid, headers, cells, rarity colors, legend
-     6. Entry box             typing a guess, messages
+     4. Puzzle info           date, hearts, timer, words being made
+     5. Board                 grid, headers, cells, typing in a cell
+     6. Entry                 Hint and Guess buttons, messages
      7. Results               end-of-game panel, share text, answer review
      8. Stats                 numbers and the misses chart
      9. Dialogs               how to play, rarity guide, stats
     10. Admin mode            admin bar, shown answers, accepted-answers list
-    11. Footer and toast
-    12. Desktop layout        board on the left, everything else on the right
+    11. Toast
+    12. Desktop layout        info above the board, buttons below, results on the right
 
    Where two rules could apply to the same element, the later one wins,
    so the order inside a section sometimes matters. Those spots are marked. */
@@ -20,16 +20,17 @@
 
 /* ---------- 1. Colors and fonts ---------- */
 
-/* Palette shared with Catdoku: soft lavender ink, pink accent, pastel region colors.
-   Light by default. The header button switches to dark. */
+/* Warm stone: cream page, near-white board, dark brown buttons, pink for the player's own things
+   (hearts, selected square). Light by default. The header button switches to dark. */
 :root {
   color-scheme: light;
-  --bg: #F7F1F6; --card: #FFFFFF; --ink: #43364F; --muted: #85779A; --line: #EADFEA; --tile: #FFFBF7;
-  --frame: #9C86A8; --grid-frame: #DCCFE3; --cell-line: #F3ECF3; --accent: #E784A8; --accent-ink: #FFFFFF; --focus: #E784A8;
+  --bg: #F9F6F1; --card: #FFFFFF; --ink: #2B2826; --muted: #6B6560; --line: #D9D4CC; --tile: #FFFEFC;
+  --frame: #6B6560; --grid-frame: #D9D4CC; --cell-line: #D9D4CC; --accent: #3F3A36; --accent-ink: #FFFFFF; --focus: #D65F8C;
+  --pink: #E784A8; --dot: #B5654A; --typed: #A05238;   /* hearts and logo, header dots, the word being typed */
   --green: #5FAF6E; --green-bg: #DDF4D6; --yellow: #D9A23A; --yellow-bg: #FFF6CC;
   --red: #E2506E; --reveal-bg: #F0EADF;
   --r1: #FFDCE3; --r2: #FFE6CF; --r3: #FFF6CC; --r5: #CFF1EC; --r6: #D6E6FF; --r7: #E7DDFF; --r8: #FCDCF2; --r9: #F0EADF;
-  --shadow: 0 1px 0 rgba(67,54,79,.04), 0 8px 24px rgba(180,140,190,.18);
+  --shadow: 0 1px 0 rgba(43,40,38,.03), 0 8px 24px rgba(43,40,38,.08);
   /* rarity backgrounds and borders: c = common, u = uncommon, r = rare, x = ultra rare */
   --rc-bg: #EBF8E6; --rc-bd: #8FCB99; --ru-bg: #E6EFFF; --ru-bd: #93B4EA;
   --rr-bg: #F1EBFF; --rr-bd: #B6A1EA; --rx-bg: #FFF4D9; --rx-bd: #E8C06A;
@@ -40,6 +41,7 @@
   color-scheme: dark;
   --bg: #1E1A24; --card: #2A2531; --ink: #F4ECF6; --muted: #B7A9C4; --line: #3A3243; --tile: #2F2937;
   --frame: #5E4F6A; --grid-frame: #463C50; --cell-line: #322B39; --accent: #F2A6C2; --accent-ink: #3A1626; --focus: #F2A6C2;
+  --pink: #F2A6C2; --dot: #F2A6C2; --typed: #F2A6C2;
   --green: #8FD69B; --green-bg: #3E5640; --yellow: #F0CF6A; --yellow-bg: #5A5338;
   --red: #FF7F98; --reveal-bg: #332C3A;
   --r1: #7C5662; --r2: #7C6450; --r3: #767052; --r5: #4E6F6B; --r6: #556887; --r7: #675C85; --r8: #7A5674; --r9: #6A645B;
@@ -49,7 +51,7 @@
 }
 
 /* A rarity class sets --t-bg / --t-bd ("this tier's" background and border) for whatever
-   it is put on: a solved cell, a badge, a legend swatch, a row of the rarity guide. */
+   it is put on: a badge, a row of the rarity guide. */
 .rar-common { --t-bg: var(--rc-bg); --t-bd: var(--rc-bd); }
 .rar-uncommon { --t-bg: var(--ru-bg); --t-bd: var(--ru-bd); }
 .rar-rare { --t-bg: var(--rr-bg); --t-bd: var(--rr-bd); }
@@ -64,7 +66,7 @@ body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink);
 .game { width: 100%; max-width: 480px; }
 button { font: inherit; color: inherit; cursor: pointer; }
 
-/* Shared buttons: pink "primary" and white "ghost" */
+/* Shared buttons: solid "primary" and white "ghost" */
 .primary { border: 0; border-radius: 12px; padding: 0 18px; font-weight: 800; font-size: 16px; background: var(--accent); color: var(--accent-ink); }
 .primary:disabled { opacity: .4; }
 .ghost { border: 0; background: var(--card); box-shadow: var(--shadow); border-radius: 12px; font-weight: 800; }
@@ -81,10 +83,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 header { display: flex; justify-content: space-between; align-items: center; }
 
-/* The logo: two overlapping O's */
+/* The logo: the doubled letters overlap. The inner O and p are pink; the dark O and the pink p sit in front;
+   the pink dot marks the join in "over·lap", like a compound word. */
 h1 { font-family: var(--font-display); font-weight: 800; font-size: 30px; margin: 0; letter-spacing: -0.01em; line-height: 1; }
-h1 .o2 { margin-left: -0.3em; color: var(--accent); mix-blend-mode: multiply; }
-:root[data-theme="dark"] h1 .o2 { mix-blend-mode: normal; opacity: .85; }
+h1 span { position: relative; display: inline-block; }
+h1 .o2, h1 .p1 { color: var(--pink); }
+h1 .o1, h1 .p1 { z-index: 1; }          /* the dark O and the pink p sit in front */
+h1 .o2 { margin-left: -0.36em; }
+h1 .p2 { margin-left: -0.22em; }
+h1 .join { color: var(--pink); font-size: 0.3em; margin: 0 0.08em; top: -0.9em; }
 
 .head-btns { display: flex; gap: 8px; }
 .icon-btn { border: 0; background: var(--card); box-shadow: var(--shadow); border-radius: 999px; width: 36px; height: 36px; font-weight: 800; color: var(--accent); }
@@ -98,20 +105,18 @@ h1 .o2 { margin-left: -0.3em; color: var(--accent); mix-blend-mode: multiply; }
 /* ---------- 4. Puzzle info ---------- */
 
 .layout { margin-top: 12px; }   /* space between the header and the game */
-.date { margin: 16px 0 4px; font-size: 11px; color: var(--muted); font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
-
-.intro { margin-bottom: 12px; }
-.intro .title { font-family: var(--font-display); font-weight: 800; font-size: 19px; }
-.intro .note { font-size: 14px; color: var(--muted); margin-top: 2px; }
-.note:empty, .intro .title:empty { display: none; }
+.date { margin: 14px 0 4px; font-family: var(--font-display); font-size: 17px; font-weight: 800; }
 
 /* Attempts indicator (the hearts) */
-.status { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; font-size: 13px; color: var(--muted); }
-.pips { display: flex; align-items: center; gap: 4px; flex: 1; height: 22px; }
+.status { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.timer { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-display); font-weight: 800; font-size: 17px; font-variant-numeric: tabular-nums; }
+.timer[hidden] { display: none; }
+.timer svg { width: 18px; height: 18px; color: var(--muted); }
+.pips { display: flex; align-items: center; gap: 0; margin-left: -2px; flex: 1; height: 28px; }
 /* Attempts: hearts. Filled = still yours, outline = used on a wrong word or hint. */
-.heart { display: inline-flex; width: 22px; height: 22px; }
+.heart { display: inline-flex; width: 26px; height: 26px; }
 .heart svg { width: 100%; height: 100%; }
-.heart.full svg { fill: var(--accent); stroke: var(--accent); stroke-width: 1; }
+.heart.full svg { fill: var(--pink); stroke: var(--pink); stroke-width: 1; }
 .heart.lost svg { fill: none; stroke: var(--frame); stroke-width: 1.6; }
 .heart.just-lost { animation: heart-lost .45s ease-out; }
 @keyframes heart-lost { 0% { transform: scale(1.25); } 60% { transform: scale(.8); } 100% { transform: scale(1); } }
@@ -119,37 +124,55 @@ h1 .o2 { margin-left: -0.3em; color: var(--accent); mix-blend-mode: multiply; }
 
 /* ---------- 5. Board ---------- */
 
+.board { position: relative; container-type: inline-size; }   /* lets the headers size themselves to the board (cqw below) */
 .grid { display: grid; gap: 6px; background: var(--tile); border-radius: 24px; padding: 12px; box-shadow: var(--shadow); }
 .corner { display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--muted); text-align: center; line-height: 1.2; }
 
 /* Headers along the top (.col) and down the left (.row) */
 .hdr { display: flex; align-items: center; justify-content: center; text-align: center; background: transparent;
-  border-radius: 12px; font-family: var(--font-display); font-weight: 800; font-size: 14px; letter-spacing: .03em; padding: 6px 2px; min-height: 44px; line-height: 1.1;
-  overflow-wrap: anywhere; min-width: 0; }
-.hdr.row { padding: 6px 4px; }
-.hdr.long { font-size: 12px; letter-spacing: .01em; }
+  border-radius: 12px; font-family: var(--font-display); font-weight: 800; letter-spacing: .03em; padding: 6px 2px;
+  /* --n = letters, --max = biggest size. A long word gets smaller so it and its dot stay on one line. */
+  --max: 14px; --room: 19cqw; font-size: min(var(--max), var(--room) / (var(--n, 5) * .78 + .94)); min-height: 44px; line-height: 1.1;
+  white-space: nowrap; min-width: 0; }
+.hdr.row { padding: 6px 2px; --room: 17.5cqw; }
+.hdr.long { --max: 12px; letter-spacing: .01em; }
 /* The dot marks which side the answer goes on: SUN● = SUN comes first. */
-.slot { display: inline-block; width: .5em; height: .5em; border-radius: 50%; background: var(--accent);
+.with-dot, .demo-h { white-space: nowrap; }   /* a word and its dot never split across two lines */
+.slot { display: inline-block; width: .5em; height: .5em; border-radius: 50%; background: var(--dot);
   margin: 0 .22em; vertical-align: .12em; font-size: inherit; overflow: hidden; text-indent: -99em; flex: none; }
 
 /* Cells */
 .cell { aspect-ratio: 1; border: 1.5px solid var(--cell-line); background: var(--card); border-radius: 14px; padding: 4px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; min-width: 0;
+  container-type: inline-size;   /* lets words size themselves to the cell (cqw below) */
   position: relative; transition: transform .12s, border-color .15s, background .2s; }
 .cell:hover:not(:disabled) { border-color: var(--muted); }
 .cell:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .cell:disabled { cursor: default; }
 /* inside a cell: .w the word, .c the two compounds, .tries one × per miss */
-.cell .w { font-family: var(--font-display); font-weight: 800; font-size: clamp(12px, 3.6vw, 17px); letter-spacing: .02em; word-break: break-word; }
+.cell .w { font-family: var(--font-display); font-weight: 800; letter-spacing: .02em; overflow-wrap: anywhere; line-height: 1.2; max-width: 100%;
+  font-size: clamp(10px, 92cqw / (var(--n, 5) * .74), 17px); }   /* --n = letters: longer words get smaller */
 .cell .c { font-size: clamp(9px, 2.4vw, 11px); color: var(--muted); margin-top: 2px; line-height: 1.25; }
 .cell .tries { font-size: 12px; color: var(--red); font-weight: 800; }
 
 /* Cell states. Order matters: a cell can be several of these at once and the later rule wins
-   (a selected solved cell keeps its rarity border). */
-.cell.sel { border-color: var(--focus); box-shadow: 0 0 0 2px var(--focus); }
-.cell.solved { background: var(--t-bg); border-color: var(--t-bd); }
+   (a selected solved cell keeps its own border). */
+.cell.sel { border-color: var(--focus); box-shadow: 0 0 0 1.5px var(--focus); }
+.cell.correct { background: var(--rc-bg); border-color: var(--rc-bd); }   /* solved: green */
+.cell.hinted { background: var(--rx-bg); border-color: var(--rx-bd); }    /* solved with a hint: yellow */
 .cell.revealed { background: var(--reveal-bg); border-style: dashed; }   /* game over: shows the key answer */
 .cell.revealed .w { color: var(--muted); }
+
+/* Typing: the cell draws the letters and a cursor, marks move to its edges */
+.cell.typing .hintpat { position: absolute; top: 6px; left: 0; right: 0; }
+.cell.typing .tries { position: absolute; bottom: 4px; left: 0; right: 0; }
+.cell .typed { white-space: nowrap; }
+.cell .typed.long { white-space: normal; }   /* 10+ letters: wraps onto two lines */
+.caret { display: inline-block; width: 2px; height: 1.15em; margin-left: 1px; vertical-align: -.2em; background: var(--focus); visibility: hidden; }
+.board:has(#input:focus) .caret { visibility: visible; animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+/* The real input: invisible, over the selected cell. 16px stops iPhones zooming in. */
+#input { position: absolute; opacity: 0; pointer-events: none; border: 0; padding: 0; font-size: 16px; text-align: center; }
 
 /* Cell animations. Order matters: pop wins if a cell has both. */
 @keyframes shake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-5px) } 75% { transform: translateX(5px) } }
@@ -158,35 +181,27 @@ h1 .o2 { margin-left: -0.3em; color: var(--accent); mix-blend-mode: multiply; }
 .pop { animation: pop .25s; }
 
 /* 4×4 grid: less room, so smaller headers and no compounds under the word */
-.grid.n4 .hdr { font-size: 12px; }
-.grid.n4 .hdr.long { font-size: 10.5px; }
-.grid.n4 .cell .c { display: none; }
-
-/* Rarity legend under the grid (a button that opens the rarity guide) */
-.legend { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 12px; margin: 10px auto 0; border: 0; background: none;
-  font-size: 12px; font-weight: 700; color: var(--muted); padding: 4px 8px; border-radius: 10px; }
-.legend:hover { background: var(--card); }
-.legend .sw { display: inline-flex; align-items: center; gap: 5px; }
-.legend .sw i { width: 12px; height: 12px; border-radius: 4px; background: var(--t-bg); box-shadow: inset 0 0 0 2px var(--t-bd); }
-.legend .info { color: var(--accent); font-weight: 800; }
+.grid.n4 .hdr { --max: 12px; --room: 14cqw; }
+.grid.n4 .hdr.long { --max: 10.5px; }
+.grid.n4 .cell .c:not(.alts) { display: none; }
 
 
-/* ---------- 6. Entry box ---------- */
+/* ---------- 6. Entry ---------- */
 
-.entry { margin-top: 14px; background: var(--card); border-radius: 18px; padding: 14px; box-shadow: var(--shadow); }
+/* The two compounds being made, under the hearts: SUN____ BACK____ */
+.preview { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font-family: var(--font-display); font-weight: 800; font-size: 15px; min-height: 30px; margin-bottom: 12px; }
+.preview[hidden] { display: none; }
+.preview span { background: var(--tile); border-radius: 10px; padding: 4px 10px; }
+.preview b { font-weight: 800; color: var(--typed); }
+.hint { color: var(--muted); font-family: var(--font-body); font-weight: 600; font-size: 14px; text-align: center; padding: 4px 0; }
 
-/* Preview of the two compounds being made: SUN____ BACK____ */
-.entry .preview { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font-family: var(--font-display); font-weight: 700; font-size: 15px; margin-bottom: 10px; }
-.entry .preview span { background: var(--bg); border-radius: 10px; padding: 4px 10px; }
-.entry .preview .blank { color: var(--accent); }
-.hint { color: var(--muted); font-size: 14px; text-align: center; padding: 8px 0; }
-
+.entry { margin-top: 14px; display: flex; flex-direction: column; }
+.entry[hidden] { display: none; }
 .entry form { display: flex; gap: 8px; }
-.entry input { flex: 1; min-width: 0; font: inherit; font-family: var(--font-display); font-size: 18px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
-  padding: 11px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); }
-.entry input:focus { outline: none; border-color: var(--focus); }
+.entry form[hidden] { display: none; }
+.entry form button { flex: 1; min-height: 48px; justify-content: center; }
 
-/* The line of feedback under the input */
+/* The line of feedback under the buttons */
 .msg { min-height: 20px; margin-top: 8px; font-size: 14px; text-align: center; }
 .msg.good { color: var(--green); }
 .msg.bad { color: var(--red); }
@@ -199,7 +214,11 @@ h1 .o2 { margin-left: -0.3em; color: var(--accent); mix-blend-mode: multiply; }
 .results h2 { margin: 0 0 4px; font-family: var(--font-display); font-weight: 800; font-size: 26px; }
 .results .sub { color: var(--muted); font-size: 14px; margin-bottom: 12px; }
 
-.share { font-family: var(--font-body); font-weight: 700; background: var(--bg); border-radius: 12px; padding: 12px; white-space: pre; font-size: 15px; line-height: 1.35; margin-bottom: 10px; }
+.share { font-family: var(--font-body); font-weight: 700; background: var(--bg); border-radius: 12px; padding: 12px; font-size: 15px; line-height: 1.35; margin-bottom: 10px; }
+/* The emoji squares, with a gap between them so each square's edge shows */
+.sq-grid { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.sq-row { display: flex; gap: 6px; }
+.sq-row span { line-height: 1; font-size: 22px; }
 .row-btns { display: flex; gap: 8px; }
 .row-btns button { flex: 1; padding: 11px; }
 
@@ -240,7 +259,7 @@ h1 .o2 { margin-left: -0.3em; color: var(--accent); mix-blend-mode: multiply; }
 /* ---------- 9. Dialogs ---------- */
 
 dialog { border: 0; box-shadow: var(--shadow); border-radius: 20px; background: var(--card); color: var(--ink); max-width: 420px; width: calc(100% - 32px); padding: 20px; }
-dialog::backdrop { background: rgba(67,54,79,.35); }
+dialog::backdrop { background: rgba(43,40,38,.35); }
 dialog h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 800; font-size: 26px; }
 dialog p, dialog li { font-size: 15px; line-height: 1.45; }
 dialog ul { padding-left: 18px; }
@@ -315,10 +334,8 @@ dialog .close-btn { width: 100%; padding: 12px; }
 .peek li.is-key .pw { color: var(--green); }
 
 
-/* ---------- 11. Footer and toast ---------- */
+/* ---------- 11. Toast ---------- */
 
-.foot { margin-top: 18px; text-align: center; font-size: 12px; color: var(--muted); }
-.foot button { border: 0; background: none; text-decoration: underline; color: var(--muted); font-size: 12px; }
 
 /* The small message that pops up at the top ("Copied") */
 .toast { position: fixed; left: 50%; top: 20px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px;
@@ -328,23 +345,49 @@ dialog .close-btn { width: 100%; padding: 12px; }
 
 /* ---------- 12. Desktop layout ---------- */
 
-/* On a wide window: board on the left, sized to the window height, everything else in a right column.
-   The page itself doesn't scroll. Long results scroll inside the right column.
-   On a phone none of this applies and the page is one scrolling column. */
-@media (min-width: 880px) and (min-height: 520px) {
-  body { padding: 20px 28px; height: 100dvh; overflow: hidden; }
-  .game { max-width: 1040px; display: flex; flex-direction: column; height: 100%; }
-  .layout { flex: 1; min-height: 0; display: grid; grid-template-columns: auto minmax(320px, 400px);
-    grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "board info" "board panel"; column-gap: 36px; margin-top: 40px; }
-  .board { grid-area: board; width: min(600px, calc((100dvh - 270px) * 1.2), calc(100vw - 500px)); align-self: start; }
+/* On a wide, tall window: date, hearts, timer and word blanks above the board, Hint and Guess below it.
+   When the game is over, the results go to the right of the board and scroll in their own column.
+   In a short or narrow window none of this applies and the page is one scrolling column, like on a phone. */
+@media (min-width: 880px) and (min-height: 640px) {
+  body { padding: 20px 28px; min-height: 100dvh; }
+  /* --around = the height of everything except the board; --board = the board's width */
+  .game { --around: 334px; --board: min(820px, calc((100dvh - var(--around)) * 1.15));
+    max-width: 1120px; min-height: calc(100dvh - 40px); display: flex; flex-direction: column; }
+  /* The auto margins center the game up and down */
+  .layout { margin-block: auto; display: grid; justify-content: center; grid-template-columns: var(--board);
+    grid-template-areas: "info" "board" "panel"; }
+  .board { grid-area: board; }
+
+  /* Date, then hearts and timer, then word blanks */
   .info { grid-area: info; }
-  .info .date { margin-top: 4px; }
-  .panel { grid-area: panel; min-height: 0; overflow-y: auto; padding: 0 6px 12px; margin: 0 -6px; scrollbar-width: thin; }
-  .panel .entry { margin-top: 4px; }
+  .info .date { margin: 0 0 4px; }
+  .info .status { margin: 0; }
+  .info .preview { justify-content: center; margin: 6px 0 12px; }
+
+  .panel { grid-area: panel; min-width: 0; }
+  .msg { min-height: 40px; }   /* room for a two-line message, so nothing jumps when one appears */
+
+  /* Game over: results beside the board. contain: size = they scroll instead of making the page taller. */
+  .layout:has(.results:not([hidden])) { grid-template-columns: var(--board) minmax(320px, 400px); column-gap: 40px;
+    grid-template-areas: "info panel" "board panel"; }
+  .game:has(.results:not([hidden])) { --around: 248px; --board: min(700px, calc((100dvh - var(--around)) * 1.15), calc(100vw - 420px)); }
+  .layout:has(.results:not([hidden])) .info { margin-bottom: 12px; }
+  .layout:has(.results:not([hidden])) .panel { contain: size; display: flex; flex-direction: column; }
+  /* The cards scroll, not the panel: a scrolling panel would cut their shadows off at its edges */
+  .layout:has(.results:not([hidden])) :is(.results, .peek) { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  .layout:has(.results:not([hidden])) .results { margin-top: 0; }
+  .layout:has(.results:not([hidden])) .peek { margin: 0 0 16px; }
+
+  /* Bigger text, sized from the board's width */
+  .hdr { --max: clamp(14px, 2.7cqw, 22px); }
+  .hdr.long { --max: clamp(12px, 2.4cqw, 19px); }
+  .corner { font-size: clamp(11px, 1.8cqw, 15px); }
+  .cell .w { font-size: clamp(10px, 92cqw / (var(--n, 5) * .74), 24px); }
+  .cell .c { font-size: clamp(9px, 7.5cqw, 14px); }
 }
 
 /* Hints */
-/* Hint button: sits between the input and Guess */
+/* Hint button, beside Guess */
 .hint-btn { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 0 13px; border-radius: 12px;
   border: 1.5px solid var(--line); background: var(--card); color: var(--ink); font-weight: 800; font-size: 15px; }
 .hint-btn svg { width: 18px; height: 18px; color: var(--yellow); }
@@ -378,9 +421,28 @@ dialog .close-btn { width: 100%; padding: 12px; }
 .compound-note { font-size: 13px; color: var(--muted); margin: -6px 0 14px; line-height: 1.4; }
 .tips .badge { margin-left: 2px; }
 .cell-trash { position: absolute; top: 5px; right: 5px; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center;
-  color: var(--muted); background: var(--card); box-shadow: 0 1px 3px rgba(67,54,79,.18); cursor: pointer; }
+  color: var(--muted); background: var(--card); box-shadow: 0 1px 3px rgba(43,40,38,.18); cursor: pointer; }
 .cell-trash svg { width: 15px; height: 15px; }
 .cell-trash:hover { color: var(--red); }
 
 /* A toast placed over the middle of the board (e.g. "You already guessed this word") */
 .toast.on-board { transform: translate(-50%, -50%); font-size: 16px; padding: 12px 20px; z-index: 20; white-space: nowrap; }
+
+/* ---------- Phone keyboard open ---------- */
+/* game.js adds .kb while typing on a phone. Everything from the date to the buttons fits above
+   the keyboard: shorter squares (from --view-h, the height left) and answers without their compounds. */
+body.kb { padding-top: 8px; padding-bottom: 0; }
+body.kb .layout { margin-top: 0; }
+body.kb .date { margin: 4px 0 0; font-size: 15px; }
+body.kb .status { margin-bottom: 4px; }
+body.kb .preview { margin-bottom: 6px; }
+body.kb .grid { padding: 8px 12px; gap: 5px; }
+body.kb .hdr { min-height: 24px; padding: 2px; }
+body.kb .corner br, body.kb .cell .c { display: none; }
+body.kb .corner { font-size: 10px; }
+body.kb .cell { aspect-ratio: auto; height: clamp(38px, calc((var(--view-h, 420px) - 270px) / 3), 64px); }
+body.kb .cell.typing .hintpat { top: 1px; font-size: 10px; }
+body.kb .cell.typing .tries { bottom: 0; font-size: 10px; line-height: 1.1; }
+body.kb .entry { margin-top: 8px; }
+body.kb .entry form button { min-height: 44px; }
+body.kb .msg { order: -1; margin: 0 0 4px; min-height: 0; font-size: 13px; }

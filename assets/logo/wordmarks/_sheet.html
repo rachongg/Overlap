@@ -1,0 +1,143 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wordmark ideas</title>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #2B2826; --pink: #E784A8; --rose: #B04A74; --bg: #F9F6F1; }
+  body { margin: 0; background: #fff; font: 14px system-ui; color: #6B6560; }
+  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; padding: 12px; }
+  figure { margin: 0; background: var(--bg); border-radius: 12px; padding: 28px 16px 16px; text-align: center; }
+  figcaption b { display: block; color: var(--ink); font-size: 15px; margin-bottom: 2px; }
+  .wm { font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800; font-size: 60px; line-height: 1.25;
+        color: var(--ink); letter-spacing: -0.01em; height: 96px; display: flex; align-items: center; justify-content: center; }
+  .wm span { display: inline-block; position: relative; }
+  .pk { color: var(--pink); }
+  .ov { margin-left: -0.42em; }            /* second O slides over the first */
+  .ovp { margin-left: -0.34em; }           /* second p slides over the first */
+  .mul { mix-blend-mode: multiply; }
+  .front { z-index: 1; }
+  .gap { -webkit-text-stroke: 0.08em var(--bg); paint-order: stroke fill; }
+  .wm .weave { position: absolute; left: 0; top: 0; clip-path: inset(52% 0 0 40%); z-index: 2; }
+  .wm .weavep { position: absolute; left: 0; top: 0; clip-path: inset(62% 0 0 45%); z-index: 2; }
+  .caps { letter-spacing: 0.01em; }
+  .lower { letter-spacing: -0.02em; }
+  .shadow { position: relative; }
+  .shadow::before { content: attr(data-t); position: absolute; left: 0.07em; top: 0.06em; color: var(--pink); z-index: -1; }
+  .shadow { z-index: 0; isolation: isolate; }
+  .rosepk { color: var(--rose); }
+  .dot { color: var(--pink); font-size: 0.5em; margin: 0 0.05em; position: relative; top: -0.05em; }
+  .outline { color: transparent; -webkit-text-stroke: 0.07em var(--ink); }
+  .raise { position: relative; top: -0.22em; }
+  .tiles { gap: 0; font-size: 40px; }
+  .tiles span { width: 1.15em; height: 1.3em; line-height: 1.3em; border-radius: 0.25em; background: #fff;
+    border: 0.06em solid #D9D4CC; margin: 0 0.04em; text-align: center; }
+  .tiles .t2 { margin-left: -0.32em; box-shadow: -0.06em 0 0 var(--bg); background: var(--pink); border-color: var(--pink); color: #fff; }
+  .split .lap { color: var(--pink); }
+  .jdot { color: var(--pink); font-size: 0.42em; margin: 0 0.08em; position: relative; top: -0.06em; }
+  .pill { background: var(--pink); color: #fff; border-radius: 999px; padding: 0.02em 0.4em 0.08em; font-size: 48px; }
+  .pill .dk { color: var(--ink); mix-blend-mode: multiply; }
+  .stack { flex-direction: column; line-height: 0.92; font-size: 50px; height: 110px; }
+  .hl { background: linear-gradient(transparent 55%, var(--pink) 55%, var(--pink) 90%, transparent 90%); padding: 0 0.04em; }
+  .url { font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800; font-size: 18px; color: var(--ink); margin-top: 4px; letter-spacing: .02em; }
+  .url .pk { color: var(--pink); }
+  h2 { font: 800 18px system-ui; color: var(--ink); margin: 24px 12px 0; }
+</style>
+<main>
+  <figure><div class="wm"><span>O</span><span class="pk ov mul">O</span>verla<span>p</span><span class="pk ovp mul">p</span></div>
+    <figcaption><b>1 · Matching ends</b>The current OO overlap, repeated on the pp. Simple and consistent.</figcaption></figure>
+
+  <figure><div class="wm"><span>O</span><span class="pk ov mul">O</span>verla<span class="pk">p</span><span class="ovp front">p</span></div>
+    <figcaption><b>2 · Mirrored ends</b>Pink peeks out on the right of OO and on the left of pp, so the ends face each other.</figcaption></figure>
+
+  <figure><div class="wm"><span>O<span class="weave gap">O</span></span><span class="pk ov gap">O</span>verla<span>p<span class="weavep gap">p</span></span><span class="pk ovp gap">p</span></div>
+    <figcaption><b>3 · Linked ends</b>Both pairs link like chain links: over at the top, under at the bottom.</figcaption></figure>
+
+  <figure><div class="wm caps"><span>O</span><span class="pk ov mul">O</span>VERLA<span>P</span><span class="pk mul" style="margin-left:-0.36em">P</span></div>
+    <figcaption><b>4 · All caps</b>Louder and more logo-like. The PP overlap reads clearly in capitals.</figcaption></figure>
+
+  <figure><div class="wm lower"><span>o</span><span class="pk mul" style="margin-left:-0.36em">o</span>verla<span>p</span><span class="pk ovp mul">p</span></div>
+    <figcaption><b>5 · All lowercase</b>Softer and friendlier, like a casual word game.</figcaption></figure>
+
+  <figure><div class="wm"><span class="pk">O</span><span class="rosepk ov mul">O</span>verla<span class="pk">p</span><span class="rosepk ovp mul">p</span></div>
+    <figcaption><b>6 · Pink pairs</b>Both doubles in two shades of pink, with no black at the ends.</figcaption></figure>
+
+  <figure><div class="wm"><span class="shadow" data-t="Ooverlapp">Ooverlapp</span></div>
+    <figcaption><b>7 · Whole-word shadow</b>A pink copy of the whole name sits just behind it: the entire word overlaps.</figcaption></figure>
+
+  <figure><div class="wm"><span class="pk">O</span><span class="pk" style="margin-left:-0.12em">O</span>verla<span class="pk">p</span><span class="pk" style="margin-left:-0.1em">p</span></div>
+    <figcaption><b>8 · Touching doubles</b>No overlap: the doubles are pink and kissing. Calmer, easier to read.</figcaption></figure>
+
+  <figure><div class="wm">O<span class="pk ov mul">O</span>ver<span class="jdot">●</span>la<span>p</span><span class="pk ovp mul">p</span></div>
+    <figcaption><b>9 · Compound dot</b>"Overlap" is itself a compound (over + lap). The game's pink dot marks the join.</figcaption></figure>
+
+  <figure><div class="wm split">O<span class="pk ov mul">O</span>ver<span class="lap">la<span>p</span><span class="ovp" style="color:var(--ink);mix-blend-mode:multiply">p</span></span></div>
+    <figcaption><b>10 · Two halves</b>"Oover" in dark, "lapp" in pink. The colors swap on the double p.</figcaption></figure>
+
+  <figure><div class="wm"><span class="outline">O</span><span class="pk ov">O</span>verla<span class="outline">p</span><span class="pk ovp">p</span></div>
+    <figcaption><b>11 · Outline and fill</b>The first of each pair is an outline, so you can see the second letter through it.</figcaption></figure>
+
+  <figure><div class="wm"><span>O</span><span class="pk ov mul raise">O</span>verla<span>p</span><span class="pk ovp mul raise">p</span></div>
+    <figcaption><b>12 · Stepped doubles</b>The pink letter steps up as it overlaps, for a bouncier feel.</figcaption></figure>
+
+  <figure><div class="wm tiles"><span>O</span><span class="t2">O</span><span>V</span><span>E</span><span>R</span><span>L</span><span>A</span><span>P</span><span class="t2">P</span></div>
+    <figcaption><b>13 · Game tiles</b>Each letter sits on a tile like the board; the double tiles overlap in pink.</figcaption></figure>
+
+  <figure><div class="wm"><span class="pill">O<span class="dk ov">O</span>verla<span>p</span><span class="dk ovp">p</span></span></div>
+    <figcaption><b>14 · Pink badge</b>The name in white on a pink pill, with the second O and p in dark. Works as a sticker or a button.</figcaption></figure>
+
+  <figure><div class="wm stack"><div>O<span class="pk ov mul">O</span>VER</div><div>LA<span>P</span><span class="pk mul" style="margin-left:-0.36em">P</span></div></div>
+    <figcaption><b>15 · Stacked</b>OOVER over LAPP on two lines, so the doubles sit at opposite corners. Good for square spaces.</figcaption></figure>
+
+  <figure><div class="wm"><span>O</span><span class="pk ov mul">O</span><span class="hl">verla</span><span>p</span><span class="pk ovp mul">p</span></div>
+    <figcaption><b>16 · Highlighter</b>A pink marker stroke under the middle, like circling a word in a puzzle book.</figcaption></figure>
+</main><h2>9c-1 with just the O and p swapped</h2>
+<main>
+  <figure><div class="wm"><span style="color:var(--ink);">O</span><span style="color:var(--pink);margin-left:-0.22em;position:relative;z-index:1">O</span><span style="color:var(--ink)">ver</span><span class="jdot" style="color:var(--pink);">●</span><span style="color:var(--ink)">la</span><span style="color:var(--pink);position:relative;z-index:1">p</span><span style="color:var(--ink);margin-left:-0.16em;">p</span></div><figcaption><b>O and p swapped · Pink on top</b>The outer O and p are dark; the inner O and p are pink and sit on top.</figcaption></figure>
+  <figure><div class="wm"><span style="color:var(--ink);position:relative;z-index:1">O</span><span style="color:var(--pink);margin-left:-0.22em;">O</span><span style="color:var(--ink)">ver</span><span class="jdot" style="color:var(--pink);">●</span><span style="color:var(--ink)">la</span><span style="color:var(--pink);">p</span><span style="color:var(--ink);margin-left:-0.16em;position:relative;z-index:1">p</span></div><figcaption><b>O and p swapped · Dark on top</b>Same colors, but the dark outer letters sit in front.</figcaption></figure>
+  <figure><div class="wm"><span style="color:var(--ink);">O</span><span style="color:var(--pink);margin-left:-0.22em;position:relative;z-index:1">O</span><span style="color:var(--ink)">ver</span><span class="jdot" style="color:var(--pink);font-size:0.3em;top:-0.1em">●</span><span style="color:var(--ink)">la</span><span style="color:var(--pink);position:relative;z-index:1">p</span><span style="color:var(--ink);margin-left:-0.16em;">p</span></div><figcaption><b>O and p swapped · Smaller dot</b>Pink on top, with the quieter dot.</figcaption></figure>
+  <figure><div class="wm"><span style="color:var(--ink);">O</span><span style="color:var(--pink);margin-left:-0.22em;position:relative;z-index:1">O</span><span style="color:var(--ink)">ver</span><span class="jdot" style="color:var(--ink);">●</span><span style="color:var(--ink)">la</span><span style="color:var(--pink);position:relative;z-index:1">p</span><span style="color:var(--ink);margin-left:-0.16em;">p</span></div><figcaption><b>O and p swapped · Dark dot</b>Pink only on the inner O and p.</figcaption></figure>
+  <figure><div class="wm" style="flex-direction:column;height:120px"><div><span style="color:var(--ink);">O</span><span style="color:var(--pink);margin-left:-0.22em;position:relative;z-index:1">O</span><span style="color:var(--ink)">ver</span><span class="jdot" style="color:var(--pink);top:-0.55em">●</span><span style="color:var(--ink)">la</span><span style="color:var(--pink);position:relative;z-index:1">p</span><span style="color:var(--ink);margin-left:-0.16em;">p</span></div><div class="url">o<span class="pk">o</span>verla<span class="pk">p</span>p.com</div></div><figcaption><b>With the address</b>The pink letters in the address are the doubled ones.</figcaption></figure>
+  <figure><div style="display:flex;flex-direction:column;gap:14px;align-items:center"><div class="wm" style="font-size:30px;height:auto"><span style="color:var(--ink);">O</span><span style="color:var(--pink);margin-left:-0.22em;position:relative;z-index:1">O</span><span style="color:var(--ink)">ver</span><span class="jdot" style="color:var(--pink);">●</span><span style="color:var(--ink)">la</span><span style="color:var(--pink);position:relative;z-index:1">p</span><span style="color:var(--ink);margin-left:-0.16em;">p</span></div><div class="wm" style="font-size:20px;height:auto"><span style="color:var(--ink);">O</span><span style="color:var(--pink);margin-left:-0.22em;position:relative;z-index:1">O</span><span style="color:var(--ink)">ver</span><span class="jdot" style="color:var(--pink);">●</span><span style="color:var(--ink)">la</span><span style="color:var(--pink);position:relative;z-index:1">p</span><span style="color:var(--ink);margin-left:-0.16em;">p</span></div></div><figcaption><b>At real sizes</b>30px (game title) and 20px.</figcaption></figure>
+  <figure style="background:#1E1A24"><div class="wm"><span style="color:#F4ECF6;">O</span><span style="color:#F2A6C2;margin-left:-0.22em;position:relative;z-index:1">O</span><span style="color:#F4ECF6">ver</span><span class="jdot" style="color:#F2A6C2;">●</span><span style="color:#F4ECF6">la</span><span style="color:#F2A6C2;position:relative;z-index:1">p</span><span style="color:#F4ECF6;margin-left:-0.16em;">p</span></div><figcaption style="color:#B7A9C4"><b style="color:#F4ECF6">In dark mode</b>With the game's dark theme.</figcaption></figure>
+  <figure><div class="wm"><span style="color:var(--pink);">O</span><span style="color:var(--ink);margin-left:-0.22em;position:relative;z-index:1">O</span><span style="color:var(--ink)">ver</span><span class="jdot" style="color:var(--pink);">●</span><span style="color:var(--ink)">la</span><span style="color:var(--ink);position:relative;z-index:1">p</span><span style="color:var(--pink);margin-left:-0.16em;">p</span></div><figcaption><b>9c-1 · Before the swap</b>For comparison.</figcaption></figure>
+</main>
+<h2>9c with overlap</h2>
+<main>
+  <figure><div class="wm"><span class="pk" style="">O</span><span style="margin-left:-0.1em;position:relative;z-index:1;">O</span>ver<span class="jdot" style="">●</span>la<span style="position:relative;z-index:1">p</span><span class="pk" style="margin-left:-0.08em;">p</span></div><figcaption><b>9c · Original</b>For comparison: the pink letters barely touch.</figcaption></figure>
+  <figure><div class="wm"><span class="pk" style="">O</span><span style="margin-left:-0.22em;position:relative;z-index:1;">O</span>ver<span class="jdot" style="">●</span>la<span style="position:relative;z-index:1">p</span><span class="pk" style="margin-left:-0.16em;">p</span></div><figcaption><b>9c-1 · Some overlap</b>Both pink letters tuck under their dark neighbors, so each reads as half of a pair.</figcaption></figure>
+  <figure><div class="wm"><span class="pk" style="">O</span><span style="margin-left:-0.32em;position:relative;z-index:1;">O</span>ver<span class="jdot" style="">●</span>la<span style="position:relative;z-index:1">p</span><span class="pk" style="margin-left:-0.24em;">p</span></div><figcaption><b>9c-2 · More overlap</b>Close to the current logo. The pink letters clearly belong to the doubles.</figcaption></figure>
+  <figure><div class="wm"><span class="pk" style="position:relative;z-index:1">O</span><span style="margin-left:-0.22em;">O</span>ver<span class="jdot" style="">●</span>la<span style="position:relative;z-index:1;">p</span><span class="pk" style="margin-left:-0.16em;">p</span></div><figcaption><b>9c-3 · Pink in front</b>The pink letters sit on top, so the outer letters lead.</figcaption></figure>
+  <figure><div class="wm"><span class="pk" style="">O</span><span style="margin-left:-0.22em;position:relative;z-index:1;">O</span>ver<span class="jdot" style="font-size:0.3em;top:-0.1em">●</span>la<span style="position:relative;z-index:1">p</span><span class="pk" style="margin-left:-0.16em;">p</span></div><figcaption><b>9c-4 · Some overlap, smaller dot</b>9c-1 with the quieter dot.</figcaption></figure>
+  <figure><div class="wm" style="flex-direction:column;height:120px"><div><span class="pk" style="">O</span><span style="margin-left:-0.22em;position:relative;z-index:1;">O</span>ver<span class="jdot" style="top:-0.55em">●</span>la<span style="position:relative;z-index:1">p</span><span class="pk" style="margin-left:-0.16em;">p</span></div><div class="url"><span class="pk">o</span>overla<span>p</span><span class="pk">p</span>.com</div></div><figcaption><b>9c-1 with the address</b>Same pink letters in the address, so the extra O and p are obvious.</figcaption></figure>
+  <figure><div style="display:flex;flex-direction:column;gap:14px;align-items:center"><div class="wm" style="font-size:30px;height:auto"><span class="pk" style="">O</span><span style="margin-left:-0.22em;position:relative;z-index:1;">O</span>ver<span class="jdot" style="">●</span>la<span style="position:relative;z-index:1">p</span><span class="pk" style="margin-left:-0.16em;">p</span></div><div class="wm" style="font-size:20px;height:auto"><span class="pk" style="">O</span><span style="margin-left:-0.22em;position:relative;z-index:1;">O</span>ver<span class="jdot" style="">●</span>la<span style="position:relative;z-index:1">p</span><span class="pk" style="margin-left:-0.16em;">p</span></div></div><figcaption><b>9c-1 at real sizes</b>30px (game title) and 20px.</figcaption></figure>
+  <figure style="background:#1E1A24"><div class="wm" style="color:#F4ECF6"><span style="color:#F2A6C2">O</span><span style="margin-left:-0.22em;position:relative;z-index:1">O</span>ver<span class="jdot" style="color:#F2A6C2">●</span>la<span style="position:relative;z-index:1">p</span><span style="margin-left:-0.16em;color:#F2A6C2">p</span></div><figcaption style="color:#B7A9C4"><b style="color:#F4ECF6">9c-1 in dark mode</b>With the game's dark theme.</figcaption></figure>
+</main>
+<h2>9a refinements</h2>
+<main>
+  <figure><div class="wm">O<span class="pk mul" style="margin-left:-0.2em">O</span>ver<span class="jdot" style="">●</span>la<span>p</span><span class="pk mul" style="margin-left:-0.14em">p</span></div><figcaption><b>9a · Original</b>For comparison.</figcaption></figure>
+  <figure><div class="wm">O<span class="pk mul" style="margin-left:-0.28em">O</span>ver<span class="jdot" style="">●</span>la<span>p</span><span class="pk mul" style="margin-left:-0.2em">p</span></div><figcaption><b>9a-1 · A little more overlap</b>Closer to the current logo, but you can still see two of each.</figcaption></figure>
+  <figure><div class="wm">O<span class="pk mul" style="margin-left:-0.12em">O</span>ver<span class="jdot" style="">●</span>la<span>p</span><span class="pk mul" style="margin-left:-0.08em">p</span></div><figcaption><b>9a-2 · A little less overlap</b>The doubles barely kiss. The easiest to read.</figcaption></figure>
+  <figure><div class="wm">O<span class="pk mul" style="margin-left:-0.2em">O</span>ver<span class="jdot" style="font-size:0.3em;top:-0.1em">●</span>la<span>p</span><span class="pk mul" style="margin-left:-0.14em">p</span></div><figcaption><b>9a-3 · Smaller dot</b>The dot is quieter, so the word reads as one word first.</figcaption></figure>
+  <figure><div class="wm">O<span class="pk mul" style="margin-left:-0.2em">O</span>ver<span class="jdot" style="font-size:0.3em;top:-1.05em;margin:0 -0.02em">●</span>la<span>p</span><span class="pk mul" style="margin-left:-0.14em">p</span></div><figcaption><b>9a-4 · Raised dot</b>The dot floats above the join like the dot over an i.</figcaption></figure>
+  <figure><div class="wm">O<span class="pk mul" style="margin-left:-0.2em">O</span>ver<span class="jdot" style="color:var(--ink)">●</span>la<span>p</span><span class="pk mul" style="margin-left:-0.14em">p</span></div><figcaption><b>9a-5 · Dark dot</b>Only the doubles are pink; the dot matches the letters.</figcaption></figure>
+  <figure><div class="wm">O<span class="pk " style="margin-left:-0.2em">O</span>ver<span class="jdot" style="">●</span>la<span>p</span><span class="pk " style="margin-left:-0.14em">p</span></div><figcaption><b>9a-6 · Pink on top</b>The pink letters sit in front instead of blending behind.</figcaption></figure>
+  <figure><div style="display:flex;flex-direction:column;gap:14px;align-items:center"><div class="wm" style="font-size:30px;height:auto">O<span class="pk mul" style="margin-left:-0.2em">O</span>ver<span class="jdot" style="">●</span>la<span>p</span><span class="pk mul" style="margin-left:-0.14em">p</span></div><div class="wm" style="font-size:20px;height:auto">O<span class="pk mul" style="margin-left:-0.2em">O</span>ver<span class="jdot" style="">●</span>la<span>p</span><span class="pk mul" style="margin-left:-0.14em">p</span></div></div><figcaption><b>9a at real sizes</b>30px is the size of the title in the game; 20px is the smallest it would ever be.</figcaption></figure>
+  <figure style="background:#1E1A24"><div class="wm" style="color:#F4ECF6">O<span class="pk" style="margin-left:-0.2em;color:#F2A6C2;opacity:.9">O</span>ver<span class="jdot" style="color:#F2A6C2">●</span>la<span>p</span><span class="pk" style="margin-left:-0.14em;color:#F2A6C2;opacity:.9">p</span></div><figcaption style="color:#B7A9C4"><b style="color:#F4ECF6">9a in dark mode</b>How it would look with the game's dark theme.</figcaption></figure>
+</main>
+<h2>Compound dot: variants that keep both O's and both p's readable</h2>
+<main>
+  <figure><div class="wm">O<span class="pk mul" style="margin-left:-0.2em">O</span>ver<span class="jdot">●</span>la<span>p</span><span class="pk mul" style="margin-left:-0.14em">p</span></div>
+    <figcaption><b>9a · Light overlap</b>The doubles only just overlap, so both letters stay readable.</figcaption></figure>
+
+  <figure><div class="wm"><span class="pk">O</span><span class="pk" style="margin-left:-0.1em">O</span>ver<span class="jdot">●</span>la<span class="pk">p</span><span class="pk" style="margin-left:-0.08em">p</span></div>
+    <figcaption><b>9b · Pink doubles</b>No overlap: the doubled letters are pink, so they stand out as pairs.</figcaption></figure>
+
+  <figure><div class="wm"><span class="pk">O</span><span style="margin-left:-0.1em">O</span>ver<span class="jdot">●</span>la<span>p</span><span class="pk" style="margin-left:-0.08em">p</span></div>
+    <figcaption><b>9c · Bookend pinks</b>Only the outermost O and p are pink: the extra letters read as a frame around "overlap".</figcaption></figure>
+
+  <figure><div class="wm" style="flex-direction:column;height:120px">
+      <div>O<span class="pk mul" style="margin-left:-0.2em">O</span>ver<span class="jdot" style="top:-0.55em">●</span>la<span>p</span><span class="pk mul" style="margin-left:-0.14em">p</span></div>
+      <div class="url"><span class="pk">oo</span>verla<span class="pk">pp</span>.com</div></div>
+    <figcaption><b>9d · With the address</b>The web address sits underneath, with the doubles in pink, so nobody types it wrong.</figcaption></figure>
+</main>

@@ -4,21 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Overlap</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='23' cy='32' r='16' fill='none' stroke='%2343364F' stroke-width='8'/%3E%3Ccircle cx='41' cy='32' r='16' fill='none' stroke='%23E784A8' stroke-width='8' stroke-opacity='.92'/%3E%3C/svg%3E">
-<meta name="theme-color" content="#F7F1F6">
+<title>Ooverlapp</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1030 800'%3E%3Cdefs%3E%3CclipPath id='b'%3E%3Crect x='300' y='395' width='450' height='420'/%3E%3C/clipPath%3E%3C/defs%3E%3Cg transform='translate%2820 760%29 scale%281 -1%29'%3E%3Cpath d='M541.0 365.0Q541 600 373.0 600.0Q205 600 205.0 365.0Q205 130 373.0 130.0Q541 130 541.0 365.0ZM623.0 89.5Q531 -10 373.0 -10.0Q215 -10 123.0 89.5Q31 189 31.0 365.0Q31 541 123.0 640.5Q215 740 373.0 740.0Q531 740 623.0 640.5Q715 541 715.0 365.0Q715 189 623.0 89.5Z' fill='%232B2826' /%3E%3C/g%3E%3Cg transform='translate%28275 760%29 scale%281 -1%29'%3E%3Cpath d='M541.0 365.0Q541 600 373.0 600.0Q205 600 205.0 365.0Q205 130 373.0 130.0Q541 130 541.0 365.0ZM623.0 89.5Q531 -10 373.0 -10.0Q215 -10 123.0 89.5Q31 189 31.0 365.0Q31 541 123.0 640.5Q215 740 373.0 740.0Q531 740 623.0 640.5Q715 541 715.0 365.0Q715 189 623.0 89.5Z' fill='%23E784A8' stroke='%23F9F6F1' stroke-width='30' paint-order='stroke'/%3E%3C/g%3E%3Cg clip-path='url%28%23b%29'%3E%3Cg transform='translate%2820 760%29 scale%281 -1%29'%3E%3Cpath d='M541.0 365.0Q541 600 373.0 600.0Q205 600 205.0 365.0Q205 130 373.0 130.0Q541 130 541.0 365.0ZM623.0 89.5Q531 -10 373.0 -10.0Q215 -10 123.0 89.5Q31 189 31.0 365.0Q31 541 123.0 640.5Q215 740 373.0 740.0Q531 740 623.0 640.5Q715 541 715.0 365.0Q715 189 623.0 89.5Z' fill='%232B2826' stroke='%23F9F6F1' stroke-width='30' paint-order='stroke'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E">
+<meta name="theme-color" content="#F9F6F1">
 <script>
   // Apply the saved theme before first paint. Light is the default.
   try { if (localStorage.getItem("overlap:theme") === "dark") document.documentElement.setAttribute("data-theme", "dark"); } catch (e) {}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="src/styles.css?v=94811fe2">
+<link rel="stylesheet" href="src/styles.css?v=664d4497">
 </head>
 <body>
 <main class="game">
   <header>
-    <h1>O<span class="o2">O</span>verlap</h1>
+    <h1 aria-label="Ooverlapp"><span class="o1">O</span><span class="o2">O</span>ver<span class="join" aria-hidden="true">●</span>la<span class="p1">p</span><span class="p2">p</span></h1>
     <div class="head-btns">
       <button class="icon-btn" id="statsBtn" aria-label="Your stats" title="Stats">
         <svg viewBox="0 0 24 24" fill="currentColor"><rect x="3.5" y="12" width="4" height="8" rx="1.3"/><rect x="10" y="6" width="4" height="14" rx="1.3"/><rect x="16.5" y="9" width="4" height="11" rx="1.3"/></svg>
@@ -49,34 +49,30 @@
   </section>
 
   <div class="layout">
-    <!-- Date, title and attempt hearts -->
+    <!-- Date, hearts, timer, and the two words being made -->
     <div class="info">
       <div class="date" id="date"></div>
-      <section class="intro">
-        <div class="title" id="title"></div>
-        <div class="note" id="note"></div>
-      </section>
       <div class="status">
-        <div class="pips" id="pips" aria-hidden="true"></div>
-        <div id="guessText"></div>
+        <div class="pips" id="pips" role="img"></div>
+        <div class="timer" id="timer" role="timer" aria-label="Time played">
+          <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="7"/><path d="M9 5.2V9l2.5 1.6"/></svg>
+          <span id="timerText">0:00</span>
+        </div>
       </div>
+      <div class="preview" id="preview"></div>
     </div>
 
-    <!-- The grid (filled in by game.js) and the rarity legend -->
+    <!-- The grid (filled in by game.js). The input is invisible and sits over the selected cell:
+         it takes the typing, and the cell itself shows the letters. -->
     <div class="board">
       <div class="grid" id="grid" role="grid"></div>
-      <button class="legend" id="legendBtn" aria-label="Rarity colors guide">
-        <span class="sw rar-common"><i></i>Common</span><span class="sw rar-uncommon"><i></i>Uncommon</span>
-        <span class="sw rar-rare"><i></i>Rare</span><span class="sw rar-ultra"><i></i>Ultra rare</span><span class="info">ⓘ</span>
-      </button>
+      <input id="input" form="form" maxlength="16" aria-label="Your word" disabled spellcheck="false" autocomplete="off" autocapitalize="characters" autocorrect="off" enterkeyhint="go">
     </div>
 
-    <!-- Entry box while playing, results when the game is over -->
+    <!-- Hint and Guess while playing, results when the game is over -->
     <div class="panel" id="panel">
       <section class="entry" id="entry">
-        <div class="preview" id="preview"></div>
         <form id="form" autocomplete="off">
-          <input id="input" maxlength="16" placeholder="Pick a cell" aria-label="Your word" disabled spellcheck="false">
           <button class="hint-btn" id="hintBtn" type="button" hidden aria-label="Hint: reveal a letter, costs 1 guess">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M9 17h6M10 20.5h4"/>
@@ -92,7 +88,6 @@
       <section class="peek" id="peek" hidden aria-live="polite"></section>
       <section class="results" id="results" hidden></section>
 
-      <div class="foot">Prototype · <button id="resetBtn">Reset this puzzle</button></div>
     </div>
   </div>
 </main>
@@ -115,13 +110,13 @@
   <h2>Rarity</h2>
   <p>Every answer that fits gets credit. The less expected the answer, the rarer its color.</p>
   <div id="tierList"></div>
-  <p class="fine">Rarity is estimated from Overlap's word list for now. Once enough people play, it will be based on how many players gave each answer.</p>
+  <p class="fine">Rarity is estimated from Ooverlapp's word list for now. Once enough people play, it will be based on how many players gave each answer.</p>
   <button class="primary close-btn" data-close>Got it</button>
 </dialog>
 
 <dialog id="help">
   <h2>How to play</h2>
-  <p class="lead">Overlap is a <b>compound word</b> puzzle. Find one word that joins <b>both</b> headers to make two compound words.</p>
+  <p class="lead">Ooverlapp is a <b>compound word</b> puzzle. Find one word that joins <b>both</b> headers to make two compound words.</p>
 
   <div class="demo" aria-label="Example: SNOW and FOOT both join BALL">
     <div class="demo-row"><span class="demo-h">SNOW<span class="slot">·</span></span><span class="demo-plus">+</span><span class="demo-h">FOOT<span class="slot">·</span></span></div>
@@ -131,7 +126,7 @@
   <p class="compound-note">A compound word is two words joined together, like <i>snowball</i>, or a familiar two-word phrase, like <i>bus stop</i>.</p>
 
   <ol class="steps">
-    <li><span><b>Tap a cell</b> and type a word.</span></li>
+    <li><span><b>Tap a square</b> and type a word.</span></li>
     <li><span><b>Answers can't be repeated.</b> If a word is the only answer for a cell, it can only go there.</span></li>
     <li><span><b>Only <span id="helpGuesses">6</span> wrong attempts.</b></span></li>
   </ol>
@@ -139,8 +134,9 @@
   <details class="tips">
     <summary>More tips</summary>
     <ul>
-      <li><b>The dot shows where your word goes.</b> <b>TEA<span class="slot">·</span></b> means TEA comes first, then your word (teacup).</li>
-      <li><b>Any real answer counts.</b> Rarer answers get rarer colors. <a href="#" id="helpRarity">Rarity guide</a></li>
+      <li><b>The dot shows where your word goes.</b> <b class="with-dot">TEA<span class="slot">·</span></b> means TEA comes first (teacup). <b class="with-dot"><span class="slot">·</span>TEA</b> means your word comes first (green tea).</li>
+      <li><b>Green</b> means solved. <b>Yellow</b> means you used a hint there.</li>
+      <li><b>Any real answer counts.</b> After you finish, the answer review shows how rare each word is. <a href="#" id="helpRarity">Rarity guide</a></li>
       <li><b>What's a trap?</b> A cell where a tempting word fits, but that word is needed in another cell. Traps are tagged <span class="badge trap">trap</span> in the answer review after you finish.</li>
       <li><b>Changed your mind?</b> Select a solved cell and tap the trash icon to take its word out and use it somewhere else. It's free.</li>
       <li><b>Need a nudge?</b> Hint reveals one letter of the selected cell's answer. Each hint uses an attempt.</li>
@@ -153,16 +149,15 @@
 <div class="toast" id="toast"></div>
 
 <!-- Scripts, in the order they depend on each other. Run node tools/bundle.js after changing any of them. -->
-<script src="data/words.js?v=ac0c1949"></script>    <!-- data:  the compound list -->
+<script src="data/words.js?v=99c1829c"></script>    <!-- data:  the compound list -->
 <script src="data/puzzles.js?v=4ff9f812"></script>  <!-- data:  hand-written puzzles -->
-<script src="data/locked.js?v=b1b9da91"></script>   <!-- data:  generated puzzles locked to dates -->
-<script src="src/engine.js?v=2b336070"></script>   <!-- rules: checking answers, analysing and generating puzzles -->
+<script src="data/locked.js?v=c5a1c783"></script>   <!-- data:  generated puzzles locked to dates -->
+<script src="src/engine.js?v=1f83b867"></script>   <!-- rules: checking answers, analysing and generating puzzles -->
 <script src="src/dates.js?v=802dafde"></script>        <!-- model: ISO date helpers -->
-<script src="src/state.js?v=71230f77"></script>        <!-- model: one game — guesses, hints, attempts -->
+<script src="src/state.js?v=c2f2682c"></script>        <!-- model: one game — guesses, hints, attempts -->
 <script src="src/stats.js?v=158f2ba9"></script>        <!-- model: streaks and the words-found chart -->
-<script src="src/titles.js?v=3f39f8fb"></script>       <!-- model: the daily title -->
 <script src="src/storage.js?v=957fbb2a"></script>      <!-- io:    localStorage -->
 <script src="src/dictionary.js?v=32ceed5c"></script>   <!-- io:    Wiktionary lookups -->
-<script src="src/game.js?v=6ec39952"></script>         <!-- page:  drawing, clicks and keys -->
+<script src="src/game.js?v=568b1f2d"></script>         <!-- page:  drawing, clicks and keys -->
 </body>
 </html>

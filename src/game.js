@@ -5,7 +5,6 @@
 //   engine.js      which compounds exist, analysing and generating puzzles
 //   state.js       one game: guesses, hints, attempts, when it's over
 //   stats.js       streaks and the words-found chart
-//   titles.js      the daily title
 //   dates.js       ISO date helpers
 //   storage.js     localStorage, failing quietly
 //   dictionary.js  Wiktionary lookups
@@ -16,7 +15,7 @@
 //    2. Which day          the date on screen, finding its puzzle
 //    3. Page state         the game on screen, the selected cell, admin mode
 //    4. Moves              select, guess, hint, take out, reset
-//    5. Drawing the page   title, hearts, grid, entry box, feedback
+//    5. Drawing the page   hearts, timer, grid, typing, feedback
 //    6. Results            end-of-game panel, answer review, sharing, countdown
 //    7. Stats
 //    8. Dialogs and theme  how to play, rarity guide, definitions, light / dark
@@ -102,6 +101,7 @@
 
   function select(i) {
     if (game.isOver()) return;
+    if (i === selected && !game.cell(i).word) return focusInput(); // same empty cell: keep what is typed
     selected = i;
     setMessage("", "");
     clearInput();
@@ -112,6 +112,7 @@
   // Select the first unsolved cell at or after `from`, wrapping around.
   function selectFirstOpen(from) {
     selected = game.firstOpen(from);
+    clearInput();
     if (selected !== null) renderGrid();
     renderEntry();
   }
@@ -180,6 +181,7 @@
     } else {
       renderGrid(); renderEntry();
       animate(at, "shake");
+      focusInput();
     }
   }
 
@@ -220,12 +222,10 @@
   // Each render function rebuilds one part of the page from the state above.
 
   function renderAll() {
-    $("title").textContent = OverlapTitles.titleFor(game.puzzle, shownIso);
-    $("note").textContent = ""; // titles only, no explanation underneath
     $("helpGuesses").textContent = game.ATTEMPTS;
     $("date").textContent = Dates.fromIso(shownIso).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) +
       (isPreview() ? " · preview" : "");
-    renderStatus(); renderGrid(); renderEntry();
+    renderStatus(); renderTimer(); renderGrid(); renderEntry();
     if (game.isOver()) recordResult();
     renderResults();
   }
@@ -244,7 +244,22 @@
     }
     heartsShown = left;
     $("pips").innerHTML = html;
-    $("guessText").textContent = `${left} of ${game.ATTEMPTS} attempts left`;
+    $("pips").setAttribute("aria-label", `${left} of ${game.ATTEMPTS} attempts left`);
+  }
+
+  // --- the timer ---
+  // Counts up while the puzzle is being played. Pauses when the page is hidden or a dialog is open.
+  // Saved with the progress, so it carries on after a reload. Old finished games have no time to show.
+  const TIMER_SAVE_EVERY = 5; // seconds
+  function renderTimer() {
+    $("timerText").textContent = State.formatTime(game.progress.seconds);
+    $("timer").hidden = game.isOver() && !game.progress.seconds;
+  }
+  function tickTimer() {
+    if (game.isOver() || document.hidden || document.querySelector("dialog[open]")) return;
+    game.tick();
+    renderTimer();
+    if (game.progress.seconds % TIMER_SAVE_EVERY === 0) saveProgress();
   }
 
   // --- the grid ---
@@ -257,26 +272,27 @@
   function headerCellHTML(header, side) { // side: "row" or "col"
     const long = header.word.length >= 6 ? " long" : "";
     const role = side === "row" ? "rowheader" : "columnheader";
-    return `<div class="hdr ${side}${long}" role="${role}">${headerHTML(header)}</div>`;
+    return `<div class="hdr ${side}${long}" role="${role}" style="--n:${header.word.length}">${headerHTML(header)}</div>`;
   }
 
   function renderGrid() {
     const grid = $("grid"), { puzzle, rowCount, colCount } = game;
     grid.className = "grid n" + rowCount;
     grid.style.gridTemplateColumns = `minmax(64px, 0.9fr) repeat(${colCount}, 1fr)`;
-    let html = `<div class="corner">${game.solvedCount()}/${game.cellCount()}<br>solved</div>`;
+    let html = `<div class="corner">${game.solvedCount()}/${game.cellCount()} <br>solved</div>`;
     html += puzzle.cols.map((header) => headerCellHTML(header, "col")).join("");
     puzzle.rows.forEach((header, r) => {
       html += headerCellHTML(header, "row");
       for (let c = 0; c < colCount; c++) html += cellHTML(r * colCount + c);
     });
     grid.innerHTML = html;
+    placeInput();
   }
 
   // A word with both of its compounds underneath.
   function wordHTML(i, word, extraClass) {
     const [withRow, withCol] = game.compounds(i, word);
-    return `<div class="w${extraClass || ""}">${word}</div><div class="c">${withRow}<br>${withCol}</div>`;
+    return `<div class="w${extraClass || ""}" style="--n:${word.length}">${word}</div><div class="c">${withRow}<br>${withCol}</div>`;
   }
 
   const TRASH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -290,7 +306,7 @@
     let inner;
 
     if (cell.word) {
-      classes.push("solved", "rar-" + game.rarityOf(i));
+      classes.push("solved", game.usedHint(i) ? "hinted" : "correct");
       inner = wordHTML(i, cell.word);
     } else if (admin.showAnswers) {
       inner = adminAnswerHTML(i) + marks;
@@ -302,18 +318,38 @@
     }
 
     if (selected === i) classes.push("sel");
+    if (selected === i && !cell.word && !over) { classes.push("typing"); inner += typedHTML(); }
 
     // A selected solved cell gets a small trash icon in its corner to take the word out.
     if (cell.word && selected === i && !over) {
       inner += `<span class="cell-trash" data-takeout="${i}" role="button" aria-label="Take out ${cell.word}" title="Take out ${cell.word}">${TRASH_ICON}</span>`;
     }
 
-    const label = game.cellName(i) + (cell.word ? `, solved: ${cell.word} (${game.rarityLabel(game.rarityOf(i))})` : ", empty");
+    const label = game.cellName(i) + (cell.word ? `, solved: ${cell.word}${game.usedHint(i) ? ", with a hint" : ""}` : ", empty");
     return `<button class="${classes.join(" ")}" data-i="${i}" role="gridcell" aria-label="${label}"` +
       `${over ? " disabled" : ""}>${inner}</button>`;
   }
 
-  // --- the entry box under the grid ---
+  // --- typing in the selected cell ---
+  // The real input is invisible. It takes the keys, and the cell draws the letters and a cursor.
+
+  function typedHTML() {
+    const word = Engine.norm($("input").value);
+    return `<div class="w typed${word.length >= 10 ? " long" : ""}" style="--n:${Math.max(word.length, 1)}">${word}<i class="caret"></i></div>`;
+  }
+  function renderTyped() {
+    const typed = $("grid").querySelector(".typed");
+    if (typed) typed.outerHTML = typedHTML();
+  }
+  // Keep the input over the selected cell, so a phone scrolls to the right place when its keyboard opens.
+  function placeInput() {
+    const input = $("input"), cellEl = $("grid").querySelector(".cell.sel");
+    if (!cellEl) return;
+    input.style.left = cellEl.offsetLeft + "px"; input.style.top = cellEl.offsetTop + "px";
+    input.style.width = cellEl.offsetWidth + "px"; input.style.height = cellEl.offsetHeight + "px";
+  }
+
+  // --- the words being made, and the Hint and Guess buttons ---
 
   // "SUN" + word, or word + "BALL", with a blank until something is typed.
   function previewHTML(header, word) {
@@ -323,13 +359,14 @@
 
   function renderEntry() {
     const input = $("input"), button = $("go"), hintBtn = $("hintBtn");
-    if (game.isOver()) { $("entry").hidden = true; return; }
+    $("preview").hidden = game.isOver();
+    if (game.isOver()) { $("entry").hidden = true; input.disabled = true; return; }
     $("entry").hidden = false; $("form").hidden = false;
 
     hintBtn.hidden = true;
     if (selected === null) {
-      $("preview").innerHTML = '<div class="hint">Tap a cell to start.</div>';
-      input.disabled = true; button.disabled = true; input.placeholder = "Pick a cell";
+      $("preview").innerHTML = '<div class="hint">Tap a square to start.</div>';
+      input.disabled = true; button.disabled = true;
       return;
     }
 
@@ -337,13 +374,15 @@
     const placed = game.cell(selected).word;
     $("form").hidden = !!placed;
     if (placed) {
+      input.disabled = true;
       $("preview").innerHTML = `<div class="hint">${placed} is placed here.</div>`;
       return;
     }
 
     const word = Engine.norm(input.value);
+    renderTyped();
     $("preview").innerHTML = previewHTML(game.rowHeader(selected), word) + previewHTML(game.colHeader(selected), word);
-    input.disabled = false; button.disabled = !word; input.placeholder = "Type a word";
+    input.disabled = false; button.disabled = !word;
     hintBtn.hidden = false;
     hintBtn.disabled = !game.canHint(selected);
     hintBtn.title = game.attemptsLeft() <= 1 ? "Hints can't use your last attempt" : "Reveal a letter · uses 1 attempt";
@@ -351,7 +390,7 @@
 
   // --- small feedback ---
 
-  // The line under the entry box. kind: "good", "bad", "info" or "".
+  // The line by the buttons. kind: "good", "bad", "info" or "".
   function setMessage(text, kind) { const box = $("msg"); box.textContent = text; box.className = "msg " + (kind || ""); }
 
   let toastTimer = null;
@@ -398,7 +437,7 @@
     box.innerHTML =
       `<h2>${headline}</h2>` +
       `<div class="sub">${solved} of ${total} solved · ${plural(misses, "miss", "misses")}</div>` +
-      `<div class="share" id="shareText">${shareText()}</div>` +
+      `<div class="share" id="shareText">${shareHTML()}</div>` +
       '<div class="row-btns"><button class="primary" id="copyBtn">Copy result</button></div>' +
       '<div class="countdown" id="countdown"></div>' +
       (isPreview() ? "" : `<div class="stats-block"><h3>Your stats</h3>${statsHTML()}</div>`) +
@@ -446,6 +485,14 @@
       chipList("Also works here:", others.map((w) => chip(w)).join(SEP)) +
       chipList("Needed elsewhere:", elsewhere) +
       "</div>";
+  }
+
+  // The share text on screen: same as what gets copied, minus the game's name (it's already
+  // at the top of the page), and each square sits in its own box so there's a gap between squares and their edges are easy to see.
+  function shareHTML() {
+    const [title, ...rows] = shareText().split("\n");
+    const row = (line) => `<div class="sq-row">${[...line].map((sq) => `<span>${sq}</span>`).join("")}</div>`;
+    return `<div>${title.replace(/^Ooverlapp · /, "")}</div><div class="sq-grid">${rows.map(row).join("")}</div>`;
   }
 
   function shareText() {
@@ -664,15 +711,53 @@
     if (cell && !cell.disabled) select(+cell.dataset.i);
   });
 
-  // The entry box
+  // Pressing a square or button must not take focus off the input: on a phone that would close
+  // the keyboard and move the page under the player's finger.
+  const keepFocus = (e) => { if (document.activeElement === $("input")) e.preventDefault(); };
+  $("grid").addEventListener("mousedown", keepFocus);
+  $("form").addEventListener("mousedown", keepFocus);
+  new ResizeObserver(placeInput).observe($("grid"));
+
+  // Typing a letter anywhere starts writing in the selected square.
+  document.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || !/^[a-z]$/i.test(e.key)) return;
+    if (document.querySelector("dialog[open]") || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+    if (!$("input").disabled) focusInput();
+  });
+
+  // On a phone, while the keyboard is open, shrink the board so it and the buttons stay in view.
+  const view = window.visualViewport;
+  const fullHeight = { w: 0, h: 0 };  // tallest the page has been at this width: the height with no keyboard
+  function fitKeyboard() {
+    if (!view) return;
+    if (fullHeight.w !== window.innerWidth) { fullHeight.w = window.innerWidth; fullHeight.h = 0; }
+    fullHeight.h = Math.max(fullHeight.h, view.height, window.innerHeight);
+    const open = window.matchMedia("(pointer: coarse)").matches && document.activeElement === $("input") &&
+      view.height < fullHeight.h - 150;
+    const changed = document.body.classList.contains("kb") !== open;
+    document.body.classList.toggle("kb", open);
+    document.body.style.setProperty("--view-h", view.height + "px");
+    if (open && changed) window.scrollTo(0, 0);
+    placeInput();
+  }
+  if (view) view.addEventListener("resize", fitKeyboard);
+  $("input").addEventListener("focus", fitKeyboard);
+  $("input").addEventListener("blur", fitKeyboard);
+
+  // The timer
+  setInterval(tickTimer, 1000);
+  const saveTime = () => { if (document.hidden && !game.isOver() && game.progress.seconds) saveProgress(); };
+  document.addEventListener("visibilitychange", saveTime);
+
+  // The typing
   $("form").addEventListener("submit", (e) => { e.preventDefault(); guess(); });
   $("hintBtn").onclick = useHint;
   $("input").addEventListener("input", () => { setMessage("", ""); renderEntry(); });
   $("input").addEventListener("keydown", (e) => {
-    // Up and down always move between cells. Left and right only do when the box is empty,
-    // so they still move the text cursor while typing.
+    // Up and down always move between cells. Left and right only do when nothing is typed.
     const steps = { ArrowUp: [-1, 0], ArrowDown: [1, 0] };
     if (!e.target.value) { steps.ArrowLeft = [0, -1]; steps.ArrowRight = [0, 1]; }
+    else if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "Home") e.preventDefault(); // the drawn cursor stays at the end
     const step = steps[e.key];
     if (step) { e.preventDefault(); move(step[0], step[1]); }
   });
@@ -681,12 +766,10 @@
   $("statsBtn").onclick = openStats;
   $("themeBtn").onclick = toggleTheme;
   $("helpBtn").onclick = () => $("help").showModal();
-  $("legendBtn").onclick = openRarityGuide;
   $("helpRarity").onclick = (e) => { e.preventDefault(); $("help").close(); openRarityGuide(); };
   document.querySelectorAll("[data-close]").forEach((button) => {
     button.onclick = () => button.closest("dialog").close();
   });
-  $("resetBtn").onclick = resetPuzzle;
 
   // Admin panel
   $("adPrev").onclick = () => adminGoTo(Dates.addDays(shownIso, -1));

@@ -31,6 +31,7 @@ var OverlapState = (function () {
                    hint: null });  // { word, shown }: the hinted word and how many letters are revealed
     }
     return { cells, guessesUsed: 0, missCount: 0, over: false, hintsUsed: 0,
+             seconds: 0,          // time spent playing, for the timer
              history: [] };        // one "hit", "miss" or "hint" per guess spent, in order
   }
 
@@ -42,6 +43,7 @@ var OverlapState = (function () {
       progress.history = Array(progress.missCount).fill("miss").concat(Array(Math.max(0, hits)).fill("hit"));
     }
     if (progress.hintsUsed == null) progress.hintsUsed = 0;
+    if (progress.seconds == null) progress.seconds = 0;
     return progress;
   }
 
@@ -68,6 +70,12 @@ var OverlapState = (function () {
     const isOver = () => progress.over;
     const isWon = () => solvedCount() === cellCount();
 
+    // Did the player use a hint in this cell? Solved cells are green, or yellow if they did.
+    const usedHint = (i) => !!progress.cells[i].hint;
+
+    // One more second on the timer. Stops when the game is over.
+    function tick() { if (!progress.over) progress.seconds++; }
+
     // The number of the cell holding this word, or -1.
     const whereUsed = (word) => progress.cells.findIndex((cell) => cell.word === word);
 
@@ -78,11 +86,6 @@ var OverlapState = (function () {
     // Rarity of the word placed in a cell (or of `word` there).
     function rarityOf(i, word) { return Engine.rarity(rowHeader(i), colHeader(i), word || progress.cells[i].word, keyAnswer(i)); }
     function rarityLabel(id) { return Engine.rarityTiers.find((tier) => tier.id === id).label; }
-    function rarityCounts() {
-      const counts = { common: 0, uncommon: 0, rare: 0, ultra: 0 };
-      progress.cells.forEach((cell, i) => { if (cell.word) counts[rarityOf(i)]++; });
-      return counts;
-    }
 
     // Before a correct word goes into cell `at`, check every other open cell could still be
     // filled with its own different word. Returns null if it's fine, or { cell, only } naming
@@ -227,20 +230,15 @@ var OverlapState = (function () {
 
     // --- sharing ---
 
-    // The text players paste to friends: 🟩 first try, 🟨 took more than one try, ⬜ unsolved.
+    // The text players paste to friends: 🟩 solved, 🟨 solved with a hint, ⬜ unsolved.
     function shareText(dayLabel) {
       const misses = plural(progress.missCount, "miss", "misses");
       const hints = progress.hintsUsed ? ` · ${plural(progress.hintsUsed, "hint")}` : "";
-      const lines = [`Overlap · ${dayLabel} — ${solvedCount()}/${cellCount()}, ${misses}${hints}`];
+      const lines = [`Ooverlapp · ${dayLabel} — ${solvedCount()}/${cellCount()}, ${misses}${hints}`];
       for (let r = 0; r < rowCount; r++) {
         lines.push(progress.cells.slice(r * colCount, (r + 1) * colCount)
-          .map((cell) => !cell.word ? "⬜" : cell.attempts > 1 ? "🟨" : "🟩").join(""));
+          .map((cell) => !cell.word ? "⬜" : cell.hint ? "🟨" : "🟩").join(""));
       }
-      const counts = rarityCounts();
-      const finds = [["uncommon", "🔵"], ["rare", "🟣"], ["ultra", "✨"]]
-        .filter(([id]) => counts[id])
-        .map(([id, emoji]) => `${emoji} ${counts[id]} ${rarityLabel(id).toLowerCase()}`);
-      if (finds.length) lines.push(finds.join(" · "));
       return lines.join("\n");
     }
 
@@ -253,9 +251,9 @@ var OverlapState = (function () {
       ATTEMPTS, puzzle, progress, rowCount, colCount,
       // cells
       rowHeader, colHeader, keyAnswer, keyIndexOf, cellName, compounds, cell: (i) => progress.cells[i],
-      whereUsed, isOnlyAnswer, analysis, rarityOf, rarityLabel, rarityCounts, wouldStrand,
+      whereUsed, isOnlyAnswer, analysis, rarityOf, rarityLabel, wouldStrand,
       // game
-      cellCount, attemptsUsed, attemptsLeft, solvedCount, isOver, isWon, result,
+      cellCount, attemptsUsed, attemptsLeft, solvedCount, isOver, isWon, usedHint, tick, result,
       // moves
       guess, takeOut, hintWordFor, canHint, useHint, firstOpen, step,
       shareText
@@ -268,7 +266,14 @@ var OverlapState = (function () {
   // A hint as shown on the board: "S U _ _ _"
   function hintPattern(hint) { return hint.word.split("").map((ch, k) => (k < hint.shown ? ch : "_")).join(" "); }
 
-  return { ATTEMPTS, create, freshProgress, upgrade, storageKey, plural, hintPattern };
+  // The timer: 134 -> "2:14", 3725 -> "1:02:05"
+  function formatTime(total) {
+    const two = (n) => String(n).padStart(2, "0");
+    const h = Math.floor(total / 3600), m = Math.floor(total % 3600 / 60), s = total % 60;
+    return h ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`;
+  }
+
+  return { ATTEMPTS, create, freshProgress, upgrade, storageKey, plural, hintPattern, formatTime };
 })();
 
 if (typeof module !== "undefined") module.exports = OverlapState;

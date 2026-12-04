@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Overlap</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='23' cy='32' r='16' fill='none' stroke='%2343364F' stroke-width='8'/%3E%3Ccircle cx='41' cy='32' r='16' fill='none' stroke='%23E784A8' stroke-width='8' stroke-opacity='.92'/%3E%3C/svg%3E">
-<meta name="theme-color" content="#F7F1F6">
+<title>Ooverlapp</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1030 800'%3E%3Cdefs%3E%3CclipPath id='b'%3E%3Crect x='300' y='395' width='450' height='420'/%3E%3C/clipPath%3E%3C/defs%3E%3Cg transform='translate%2820 760%29 scale%281 -1%29'%3E%3Cpath d='M541.0 365.0Q541 600 373.0 600.0Q205 600 205.0 365.0Q205 130 373.0 130.0Q541 130 541.0 365.0ZM623.0 89.5Q531 -10 373.0 -10.0Q215 -10 123.0 89.5Q31 189 31.0 365.0Q31 541 123.0 640.5Q215 740 373.0 740.0Q531 740 623.0 640.5Q715 541 715.0 365.0Q715 189 623.0 89.5Z' fill='%232B2826' /%3E%3C/g%3E%3Cg transform='translate%28275 760%29 scale%281 -1%29'%3E%3Cpath d='M541.0 365.0Q541 600 373.0 600.0Q205 600 205.0 365.0Q205 130 373.0 130.0Q541 130 541.0 365.0ZM623.0 89.5Q531 -10 373.0 -10.0Q215 -10 123.0 89.5Q31 189 31.0 365.0Q31 541 123.0 640.5Q215 740 373.0 740.0Q531 740 623.0 640.5Q715 541 715.0 365.0Q715 189 623.0 89.5Z' fill='%23E784A8' stroke='%23F9F6F1' stroke-width='30' paint-order='stroke'/%3E%3C/g%3E%3Cg clip-path='url%28%23b%29'%3E%3Cg transform='translate%2820 760%29 scale%281 -1%29'%3E%3Cpath d='M541.0 365.0Q541 600 373.0 600.0Q205 600 205.0 365.0Q205 130 373.0 130.0Q541 130 541.0 365.0ZM623.0 89.5Q531 -10 373.0 -10.0Q215 -10 123.0 89.5Q31 189 31.0 365.0Q31 541 123.0 640.5Q215 740 373.0 740.0Q531 740 623.0 640.5Q715 541 715.0 365.0Q715 189 623.0 89.5Z' fill='%232B2826' stroke='%23F9F6F1' stroke-width='30' paint-order='stroke'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E">
+<meta name="theme-color" content="#F9F6F1">
 <script>
   // Apply the saved theme before first paint. Light is the default.
   try { if (localStorage.getItem("overlap:theme") === "dark") document.documentElement.setAttribute("data-theme", "dark"); } catch (e) {}
@@ -20,15 +20,15 @@
      1. Colors and fonts      light theme, dark theme
      2. Page basics           body, shared buttons, badges
      3. Top bar               logo, stats / theme / help buttons
-     4. Puzzle info           date, title, attempt hearts
-     5. Board                 grid, headers, cells, rarity colors, legend
-     6. Entry box             typing a guess, messages
+     4. Puzzle info           date, hearts, timer, words being made
+     5. Board                 grid, headers, cells, typing in a cell
+     6. Entry                 Hint and Guess buttons, messages
      7. Results               end-of-game panel, share text, answer review
      8. Stats                 numbers and the misses chart
      9. Dialogs               how to play, rarity guide, stats
     10. Admin mode            admin bar, shown answers, accepted-answers list
-    11. Footer and toast
-    12. Desktop layout        board on the left, everything else on the right
+    11. Toast
+    12. Desktop layout        info above the board, buttons below, results on the right
 
    Where two rules could apply to the same element, the later one wins,
    so the order inside a section sometimes matters. Those spots are marked. */
@@ -36,16 +36,17 @@
 
 /* ---------- 1. Colors and fonts ---------- */
 
-/* Palette shared with Catdoku: soft lavender ink, pink accent, pastel region colors.
-   Light by default. The header button switches to dark. */
+/* Warm stone: cream page, near-white board, dark brown buttons, pink for the player's own things
+   (hearts, selected square). Light by default. The header button switches to dark. */
 :root {
   color-scheme: light;
-  --bg: #F7F1F6; --card: #FFFFFF; --ink: #43364F; --muted: #85779A; --line: #EADFEA; --tile: #FFFBF7;
-  --frame: #9C86A8; --grid-frame: #DCCFE3; --cell-line: #F3ECF3; --accent: #E784A8; --accent-ink: #FFFFFF; --focus: #E784A8;
+  --bg: #F9F6F1; --card: #FFFFFF; --ink: #2B2826; --muted: #6B6560; --line: #D9D4CC; --tile: #FFFEFC;
+  --frame: #6B6560; --grid-frame: #D9D4CC; --cell-line: #D9D4CC; --accent: #3F3A36; --accent-ink: #FFFFFF; --focus: #D65F8C;
+  --pink: #E784A8; --dot: #B5654A; --typed: #A05238;   /* hearts and logo, header dots, the word being typed */
   --green: #5FAF6E; --green-bg: #DDF4D6; --yellow: #D9A23A; --yellow-bg: #FFF6CC;
   --red: #E2506E; --reveal-bg: #F0EADF;
   --r1: #FFDCE3; --r2: #FFE6CF; --r3: #FFF6CC; --r5: #CFF1EC; --r6: #D6E6FF; --r7: #E7DDFF; --r8: #FCDCF2; --r9: #F0EADF;
-  --shadow: 0 1px 0 rgba(67,54,79,.04), 0 8px 24px rgba(180,140,190,.18);
+  --shadow: 0 1px 0 rgba(43,40,38,.03), 0 8px 24px rgba(43,40,38,.08);
   /* rarity backgrounds and borders: c = common, u = uncommon, r = rare, x = ultra rare */
   --rc-bg: #EBF8E6; --rc-bd: #8FCB99; --ru-bg: #E6EFFF; --ru-bd: #93B4EA;
   --rr-bg: #F1EBFF; --rr-bd: #B6A1EA; --rx-bg: #FFF4D9; --rx-bd: #E8C06A;
@@ -56,6 +57,7 @@
   color-scheme: dark;
   --bg: #1E1A24; --card: #2A2531; --ink: #F4ECF6; --muted: #B7A9C4; --line: #3A3243; --tile: #2F2937;
   --frame: #5E4F6A; --grid-frame: #463C50; --cell-line: #322B39; --accent: #F2A6C2; --accent-ink: #3A1626; --focus: #F2A6C2;
+  --pink: #F2A6C2; --dot: #F2A6C2; --typed: #F2A6C2;
   --green: #8FD69B; --green-bg: #3E5640; --yellow: #F0CF6A; --yellow-bg: #5A5338;
   --red: #FF7F98; --reveal-bg: #332C3A;
   --r1: #7C5662; --r2: #7C6450; --r3: #767052; --r5: #4E6F6B; --r6: #556887; --r7: #675C85; --r8: #7A5674; --r9: #6A645B;
@@ -65,7 +67,7 @@
 }
 
 /* A rarity class sets --t-bg / --t-bd ("this tier's" background and border) for whatever
-   it is put on: a solved cell, a badge, a legend swatch, a row of the rarity guide. */
+   it is put on: a badge, a row of the rarity guide. */
 .rar-common { --t-bg: var(--rc-bg); --t-bd: var(--rc-bd); }
 .rar-uncommon { --t-bg: var(--ru-bg); --t-bd: var(--ru-bd); }
 .rar-rare { --t-bg: var(--rr-bg); --t-bd: var(--rr-bd); }
@@ -80,7 +82,7 @@ body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink);
 .game { width: 100%; max-width: 480px; }
 button { font: inherit; color: inherit; cursor: pointer; }
 
-/* Shared buttons: pink "primary" and white "ghost" */
+/* Shared buttons: solid "primary" and white "ghost" */
 .primary { border: 0; border-radius: 12px; padding: 0 18px; font-weight: 800; font-size: 16px; background: var(--accent); color: var(--accent-ink); }
 .primary:disabled { opacity: .4; }
 .ghost { border: 0; background: var(--card); box-shadow: var(--shadow); border-radius: 12px; font-weight: 800; }
@@ -97,10 +99,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 header { display: flex; justify-content: space-between; align-items: center; }
 
-/* The logo: two overlapping O's */
+/* The logo: the doubled letters overlap. The inner O and p are pink; the dark O and the pink p sit in front;
+   the pink dot marks the join in "over·lap", like a compound word. */
 h1 { font-family: var(--font-display); font-weight: 800; font-size: 30px; margin: 0; letter-spacing: -0.01em; line-height: 1; }
-h1 .o2 { margin-left: -0.3em; color: var(--accent); mix-blend-mode: multiply; }
-:root[data-theme="dark"] h1 .o2 { mix-blend-mode: normal; opacity: .85; }
+h1 span { position: relative; display: inline-block; }
+h1 .o2, h1 .p1 { color: var(--pink); }
+h1 .o1, h1 .p1 { z-index: 1; }          /* the dark O and the pink p sit in front */
+h1 .o2 { margin-left: -0.36em; }
+h1 .p2 { margin-left: -0.22em; }
+h1 .join { color: var(--pink); font-size: 0.3em; margin: 0 0.08em; top: -0.9em; }
 
 .head-btns { display: flex; gap: 8px; }
 .icon-btn { border: 0; background: var(--card); box-shadow: var(--shadow); border-radius: 999px; width: 36px; height: 36px; font-weight: 800; color: var(--accent); }
@@ -114,20 +121,18 @@ h1 .o2 { margin-left: -0.3em; color: var(--accent); mix-blend-mode: multiply; }
 /* ---------- 4. Puzzle info ---------- */
 
 .layout { margin-top: 12px; }   /* space between the header and the game */
-.date { margin: 16px 0 4px; font-size: 11px; color: var(--muted); font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
-
-.intro { margin-bottom: 12px; }
-.intro .title { font-family: var(--font-display); font-weight: 800; font-size: 19px; }
-.intro .note { font-size: 14px; color: var(--muted); margin-top: 2px; }
-.note:empty, .intro .title:empty { display: none; }
+.date { margin: 14px 0 4px; font-family: var(--font-display); font-size: 17px; font-weight: 800; }
 
 /* Attempts indicator (the hearts) */
-.status { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; font-size: 13px; color: var(--muted); }
-.pips { display: flex; align-items: center; gap: 4px; flex: 1; height: 22px; }
+.status { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.timer { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-display); font-weight: 800; font-size: 17px; font-variant-numeric: tabular-nums; }
+.timer[hidden] { display: none; }
+.timer svg { width: 18px; height: 18px; color: var(--muted); }
+.pips { display: flex; align-items: center; gap: 0; margin-left: -2px; flex: 1; height: 28px; }
 /* Attempts: hearts. Filled = still yours, outline = used on a wrong word or hint. */
-.heart { display: inline-flex; width: 22px; height: 22px; }
+.heart { display: inline-flex; width: 26px; height: 26px; }
 .heart svg { width: 100%; height: 100%; }
-.heart.full svg { fill: var(--accent); stroke: var(--accent); stroke-width: 1; }
+.heart.full svg { fill: var(--pink); stroke: var(--pink); stroke-width: 1; }
 .heart.lost svg { fill: none; stroke: var(--frame); stroke-width: 1.6; }
 .heart.just-lost { animation: heart-lost .45s ease-out; }
 @keyframes heart-lost { 0% { transform: scale(1.25); } 60% { transform: scale(.8); } 100% { transform: scale(1); } }
@@ -135,37 +140,55 @@ h1 .o2 { margin-left: -0.3em; color: var(--accent); mix-blend-mode: multiply; }
 
 /* ---------- 5. Board ---------- */
 
+.board { position: relative; container-type: inline-size; }   /* lets the headers size themselves to the board (cqw below) */
 .grid { display: grid; gap: 6px; background: var(--tile); border-radius: 24px; padding: 12px; box-shadow: var(--shadow); }
 .corner { display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--muted); text-align: center; line-height: 1.2; }
 
 /* Headers along the top (.col) and down the left (.row) */
 .hdr { display: flex; align-items: center; justify-content: center; text-align: center; background: transparent;
-  border-radius: 12px; font-family: var(--font-display); font-weight: 800; font-size: 14px; letter-spacing: .03em; padding: 6px 2px; min-height: 44px; line-height: 1.1;
-  overflow-wrap: anywhere; min-width: 0; }
-.hdr.row { padding: 6px 4px; }
-.hdr.long { font-size: 12px; letter-spacing: .01em; }
+  border-radius: 12px; font-family: var(--font-display); font-weight: 800; letter-spacing: .03em; padding: 6px 2px;
+  /* --n = letters, --max = biggest size. A long word gets smaller so it and its dot stay on one line. */
+  --max: 14px; --room: 19cqw; font-size: min(var(--max), var(--room) / (var(--n, 5) * .78 + .94)); min-height: 44px; line-height: 1.1;
+  white-space: nowrap; min-width: 0; }
+.hdr.row { padding: 6px 2px; --room: 17.5cqw; }
+.hdr.long { --max: 12px; letter-spacing: .01em; }
 /* The dot marks which side the answer goes on: SUN● = SUN comes first. */
-.slot { display: inline-block; width: .5em; height: .5em; border-radius: 50%; background: var(--accent);
+.with-dot, .demo-h { white-space: nowrap; }   /* a word and its dot never split across two lines */
+.slot { display: inline-block; width: .5em; height: .5em; border-radius: 50%; background: var(--dot);
   margin: 0 .22em; vertical-align: .12em; font-size: inherit; overflow: hidden; text-indent: -99em; flex: none; }
 
 /* Cells */
 .cell { aspect-ratio: 1; border: 1.5px solid var(--cell-line); background: var(--card); border-radius: 14px; padding: 4px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; min-width: 0;
+  container-type: inline-size;   /* lets words size themselves to the cell (cqw below) */
   position: relative; transition: transform .12s, border-color .15s, background .2s; }
 .cell:hover:not(:disabled) { border-color: var(--muted); }
 .cell:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .cell:disabled { cursor: default; }
 /* inside a cell: .w the word, .c the two compounds, .tries one × per miss */
-.cell .w { font-family: var(--font-display); font-weight: 800; font-size: clamp(12px, 3.6vw, 17px); letter-spacing: .02em; word-break: break-word; }
+.cell .w { font-family: var(--font-display); font-weight: 800; letter-spacing: .02em; overflow-wrap: anywhere; line-height: 1.2; max-width: 100%;
+  font-size: clamp(10px, 92cqw / (var(--n, 5) * .74), 17px); }   /* --n = letters: longer words get smaller */
 .cell .c { font-size: clamp(9px, 2.4vw, 11px); color: var(--muted); margin-top: 2px; line-height: 1.25; }
 .cell .tries { font-size: 12px; color: var(--red); font-weight: 800; }
 
 /* Cell states. Order matters: a cell can be several of these at once and the later rule wins
-   (a selected solved cell keeps its rarity border). */
-.cell.sel { border-color: var(--focus); box-shadow: 0 0 0 2px var(--focus); }
-.cell.solved { background: var(--t-bg); border-color: var(--t-bd); }
+   (a selected solved cell keeps its own border). */
+.cell.sel { border-color: var(--focus); box-shadow: 0 0 0 1.5px var(--focus); }
+.cell.correct { background: var(--rc-bg); border-color: var(--rc-bd); }   /* solved: green */
+.cell.hinted { background: var(--rx-bg); border-color: var(--rx-bd); }    /* solved with a hint: yellow */
 .cell.revealed { background: var(--reveal-bg); border-style: dashed; }   /* game over: shows the key answer */
 .cell.revealed .w { color: var(--muted); }
+
+/* Typing: the cell draws the letters and a cursor, marks move to its edges */
+.cell.typing .hintpat { position: absolute; top: 6px; left: 0; right: 0; }
+.cell.typing .tries { position: absolute; bottom: 4px; left: 0; right: 0; }
+.cell .typed { white-space: nowrap; }
+.cell .typed.long { white-space: normal; }   /* 10+ letters: wraps onto two lines */
+.caret { display: inline-block; width: 2px; height: 1.15em; margin-left: 1px; vertical-align: -.2em; background: var(--focus); visibility: hidden; }
+.board:has(#input:focus) .caret { visibility: visible; animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+/* The real input: invisible, over the selected cell. 16px stops iPhones zooming in. */
+#input { position: absolute; opacity: 0; pointer-events: none; border: 0; padding: 0; font-size: 16px; text-align: center; }
 
 /* Cell animations. Order matters: pop wins if a cell has both. */
 @keyframes shake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-5px) } 75% { transform: translateX(5px) } }
@@ -174,35 +197,27 @@ h1 .o2 { margin-left: -0.3em; color: var(--accent); mix-blend-mode: multiply; }
 .pop { animation: pop .25s; }
 
 /* 4×4 grid: less room, so smaller headers and no compounds under the word */
-.grid.n4 .hdr { font-size: 12px; }
-.grid.n4 .hdr.long { font-size: 10.5px; }
-.grid.n4 .cell .c { display: none; }
-
-/* Rarity legend under the grid (a button that opens the rarity guide) */
-.legend { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 12px; margin: 10px auto 0; border: 0; background: none;
-  font-size: 12px; font-weight: 700; color: var(--muted); padding: 4px 8px; border-radius: 10px; }
-.legend:hover { background: var(--card); }
-.legend .sw { display: inline-flex; align-items: center; gap: 5px; }
-.legend .sw i { width: 12px; height: 12px; border-radius: 4px; background: var(--t-bg); box-shadow: inset 0 0 0 2px var(--t-bd); }
-.legend .info { color: var(--accent); font-weight: 800; }
+.grid.n4 .hdr { --max: 12px; --room: 14cqw; }
+.grid.n4 .hdr.long { --max: 10.5px; }
+.grid.n4 .cell .c:not(.alts) { display: none; }
 
 
-/* ---------- 6. Entry box ---------- */
+/* ---------- 6. Entry ---------- */
 
-.entry { margin-top: 14px; background: var(--card); border-radius: 18px; padding: 14px; box-shadow: var(--shadow); }
+/* The two compounds being made, under the hearts: SUN____ BACK____ */
+.preview { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font-family: var(--font-display); font-weight: 800; font-size: 15px; min-height: 30px; margin-bottom: 12px; }
+.preview[hidden] { display: none; }
+.preview span { background: var(--tile); border-radius: 10px; padding: 4px 10px; }
+.preview b { font-weight: 800; color: var(--typed); }
+.hint { color: var(--muted); font-family: var(--font-body); font-weight: 600; font-size: 14px; text-align: center; padding: 4px 0; }
 
-/* Preview of the two compounds being made: SUN____ BACK____ */
-.entry .preview { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font-family: var(--font-display); font-weight: 700; font-size: 15px; margin-bottom: 10px; }
-.entry .preview span { background: var(--bg); border-radius: 10px; padding: 4px 10px; }
-.entry .preview .blank { color: var(--accent); }
-.hint { color: var(--muted); font-size: 14px; text-align: center; padding: 8px 0; }
-
+.entry { margin-top: 14px; display: flex; flex-direction: column; }
+.entry[hidden] { display: none; }
 .entry form { display: flex; gap: 8px; }
-.entry input { flex: 1; min-width: 0; font: inherit; font-family: var(--font-display); font-size: 18px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
-  padding: 11px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); }
-.entry input:focus { outline: none; border-color: var(--focus); }
+.entry form[hidden] { display: none; }
+.entry form button { flex: 1; min-height: 48px; justify-content: center; }
 
-/* The line of feedback under the input */
+/* The line of feedback under the buttons */
 .msg { min-height: 20px; margin-top: 8px; font-size: 14px; text-align: center; }
 .msg.good { color: var(--green); }
 .msg.bad { color: var(--red); }
@@ -215,7 +230,11 @@ h1 .o2 { margin-left: -0.3em; color: var(--accent); mix-blend-mode: multiply; }
 .results h2 { margin: 0 0 4px; font-family: var(--font-display); font-weight: 800; font-size: 26px; }
 .results .sub { color: var(--muted); font-size: 14px; margin-bottom: 12px; }
 
-.share { font-family: var(--font-body); font-weight: 700; background: var(--bg); border-radius: 12px; padding: 12px; white-space: pre; font-size: 15px; line-height: 1.35; margin-bottom: 10px; }
+.share { font-family: var(--font-body); font-weight: 700; background: var(--bg); border-radius: 12px; padding: 12px; font-size: 15px; line-height: 1.35; margin-bottom: 10px; }
+/* The emoji squares, with a gap between them so each square's edge shows */
+.sq-grid { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.sq-row { display: flex; gap: 6px; }
+.sq-row span { line-height: 1; font-size: 22px; }
 .row-btns { display: flex; gap: 8px; }
 .row-btns button { flex: 1; padding: 11px; }
 
@@ -256,7 +275,7 @@ h1 .o2 { margin-left: -0.3em; color: var(--accent); mix-blend-mode: multiply; }
 /* ---------- 9. Dialogs ---------- */
 
 dialog { border: 0; box-shadow: var(--shadow); border-radius: 20px; background: var(--card); color: var(--ink); max-width: 420px; width: calc(100% - 32px); padding: 20px; }
-dialog::backdrop { background: rgba(67,54,79,.35); }
+dialog::backdrop { background: rgba(43,40,38,.35); }
 dialog h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 800; font-size: 26px; }
 dialog p, dialog li { font-size: 15px; line-height: 1.45; }
 dialog ul { padding-left: 18px; }
@@ -331,10 +350,8 @@ dialog .close-btn { width: 100%; padding: 12px; }
 .peek li.is-key .pw { color: var(--green); }
 
 
-/* ---------- 11. Footer and toast ---------- */
+/* ---------- 11. Toast ---------- */
 
-.foot { margin-top: 18px; text-align: center; font-size: 12px; color: var(--muted); }
-.foot button { border: 0; background: none; text-decoration: underline; color: var(--muted); font-size: 12px; }
 
 /* The small message that pops up at the top ("Copied") */
 .toast { position: fixed; left: 50%; top: 20px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px;
@@ -344,23 +361,49 @@ dialog .close-btn { width: 100%; padding: 12px; }
 
 /* ---------- 12. Desktop layout ---------- */
 
-/* On a wide window: board on the left, sized to the window height, everything else in a right column.
-   The page itself doesn't scroll. Long results scroll inside the right column.
-   On a phone none of this applies and the page is one scrolling column. */
-@media (min-width: 880px) and (min-height: 520px) {
-  body { padding: 20px 28px; height: 100dvh; overflow: hidden; }
-  .game { max-width: 1040px; display: flex; flex-direction: column; height: 100%; }
-  .layout { flex: 1; min-height: 0; display: grid; grid-template-columns: auto minmax(320px, 400px);
-    grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "board info" "board panel"; column-gap: 36px; margin-top: 40px; }
-  .board { grid-area: board; width: min(600px, calc((100dvh - 270px) * 1.2), calc(100vw - 500px)); align-self: start; }
+/* On a wide, tall window: date, hearts, timer and word blanks above the board, Hint and Guess below it.
+   When the game is over, the results go to the right of the board and scroll in their own column.
+   In a short or narrow window none of this applies and the page is one scrolling column, like on a phone. */
+@media (min-width: 880px) and (min-height: 640px) {
+  body { padding: 20px 28px; min-height: 100dvh; }
+  /* --around = the height of everything except the board; --board = the board's width */
+  .game { --around: 334px; --board: min(820px, calc((100dvh - var(--around)) * 1.15));
+    max-width: 1120px; min-height: calc(100dvh - 40px); display: flex; flex-direction: column; }
+  /* The auto margins center the game up and down */
+  .layout { margin-block: auto; display: grid; justify-content: center; grid-template-columns: var(--board);
+    grid-template-areas: "info" "board" "panel"; }
+  .board { grid-area: board; }
+
+  /* Date, then hearts and timer, then word blanks */
   .info { grid-area: info; }
-  .info .date { margin-top: 4px; }
-  .panel { grid-area: panel; min-height: 0; overflow-y: auto; padding: 0 6px 12px; margin: 0 -6px; scrollbar-width: thin; }
-  .panel .entry { margin-top: 4px; }
+  .info .date { margin: 0 0 4px; }
+  .info .status { margin: 0; }
+  .info .preview { justify-content: center; margin: 6px 0 12px; }
+
+  .panel { grid-area: panel; min-width: 0; }
+  .msg { min-height: 40px; }   /* room for a two-line message, so nothing jumps when one appears */
+
+  /* Game over: results beside the board. contain: size = they scroll instead of making the page taller. */
+  .layout:has(.results:not([hidden])) { grid-template-columns: var(--board) minmax(320px, 400px); column-gap: 40px;
+    grid-template-areas: "info panel" "board panel"; }
+  .game:has(.results:not([hidden])) { --around: 248px; --board: min(700px, calc((100dvh - var(--around)) * 1.15), calc(100vw - 420px)); }
+  .layout:has(.results:not([hidden])) .info { margin-bottom: 12px; }
+  .layout:has(.results:not([hidden])) .panel { contain: size; display: flex; flex-direction: column; }
+  /* The cards scroll, not the panel: a scrolling panel would cut their shadows off at its edges */
+  .layout:has(.results:not([hidden])) :is(.results, .peek) { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  .layout:has(.results:not([hidden])) .results { margin-top: 0; }
+  .layout:has(.results:not([hidden])) .peek { margin: 0 0 16px; }
+
+  /* Bigger text, sized from the board's width */
+  .hdr { --max: clamp(14px, 2.7cqw, 22px); }
+  .hdr.long { --max: clamp(12px, 2.4cqw, 19px); }
+  .corner { font-size: clamp(11px, 1.8cqw, 15px); }
+  .cell .w { font-size: clamp(10px, 92cqw / (var(--n, 5) * .74), 24px); }
+  .cell .c { font-size: clamp(9px, 7.5cqw, 14px); }
 }
 
 /* Hints */
-/* Hint button: sits between the input and Guess */
+/* Hint button, beside Guess */
 .hint-btn { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 0 13px; border-radius: 12px;
   border: 1.5px solid var(--line); background: var(--card); color: var(--ink); font-weight: 800; font-size: 15px; }
 .hint-btn svg { width: 18px; height: 18px; color: var(--yellow); }
@@ -394,18 +437,37 @@ dialog .close-btn { width: 100%; padding: 12px; }
 .compound-note { font-size: 13px; color: var(--muted); margin: -6px 0 14px; line-height: 1.4; }
 .tips .badge { margin-left: 2px; }
 .cell-trash { position: absolute; top: 5px; right: 5px; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center;
-  color: var(--muted); background: var(--card); box-shadow: 0 1px 3px rgba(67,54,79,.18); cursor: pointer; }
+  color: var(--muted); background: var(--card); box-shadow: 0 1px 3px rgba(43,40,38,.18); cursor: pointer; }
 .cell-trash svg { width: 15px; height: 15px; }
 .cell-trash:hover { color: var(--red); }
 
 /* A toast placed over the middle of the board (e.g. "You already guessed this word") */
 .toast.on-board { transform: translate(-50%, -50%); font-size: 16px; padding: 12px 20px; z-index: 20; white-space: nowrap; }
+
+/* ---------- Phone keyboard open ---------- */
+/* game.js adds .kb while typing on a phone. Everything from the date to the buttons fits above
+   the keyboard: shorter squares (from --view-h, the height left) and answers without their compounds. */
+body.kb { padding-top: 8px; padding-bottom: 0; }
+body.kb .layout { margin-top: 0; }
+body.kb .date { margin: 4px 0 0; font-size: 15px; }
+body.kb .status { margin-bottom: 4px; }
+body.kb .preview { margin-bottom: 6px; }
+body.kb .grid { padding: 8px 12px; gap: 5px; }
+body.kb .hdr { min-height: 24px; padding: 2px; }
+body.kb .corner br, body.kb .cell .c { display: none; }
+body.kb .corner { font-size: 10px; }
+body.kb .cell { aspect-ratio: auto; height: clamp(38px, calc((var(--view-h, 420px) - 270px) / 3), 64px); }
+body.kb .cell.typing .hintpat { top: 1px; font-size: 10px; }
+body.kb .cell.typing .tries { bottom: 0; font-size: 10px; line-height: 1.1; }
+body.kb .entry { margin-top: 8px; }
+body.kb .entry form button { min-height: 44px; }
+body.kb .msg { order: -1; margin: 0 0 4px; min-height: 0; font-size: 13px; }
 </style>
 </head>
 <body>
 <main class="game">
   <header>
-    <h1>O<span class="o2">O</span>verlap</h1>
+    <h1 aria-label="Ooverlapp"><span class="o1">O</span><span class="o2">O</span>ver<span class="join" aria-hidden="true">●</span>la<span class="p1">p</span><span class="p2">p</span></h1>
     <div class="head-btns">
       <button class="icon-btn" id="statsBtn" aria-label="Your stats" title="Stats">
         <svg viewBox="0 0 24 24" fill="currentColor"><rect x="3.5" y="12" width="4" height="8" rx="1.3"/><rect x="10" y="6" width="4" height="14" rx="1.3"/><rect x="16.5" y="9" width="4" height="11" rx="1.3"/></svg>
@@ -436,34 +498,30 @@ dialog .close-btn { width: 100%; padding: 12px; }
   </section>
 
   <div class="layout">
-    <!-- Date, title and attempt hearts -->
+    <!-- Date, hearts, timer, and the two words being made -->
     <div class="info">
       <div class="date" id="date"></div>
-      <section class="intro">
-        <div class="title" id="title"></div>
-        <div class="note" id="note"></div>
-      </section>
       <div class="status">
-        <div class="pips" id="pips" aria-hidden="true"></div>
-        <div id="guessText"></div>
+        <div class="pips" id="pips" role="img"></div>
+        <div class="timer" id="timer" role="timer" aria-label="Time played">
+          <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="7"/><path d="M9 5.2V9l2.5 1.6"/></svg>
+          <span id="timerText">0:00</span>
+        </div>
       </div>
+      <div class="preview" id="preview"></div>
     </div>
 
-    <!-- The grid (filled in by game.js) and the rarity legend -->
+    <!-- The grid (filled in by game.js). The input is invisible and sits over the selected cell:
+         it takes the typing, and the cell itself shows the letters. -->
     <div class="board">
       <div class="grid" id="grid" role="grid"></div>
-      <button class="legend" id="legendBtn" aria-label="Rarity colors guide">
-        <span class="sw rar-common"><i></i>Common</span><span class="sw rar-uncommon"><i></i>Uncommon</span>
-        <span class="sw rar-rare"><i></i>Rare</span><span class="sw rar-ultra"><i></i>Ultra rare</span><span class="info">ⓘ</span>
-      </button>
+      <input id="input" form="form" maxlength="16" aria-label="Your word" disabled spellcheck="false" autocomplete="off" autocapitalize="characters" autocorrect="off" enterkeyhint="go">
     </div>
 
-    <!-- Entry box while playing, results when the game is over -->
+    <!-- Hint and Guess while playing, results when the game is over -->
     <div class="panel" id="panel">
       <section class="entry" id="entry">
-        <div class="preview" id="preview"></div>
         <form id="form" autocomplete="off">
-          <input id="input" maxlength="16" placeholder="Pick a cell" aria-label="Your word" disabled spellcheck="false">
           <button class="hint-btn" id="hintBtn" type="button" hidden aria-label="Hint: reveal a letter, costs 1 guess">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M9 17h6M10 20.5h4"/>
@@ -479,7 +537,6 @@ dialog .close-btn { width: 100%; padding: 12px; }
       <section class="peek" id="peek" hidden aria-live="polite"></section>
       <section class="results" id="results" hidden></section>
 
-      <div class="foot">Prototype · <button id="resetBtn">Reset this puzzle</button></div>
     </div>
   </div>
 </main>
@@ -502,13 +559,13 @@ dialog .close-btn { width: 100%; padding: 12px; }
   <h2>Rarity</h2>
   <p>Every answer that fits gets credit. The less expected the answer, the rarer its color.</p>
   <div id="tierList"></div>
-  <p class="fine">Rarity is estimated from Overlap's word list for now. Once enough people play, it will be based on how many players gave each answer.</p>
+  <p class="fine">Rarity is estimated from Ooverlapp's word list for now. Once enough people play, it will be based on how many players gave each answer.</p>
   <button class="primary close-btn" data-close>Got it</button>
 </dialog>
 
 <dialog id="help">
   <h2>How to play</h2>
-  <p class="lead">Overlap is a <b>compound word</b> puzzle. Find one word that joins <b>both</b> headers to make two compound words.</p>
+  <p class="lead">Ooverlapp is a <b>compound word</b> puzzle. Find one word that joins <b>both</b> headers to make two compound words.</p>
 
   <div class="demo" aria-label="Example: SNOW and FOOT both join BALL">
     <div class="demo-row"><span class="demo-h">SNOW<span class="slot">·</span></span><span class="demo-plus">+</span><span class="demo-h">FOOT<span class="slot">·</span></span></div>
@@ -518,7 +575,7 @@ dialog .close-btn { width: 100%; padding: 12px; }
   <p class="compound-note">A compound word is two words joined together, like <i>snowball</i>, or a familiar two-word phrase, like <i>bus stop</i>.</p>
 
   <ol class="steps">
-    <li><span><b>Tap a cell</b> and type a word.</span></li>
+    <li><span><b>Tap a square</b> and type a word.</span></li>
     <li><span><b>Answers can't be repeated.</b> If a word is the only answer for a cell, it can only go there.</span></li>
     <li><span><b>Only <span id="helpGuesses">6</span> wrong attempts.</b></span></li>
   </ol>
@@ -526,8 +583,9 @@ dialog .close-btn { width: 100%; padding: 12px; }
   <details class="tips">
     <summary>More tips</summary>
     <ul>
-      <li><b>The dot shows where your word goes.</b> <b>TEA<span class="slot">·</span></b> means TEA comes first, then your word (teacup).</li>
-      <li><b>Any real answer counts.</b> Rarer answers get rarer colors. <a href="#" id="helpRarity">Rarity guide</a></li>
+      <li><b>The dot shows where your word goes.</b> <b class="with-dot">TEA<span class="slot">·</span></b> means TEA comes first (teacup). <b class="with-dot"><span class="slot">·</span>TEA</b> means your word comes first (green tea).</li>
+      <li><b>Green</b> means solved. <b>Yellow</b> means you used a hint there.</li>
+      <li><b>Any real answer counts.</b> After you finish, the answer review shows how rare each word is. <a href="#" id="helpRarity">Rarity guide</a></li>
       <li><b>What's a trap?</b> A cell where a tempting word fits, but that word is needed in another cell. Traps are tagged <span class="badge trap">trap</span> in the answer review after you finish.</li>
       <li><b>Changed your mind?</b> Select a solved cell and tap the trash icon to take its word out and use it somewhere else. It's free.</li>
       <li><b>Need a nudge?</b> Hint reveals one letter of the selected cell's answer. Each hint uses an attempt.</li>
@@ -541,506 +599,1690 @@ dialog .close-btn { width: 100%; padding: 12px; }
 
 <!-- Scripts, in the order they depend on each other. Run node tools/bundle.js after changing any of them. -->
 <script>
-// Overlap — curated compound list.
-// A pair A+B is valid if B is listed under PRE[A] or A is listed under POST[B].
+// Overlap — compound list. Generated by tools/words.js from data/compounds.csv: edit that, not this.
+// PRE lists the words that follow each header (SUN: "light" -> sunlight).
 // Prefixes on a word (in either order):
 //   "~"  written as two words: FIRE "~drill" -> "fire drill"
 //   "?"  valid, but too obscure to be a generated answer key (players still get credit)
-// A compound counts as common if any listing of it is untagged.
 // Shared by index.html (browser) and tools/*.js (node).
 var OVERLAP_WORDS = {
-  // HEADER + word
   PRE: {
-    AIR: "port plane line bag craft field lock mail man show ship space strike tight wave bed borne brush drop head gun flow lift raid time ?fryer ?ball ?bus ?speed way ~force ~pocket",
-    ARM: "chair band rest pit hole lock ?load",
-    BACK: "ache water rest bone ground pack fire hand side stage yard stroke lash log drop door board bench flip track light seat fill space story up slide stop wash field ?line street talk stab stitch burner beat ?gammon ?hoe ?pedal",
-    BAR: "code tender stool bell ~graph room",
-    BASE: "ball line board ment ~camp ?coat",
-    BATH: "tub room robe mat ~towel ~bomb ~salt water",
-    BED: "room time rock side bug sheet spread post rest roll frame head ridden sore ?pan ?stead",
-    BIRD: "house bath cage song seed brain ~call ~feeder watcher",
-    BIRTH: "day mark place stone right rate",
-    BLACK: "board bird berry mail smith out list jack top hole belt sheep light ball ~market ~magic ~tie eye fly head ~ice ~widow",
-    BLOOD: "hound shed stream line bath shot ~type ~bank ~test ?stone",
-    BLUE: "berry bird print bell grass ~cheese ~moon tooth ~jay",
-    BOOK: "case mark worm shelf store shop keeper end maker let ~club bag binder stand seller ?work ~fair rest ~cover",
-    BOW: "tie string ~legged",
-    BUTTER: "fly cup milk nut scotch fingers ~knife ~dish ball",
-    CANDLE: "light stick wax ~holder",
-    CAR: "pool port park wash pet go jack seat load fare sick ~ride ~show ~key ?toon",
-    CAT: "walk nap fish call ~food ~flap ~burglar",
-    CHEESE: "cake board burger cloth ~ball ~plate ?steak",
-    CLASS: "room mate work ~act",
-    COFFEE: "house ~shop ~table ~cup ~pot ~bean ~break ~mug ~maker",
-    CORN: "flakes field bread starch flower ~dog ~maze row",
-    COW: "boy girl bell hide ~pat",
-    CROSS: "word walk road bow roads fire bar over ~fire",
+    ACCESS: "~code ~road",
+    ACID: "~rain ~test",
+    ACQUIRED: "~taste",
+    ACTIVE: "wear",
+    ADDING: "~machine",
+    ADVENTURE: "~story",
+    AFTER: "care glow life math noon shock taste thought",
+    AGENDA: "~item",
+    AIR: "bag bed borne brush craft drop field flow ~force ~?fryer ~gun head lift line lock mail man plane ~pocket port ~raid ship show space ?speed strike tight time wave way ~base ~bubble ~conditioner fare ~hole ~horn liner ~plant ~pump ~rifle strip ~traffic ~power stream ~?mile sick frame",
+    AIRCRAFT: "~carrier",
+    AIRPORT: "~terminal",
+    AISLE: "~seat",
+    ALARM: "~bell ~clock",
+    ALLEY: "way ~cat",
+    ALONG: "side",
+    ANCHOR: "age man",
+    ANGEL: "fish",
+    ANT: "eater hill",
+    ANY: "time",
+    APARTMENT: "~building",
+    APPLE: "~cider ~core ?jack ~juice ~pie sauce ~tree ~butter wood",
+    APPROACH: "~shot",
+    APRON: "~?string",
+    ARCH: "way",
+    AREA: "~code",
+    ARM: "band chair hole ?load lock pit rest",
+    ARMS: "~race",
+    ARREST: "~warrant",
+    ARROW: "head",
+    ART: "work ~dealer ~director ~gallery ~history ~school",
+    ARTIFICIAL: "~flower ~intelligence",
+    ASH: "tray",
+    ASKING: "~price",
+    ASSEMBLY: "~hall ~line",
+    ASSISTANT: "~professor",
+    ASSOCIATE: "~degree ~professor",
+    ATTORNEY: "~general",
+    AUCTION: "~house",
+    BABY: "~boom ~food ~monitor ~shower sitter ~steps ~tooth ~boomer ~grand ~powder ~talk ~bed",
+    BACK: "ache beat ?bench board bone burner door drop field fill fire flip ?gammon ground hand ?hoe lash light log pack ?pedal rest ~road seat side slide space stab stage stitch stop story street stroke talk track up wash water yard room spin ~end flow ~entrance ~porch ?stay",
+    BACKUP: "~file",
+    BAD: "~blood ~check ~egg ~guy",
+    BAG: "pipe",
+    BAKING: "~tray ~chocolate ~powder ~soda",
+    BALANCE: "~beam ~sheet",
+    BALANCED: "~diet",
+    BALD: "~spot",
+    BALL: "boy game ~gown park point room ~bearing player",
+    BALLET: "~shoe",
+    BANANA: "~boat ~bread ~skin ~peel",
+    BAND: "stand leader wagon width master",
+    BANK: "~account ~card ~loan roll ~statement",
+    BAR: "bell code ~graph ?room stool tender ~chart ~exam maid ~soap",
+    BARBECUE: "~sauce",
+    BARBER: "shop",
+    BARE: "~bones",
+    BARN: "~door yard ~dance ~owl",
+    BASE: "ball board ~camp ?coat line ment ~metal ~runner ?man",
+    BASEBALL: "~cap ~bat ~card ~diamond ~field ~glove ~league",
+    BASKET: "ball",
+    BASKETBALL: "~court ~hoop",
+    BASS: "~drum ~guitar",
+    BATH: "~bomb mat robe room ~salt time ~towel tub water ~oil house ~soap",
+    BATTLE: "field ground ship ~cry ~plan ~line",
+    BAY: "~leaf ~window",
+    BEACH: "~ball ~chair comber front ~house ~hut ~towel wear",
+    BEAN: "bag stalk",
+    BEAR: "skin trap ~market",
+    BEAUTY: "~spot ~salon ~sleep ~treatment",
+    BED: "bug ~frame ?head pan post ~rest ridden rock roll room sheet side sore spread ?stead time fellow ~check",
+    BEDROOM: "~set",
+    BEE: "hive keeper line ~sting keeping",
+    BEER: "~bottle ~can ~garden ~glass ~hall ~mug ~maker",
+    BEES: "wax",
+    BELL: "boy ~curve hop ~jar ~pepper ~tower",
+    BELLY: "ache ~button ~dance",
+    BENCH: "mark ~press",
+    BENEFIT: "~concert",
+    BEST: "~man ~friend seller",
+    BETTER: "~half",
+    BIG: "~bang ~cat ~deal mouth ~shot ~time ~top ~?wheel wig ~band ~brother ~bucks ~business ~cheese ~game ~gun ~league ~sister ~stick ~toe ?head horn ~dog ~hand ~fish ~money",
+    BIKE: "~lock ~shop",
+    BILL: "board",
+    BILLY: "~club",
+    BIOLOGICAL: "~clock",
+    BIRD: "bath brain cage ~call ~feeder house seed song watch watcher ~dog",
+    BIRTH: "day mark place rate right stone ~certificate",
+    BIRTHDAY: "~cake ~suit ~card ~party ~present",
+    BITTER: "sweet",
+    BLACK: "ball ~belt berry bird board ~eye ?fly head ~hole ~ice jack ~light list ~magic mail ~market out ~sheep smith ~tie top ~widow ~bean ~bear ~book ~box ~diamond ~humor ~pepper ~tea ~olive ~flag ~bread ~?oak ~cat ~rice ~powder ~?card ?fish ~cherry ~?pine ~spot ?snake ~art ~music",
+    BLAME: "~game",
+    BLANK: "~check",
+    BLESSED: "~event",
+    BLIND: "~spot ~alley ~date fold ~side ~trust",
+    BLOCK: "head buster ~letter",
+    BLOOD: "~bank bath hound line shed shot ?stone stream ~test ~type ~brother ~cell ~clot ~count ~money ~pressure sucker ~sugar ~group ~supply ~drive worm",
+    BLOW: "fish torch",
+    BLUE: "bell berry bird ~cheese grass ~jay ~moon print ~book ~chip ~jean ~whale ~note fish",
+    BOARD: "~game ~meeting room walk ~member",
+    BOARDING: "~pass",
+    BOAT: "house ~race load",
+    BOB: "tail cat sled",
+    BOBBY: "~pin",
+    BODY: "~bag builder ~double guard ~language ~shop suit ~wash work building ~hair ~part ~weight ~paint",
+    BOILER: "plate",
+    BOLD: "face",
+    BOMB: "shell",
+    BONE: "head ~marrow",
+    BOOBY: "~trap",
+    BOOK: "bag binder case ~club ~cover end ~fair keeper let maker mark seller shelf shop ?stand store worm ~jacket keeping mobile ~review",
+    BOOM: "~box",
+    BOOSTER: "~seat ~rocket ~shot",
+    BOOT: "lace ~camp leg strap",
+    BORDER: "line ~patrol",
+    BOTTLE: "neck ~opener",
+    BOTTOM: "~line",
+    BOW: "~legged string tie",
+    BOX: "~set car ~number ~office ~seat ~spring",
+    BOXING: "~ring ~glove ~match",
+    BOY: "~band friend",
+    BRAIN: "child ~freeze storm ~teaser wash wave ~cell ~damage power stem ~surgeon ~surgery",
+    BRAKE: "~drum ~light ~pad ~pedal",
+    BRAND: "~name",
+    BREAD: "basket board box crumb fruit ~knife stick winner ~dough ~maker",
+    BREAK: "away down fast out through",
+    BREAST: "bone plate ~pocket",
+    BREATHING: "~space",
+    BRICK: "layer ~wall work yard",
+    BRIDE: "groom",
+    BRIDES: "maid",
+    BRIEF: "case",
+    BRIM: "stone",
+    BROAD: "band side cast sword",
+    BROKEN: "~heart ~home",
+    BRONZE: "~age ~medal",
+    BROOM: "stick",
+    BROWN: "~bear ~rice stone ~sugar",
+    BRUSH: "~fire",
+    BUBBLE: "~bath ~gum",
+    BUCK: "shot skin wheat",
+    BUDDY: "~system",
+    BUFFALO: "~wing",
+    BUILDING: "~block ~code ~permit ~site",
+    BULK: "head ~mail",
+    BULL: "dog fight fighter frog horn ~market pen",
+    BULLET: "proof ~hole ~train",
+    BUMBLE: "bee",
+    BUNK: "mate",
+    BUS: "boy ~driver load ~pass ~station ~stop ~fare ~lane ~line ~route ~ticket ~ride ~schedule ~trip",
+    BUSINESS: "man ~suit ~card ~deal ~lunch person ~school woman ~office",
+    BUSY: "~bee body work",
+    BUTTER: "?ball cup ~dish fingers fly ~knife milk nut scotch",
+    BUTTON: "~down hole ~mushroom",
+    BUY: "out",
+    BUZZ: "~cut word",
+    BY: "word",
+    CABLE: "~tie ~car ~television",
+    CAKE: "~pan ~stand walk ~mix",
+    CALENDAR: "~month ~year",
+    CALF: "skin",
+    CALL: "back ~box ~center",
+    CAMERA: "man ~angle ~lens",
+    CAMP: "~bed ~chair fire ground site",
+    CAN: "~opener",
+    CANDLE: "~holder light stick ~wax",
+    CANDY: "~apple ~bar ~cane ~corn floss ~shop ~store ~?maker",
+    CANNON: "ball",
+    CAPITAL: "~letter",
+    CAR: "?fare jack ~key load ?park pool port ~ride ~seat ~show sick wash ~battery ~door ~horn ~insurance ~rental ~part ~bomb ~mirror ~window ~paint ~alarm ~trip ~race ~traffic",
+    CARBON: "~copy ~dating",
+    CARD: "board ~game ~table ~shark ~trick ~?room",
+    CARE: "giver taker",
+    CARGO: "~ship",
+    CARROT: "~cake ~stick",
+    CART: "wheel",
+    CASE: "work ~study worker",
+    CASH: "~advance ~cow ~flow ~machine ~register",
+    CAST: "away ~iron",
+    CAT: "~burglar call fish ~flap ~food nap suit tail walk nip ?bird",
+    CATCH: "word phrase",
+    CATTLE: "~drive",
+    CAUSE: "way",
+    CAVE: "man",
+    CELL: "~tower block phone ~wall",
+    CENTER: "~field piece ~stage ~line",
+    CEREAL: "~bowl",
+    CHAIN: "~link ~mail ~reaction saw ~smoker ~store ~gang ~letter",
+    CHAIR: "man lift person woman",
+    CHALK: "board ~line",
+    CHAMBER: "~music",
+    CHANGE: "over",
+    CHARACTER: "~actor ~witness",
+    CHARGE: "~card",
+    CHAT: "~room",
+    CHATTER: "box",
+    CHEAP: "~shot",
+    CHECK: "book ~mark point list mate out",
+    CHECKER: "board",
+    CHECKING: "~account",
+    CHEEK: "bone",
+    CHEER: "leader",
+    CHEESE: "~ball board burger cake cloth ~cracker ~plate ~sauce ?steak ~stick ~sandwich ~knife",
+    CHEMICAL: "~reaction",
+    CHERRY: "~pie ~tree ~bomb ~tomato ~juice ~picker ~red",
+    CHESS: "~board ~set ~piece",
+    CHEST: "nut",
+    CHICK: "pea",
+    CHICKEN: "~coop ~feed pox ~soup ~wing ~breast ~farm ~leg ~salad ~sandwich ~wire",
+    CHILD: "proof birth ~care ~support",
+    CHINA: "~cabinet ~closet",
+    CHIP: "~shot",
+    CHOCOLATE: "~sauce ~bar ~cake ~milk",
+    CHOIR: "boy",
+    CHOKE: "hold",
+    CHOP: "stick",
+    CHRISTMAS: "~tree",
+    CHURCH: "~bell yard man ~school ~music",
+    CIRCUIT: "~board ~breaker",
+    CITIZEN: "ship",
+    CITY: "~block ~council ~hall ~limits",
+    CIVIL: "~engineer ~liberty ~servant ~war",
+    CLAM: "shell bake",
+    CLASS: "~act mate room work ~trip",
+    CLASSICAL: "~music",
+    CLASSIFIED: "~ad",
+    CLIFF: "side hanger",
+    CLIMATE: "~change",
+    CLINICAL: "~trial",
+    CLIP: "board ~art",
+    CLOAK: "room",
+    CLOCK: "~face ~tower wise work ~radio",
+    CLOSE: "~call",
+    CLOSED: "~book",
+    CLOTHES: "line pin",
+    CLOUD: "burst ~cover ~nine",
+    CLOVER: "leaf",
+    CLUB: "house ~sandwich ~soda ~car",
+    COAST: "~guard line",
+    COAT: "~check ~hanger hook rack ~stand tail",
+    COB: "web",
+    COBBLE: "stone",
+    COCK: "tail pit roach",
+    COCKTAIL: "~dress ~party ~sauce ~table",
+    COCONUT: "~oil ~tree",
+    COFFEE: "~bean ~break ~cake ~cup house ~maker ~mug ~pot ~shop ~table ~bar ~filter ~grounds ~?tree ~can ~?spoon ~date ~cream ~roll",
+    COG: "wheel",
+    COIN: "~collection",
+    COLD: "~cash ~comfort ~cream ~cuts ~feet ~fish ~front ~shoulder ~snap ~sore ~sweat ~turkey ~war ~water ~case ~drink",
+    COLLAR: "bone",
+    COLLECT: "~call",
+    COLLECTION: "~plate",
+    COLOR: "~wheel ~chart ~guard ~scheme",
+    COMBAT: "~boot ~zone",
+    COMBINATION: "~lock",
+    COME: "back",
+    COMFORT: "~food ~zone",
+    COMIC: "~book ~strip",
+    COMING: "~attraction",
+    COMMAND: "~line ~post",
+    COMMON: "~cold ~ground ~knowledge ~law ~room ~sense",
+    COMMUNICATION: "~channel",
+    COMMUNITY: "~center ~college",
+    COMPOUND: "~interest",
+    COMPUTER: "~game ~monitor ~program ~programming ~science ~scientist ~virus",
+    CON: "~artist ~game ~man",
+    CONCERT: "~band ~hall ~pitch",
+    CONCRETE: "~jungle",
+    CONFERENCE: "~call ~center ~room ~table",
+    CONGRESS: "man woman",
+    CONNECTING: "~flight",
+    CONSTRUCTION: "~paper ~worker",
+    CONTACT: "~lens ~sport",
+    CONTROL: "~tower ~freak ~panel ~room",
+    CONTROLLED: "~substance",
+    CONTROLLING: "~interest",
+    CONVERSATION: "~piece",
+    COOK: "book out top ware house",
+    COOKING: "~oil",
+    COPY: "cat right writer ~editor",
+    CORK: "screw",
+    CORN: "bread ~dog field flakes flower ~maze row starch ~chip cob meal ~?cake",
+    CORNER: "stone back ~kick ~pocket ?man",
+    COST: "~cutting",
+    COSTUME: "~designer",
+    COTTON: "~ball ~bud ~candy tail wood",
+    COUCH: "~potato",
+    COUGH: "~drop",
+    COUNCIL: "man woman",
+    COUNT: "down",
+    COUNTRY: "side ~club ~house man ~music ~song ~star ~band ~seat ~store",
+    COUNTY: "~seat",
+    COURSE: "work",
+    COURT: "house ship side yard ~order room",
+    COVER: "all ~charge ~girl ~letter ~version",
+    COVERED: "~bridge",
+    COW: "bell boy girl hide ~?pat",
+    CRAB: "~apple meat",
+    CRACK: "pot down ~shot",
+    CRAFT: "~fair",
+    CRAFTS: "man",
+    CRANE: "fly",
+    CRANK: "shaft",
+    CRASH: "~course ~helmet ~landing",
+    CRAWL: "space",
+    CREAM: "~cheese ~puff ~soda ~sauce",
+    CREDIT: "~card ~line ~rating ~union",
+    CREW: "~cut",
+    CRICKET: "~ball ~bat",
+    CRIME: "~wave ~rate",
+    CRITICAL: "~mass",
+    CROCK: "~pot",
+    CROSS: "bar bow cut fire over road roads walk word ~section ~street wind check",
+    CROSSED: "~eye",
+    CROSSING: "~guard",
+    CROW: "bar",
+    CROWD: "~control",
+    CROWN: "~jewel ~prince ~princess",
+    CRUISE: "~control ~missile ~ship",
+    CRY: "baby",
+    CRYSTAL: "~ball",
+    CULTURE: "~shock",
     CUP: "board cake ~holder",
-    DAY: "light dream time break bed trip care star ~off ~job ~pack",
-    DOG: "house fight fish ~bed ~food ~walker ~park ~tag ~days ?leg ?sled",
-    DOOR: "bell way step mat knob man stop frame keeper post ~prize handle ?nail ?jamb",
+    CURB: "side",
+    CURVE: "ball",
+    CUSTODY: "~battle",
+    CUT: "back off out throat",
+    CUTIE: "~pie",
+    CUTTING: "~board ~edge ~room",
+    CUTTLE: "fish",
+    DAILY: "~double",
+    DAMAGE: "~control",
+    DANCE: "~floor ~hall ~music ~school ~step",
+    DANCING: "~partner",
+    DANGER: "~zone",
+    DARE: "devil",
+    DARK: "~horse ~matter room ~side ~chocolate",
+    DART: "board",
+    DASH: "board",
+    DATA: "base ~processing",
+    DATABASE: "~management",
+    DAY: "bed break care dream ~job light ~off ~pack time ~trip ~camp dreamer ~shift ~school",
+    DEAD: "beat bolt ~end line lock pan wood ~air ~center ~duck head ~heat ~language ~letter ~ringer ~weight eye",
+    DEADLY: "~sin",
+    DEATH: "~trap",
+    DEBT: "~ceiling",
+    DECISION: "~maker",
+    DECK: "chair hand",
+    DEEP: "~freeze ~space",
+    DEER: "skin ~hunting",
+    DEFENSE: "~attorney ~lawyer ~mechanism",
+    DELIVERY: "~truck ~boy man ~van",
+    DENTAL: "~floss",
+    DEPARTMENT: "~head ~store",
+    DEPARTURE: "~gate",
+    DEPOSIT: "~account",
+    DEPUTY: "~sheriff",
+    DESIGNATED: "~driver",
+    DESIGNER: "~drug",
+    DESK: "~job ~lamp top ~sergeant",
+    DETECTIVE: "~agency ~story",
+    DEW: "drop",
+    DIE: "hard",
+    DIGITAL: "~camera ~clock ~watch",
+    DINING: "~room ~car ~table",
+    DINNER: "~bell ~party ~plate ~table time ware ~jacket ~service ~theater",
+    DIP: "stick",
+    DIRECT: "~mail ~marketing",
+    DIRT: "~road ~bike ~track",
+    DIRTY: "~joke ~laundry ~money ~trick ~word",
+    DISASTER: "~area",
+    DISC: "~drive",
+    DISCOUNT: "~store",
+    DISH: "cloth pan ~rack ~soap ~towel washer washing water",
+    DISPLAY: "~case",
+    DIVIDING: "~line",
+    DIVINE: "~right",
+    DIVING: "~suit ~bell ~board",
+    DOCK: "side yard",
+    DOCUMENTARY: "~film",
+    DODGE: "ball",
+    DOG: "~bed ~days fight fish ~food house ?leg ~park ~show ?sled ~tag ~walker ~collar wood",
+    DOLL: "house",
+    DOLLAR: "~bill ~sign",
+    DOMAIN: "~name",
+    DOMESTIC: "~animal ~partner",
+    DOOR: "bell frame ~handle ?jamb ?keeper knob man mat ?nail post ~prize step stop way ~lock",
+    DOUBLE: "~agent ~bass ~bed ~chin ~cross ~date ~door ~feature header ~play ~standard ~take ~talk ~vision ~time ~shift",
+    DOUGH: "nut",
+    DOVE: "tail",
+    DOWN: "fall side time cast grade hill ~payment pour shift swing town turn",
+    DRAFTS: "man",
+    DRAG: "~race",
     DRAGON: "fly ~fruit",
-    EAR: "ring ache drum lobe mark muff phone shot plug wax",
-    EARTH: "quake worm work bound ~day",
-    EGG: "shell head plant nog cup ~timer ~roll ~white",
-    EYE: "ball brow lash lid sight sore witness liner shadow piece glass wash ~candy ~contact",
-    FIRE: "light ball water works place man fighter fly wood arm ~alarm wall house side proof cracker pit storm ~drill ~truck ~escape power ~hose bomb ~hall ~sale ?brand ?bug ?dog ?stone ?box ?trap ?line ?starter ?work",
-    FISH: "bowl bone cake hook net monger ~tank ~market ~stick ~fry ~food ~bait ~tail tail",
-    FLASH: "light back card point bulb ~flood mob",
-    FLOOD: "light gate plain water ~zone",
-    FOOT: "bath rest hold ball print step note path wear work stool hill bridge fall board ~brake ?age ?man ?locker ?lights ?soldier",
-    FREE: "way fall style hand ~kick ~throw ~time",
-    GOLD: "fish smith mine finch ~rush ~medal ~star ~dust leaf field ~bar ~coin",
+    DRAIN: "pipe",
+    DRAW: "string back bridge",
+    DRAWING: "~board ~room ~table",
+    DREAM: "boat catcher ~job land ~team",
+    DRESS: "maker ~shoe ~code ~shirt",
+    DRESSING: "~table ~gown ~room",
+    DRIFT: "wood",
+    DRINKING: "~age ~fountain ~glass ~water",
+    DRIVE: "way",
+    DRIVING: "~force ~range ~school",
+    DROP: "~cloth out ~zone ~shot",
+    DRUG: "store",
+    DRUM: "beat ~kit roll ~set stick",
+    DRY: "~cleaning ~dock ~ice ~land ~run wall",
+    DUCK: "bill ling ~pond ~sauce",
+    DUE: "~date ~process",
+    DUFFEL: "~bag",
+    DUG: "out",
+    DUMB: "bell",
+    DUMP: "~truck",
+    DUST: "bin ~?bowl cloth ~jacket pan ~storm",
+    EAR: "ache drum lobe mark muff phone plug ring shot wax piece drop worm ?hole",
+    EARLY: "~bird",
+    EARTH: "bound ~day quake work worm",
+    EASY: "~chair ~money ~street",
+    EATING: "~disorder",
+    ECONOMY: "~class",
+    EGG: "cup head nog plant ~roll shell ~timer ~white beater",
+    ELBOW: "~grease room",
+    ELDER: "berry",
+    ELECTION: "~day",
+    ELECTORAL: "~college ~system",
+    ELECTRIC: "~bill ~car ~fan ~guitar ~organ ~shock",
+    ELECTRICAL: "~engineer",
+    ELEMENTARY: "~school",
+    EMERGENCY: "~exit ~landing ~room",
+    EMPLOYMENT: "~agency",
+    END: "game ~table ~product ~user",
+    ENERGY: "~level",
+    ENGAGEMENT: "~ring",
+    ENGINE: "~block",
+    ENTERTAINMENT: "~center",
+    ENTRANCE: "~exam ~fee ~hall ?way",
+    ENTRY: "way",
+    EPIC: "~poem",
+    ESCAPE: "~hatch",
+    ESTATE: "~tax",
+    ETHICS: "~committee",
+    EVENING: "~dress ~gown ~star",
+    EVER: "green lasting",
+    EVIL: "~eye ~spirit",
+    EXCHANGE: "~rate",
+    EXECUTIVE: "~branch ~director ~secretary",
+    EXERCISE: "~bike",
+    EXIT: "~poll",
+    EXPENSE: "~account",
+    EXPERT: "~witness",
+    EXPRESS: "way ~mail",
+    EYE: "ball brow ~candy ~contact glass lash lid liner piece shadow sight sore wash witness ~chart ~doctor ~socket strain wear ?shot ~cream ~gel ?cup ?bath ~bank",
+    FACE: "~cloth lift ~mask off ~paint plate ~value ~wash ~card ~cream ~powder",
+    FACIAL: "~expression",
+    FACTORY: "~farm",
+    FACULTY: "~member",
+    FAIR: "~game ground ~play ~trade way ~ball ~catch ~weather",
+    FAIRY: "land ~tale",
+    FAITH: "~healing",
+    FALL: "back ~guy out",
+    FALSE: "~alarm ~bottom ~teeth",
+    FAMILY: "~tree ~business ~doctor ~name ~room",
+    FAN: "~belt ~mail",
+    FANCY: "~dress",
+    FANTASY: "~life ~world",
+    FAR: "~cry",
+    FARM: "hand house land ~stand yard ~animal ~team",
+    FASHION: "~show ~designer ~model",
+    FAST: "ball ~food ~break ~lane ~track",
+    FAT: "~cat",
+    FATHER: "land ~figure",
+    FAULT: "~line",
+    FEATHER: "~bed ~duster weight",
+    FEATURE: "~article ~film",
+    FEED: "back",
+    FENCE: "post",
+    FERRIS: "~wheel",
+    FERRY: "~boat",
+    FIBER: "glass",
+    FIELD: "work ~day ~goal ~guide ~hockey ~trip ~house stone",
+    FIFTH: "~wheel",
+    FIGHTER: "~pilot",
+    FIGURE: "head ~skating",
+    FILE: "~cabinet ~name ~server",
+    FILM: "maker ~star ~clip ~festival",
+    FINAL: "~cut ~decision ~exam",
+    FINANCIAL: "~aid",
+    FINE: "~print ~arts",
+    FINGER: "board ~food nail ~paint print tip ~bowl ~hole",
+    FINISH: "~line",
+    FINISHING: "~school ~touch",
+    FIRE: "~alarm arm ball bomb ?brand cracker ~drill ~escape fighter fly ~hose house light man pit place power proof ~sale side ?starter storm ?trap ~truck wall wood work works ~chief ~department ~engine ~insurance ~station break guard boat ~door ~code ?bird fight ~hazard ~?inspector ~tower ~control ~?screen",
+    FIRING: "~line ~pin",
+    FIRST: "~aid ~class ~cousin ~floor ~gear ~lady ~language ~light ~mate ~name ~person ~step ~shift",
+    FISCAL: "~year",
+    FISH: "~bait bone bowl cake ~food ~fry hook ~market monger net ~sauce ~stick tail ~tank ~farm ~oil ~?ball ~steak ~pie ~stew ~sandwich eye",
+    FISHER: "man",
+    FISHING: "~boat ~gear ~license ~line ~net ~permit ~pole ~rod ~tackle",
+    FIST: "fight",
+    FITTED: "~sheet",
+    FIXED: "~cost",
+    FLAG: "~day pole ship stone",
+    FLAP: "jack",
+    FLASH: "back bulb card ~flood light ~mob point ~memory",
+    FLAT: "bread fish worm bed ~cap iron ~tire ware head ?foot",
+    FLEA: "~market",
+    FLESH: "~wound",
+    FLIGHT: "~suit ~attendant ~control ~deck ~engineer ~path ~line",
+    FLIP: "~chart ~side",
+    FLOOD: "gate light plain water ~zone ~lamp ~tide",
+    FLOOR: "board ~lamp ~plan",
+    FLOW: "~chart",
+    FLOWER: "bed ~child ~girl pot ~shop ~arrangement ~garden ~power ~head",
+    FLU: "~shot",
+    FLY: "paper ~swatter trap weight wheel ~ball ~rod ?way",
+    FLYING: "~carpet ~fish ~saucer ~start",
+    FOG: "~bank horn ~light",
+    FOLD: "out",
+    FOLDING: "~chair",
+    FOLK: "~art ~dance lore ~music ~singer ~song tale ~dancer ~dancing",
+    FOOD: "~bank ~truck ~chain ~coloring ~court ~poisoning ~processor ~stamp ~web ~group ~supply ~drive",
+    FOOL: "proof",
+    FOOT: "ball bath board ~brake bridge fall hill hold ?light ?lights ?locker ?man note path print ~race rest ?soldier step stool wear work ~traffic ~cream ~doctor ?mark",
+    FOOTBALL: "~game ~play",
+    FORE: "ground head runner",
+    FOREIGN: "~aid ~exchange ~minister ~policy",
+    FOREST: "~fire",
+    FORK: "lift",
+    FORM: "~letter",
+    FORTUNE: "~cookie",
+    FOSTER: "~brother ~care ~child ~family ~father ~home ~mother ~parent ~sister ~son ~daughter",
+    FOX: "tail glove hole hound trot",
+    FRAME: "work",
+    FREE: "fall hand ~kick style ~throw ~time way ~agent ~enterprise lance loader ~press thinker ~trade ~verse wheel ~will ~flow ~range",
+    FREEDOM: "~fighter",
+    FREEZER: "~burn",
+    FREEZING: "~point",
+    FRESH: "man water",
+    FRIEND: "ship",
+    FROG: "~leg man spawn",
+    FRONT: "~desk ~door line man ~page ~row runner ~seat ~yard ~burner ~window ~end ~bench ~entrance ~room ~porch age",
+    FROST: "bite",
+    FROZEN: "~food",
+    FRUIT: "~bat ~bowl cake ~fly ~punch ~salad ~stand ~cocktail ~juice ~tree ~bar ~pie ~picker ~market ~tart ~tea",
+    FRYING: "~pan",
+    FUEL: "~tank ~cell ~gauge",
+    FULL: "~house ~stop ~time back ~moon ~term blood",
+    FUN: "~run",
+    FUNERAL: "~director ~home",
+    FUNNY: "~bone",
+    FUR: "ball ~coat",
+    FUTURE: "~tense",
+    GALL: "stone",
+    GAME: "~show ~bird ~plan ~room ~theory",
+    GANG: "way plank",
+    GARAGE: "~sale",
+    GARBAGE: "~truck ~can ~collection ~dump ~man",
+    GARDEN: "~center ~gate ~gnome ~hose ~party ~path ~shed ~fence",
+    GARLIC: "~bread ~butter ~salt",
+    GAS: "light ~tank ~company ~gauge ~giant ~lamp ~main ~pedal ~pump ~station ~stove ?man ?bag ~field ~line",
+    GATE: "post way keeper",
+    GEAR: "box shift",
+    GEM: "stone",
+    GENDER: "~identity",
+    GENERAL: "~manager ~practitioner ~store",
+    GENERATION: "~gap",
+    GENETIC: "~code ~engineering",
+    GENTLE: "man",
+    GET: "away",
+    GHOST: "~ship ~story ~town writer",
+    GIFT: "~bag ~box ~card ~shop ~wrap ~horse",
+    GINGER: "~ale ~beer bread ~snap",
+    GIRL: "friend",
+    GIVE: "away",
+    GLASS: "~blower ~ceiling house ~roof ware ~eye ~?top work",
+    GLOW: "worm",
+    GLUE: "~gun ~stick",
+    GOAL: "keeper ~kick ~line post",
+    GOAT: "skin",
+    GOD: "child daughter father mother parent send son",
+    GOLD: "~bar ~coin ~dust ?field finch fish ~leaf ~medal ~mine ~rush smith ~star ~plate ~coast",
+    GOLDEN: "~age ~retriever ~rule ~years",
+    GOLF: "~ball ~bag ~cart ~club ~course",
+    GOOD: "bye ~luck will",
+    GOOSE: "berry bumps ~egg",
+    GOSPEL: "~truth",
+    GRAB: "~bag",
+    GRACE: "~note",
+    GRAD: "~school",
+    GRADUATE: "~school ~student",
+    GRAHAM: "~cracker",
+    GRAMMAR: "~school",
+    GRAND: "child daughter father mother parent ~piano ~slam son stand dad ~duke ~jury ~larceny master ~opera ~total ~tour",
+    GRAPE: "fruit ~juice ~seed vine",
+    GRAPH: "~paper",
+    GRAPHIC: "~artist ~design ~designer",
     GRASS: "hopper land roots ~skirt",
-    GREEN: "house back field grocer horn room belt ~light ~card ~bean",
-    GUN: "fire shot powder man point smith boat ~fight",
-    HAIR: "cut brush band line dryer net pin piece spray style ~gel ball",
-    HAND: "ball stand hold shake bag book made cuff rail writing out set saw some gun print rest ~brake work ~towel held crafted ~cart ?maiden ?spring ?kerchief ?over",
-    HEAD: "ache dress stand light line band phones board room rest stone master quarters start way wind land set lock first strong shot scarf gear lamp ~count ?hunter ?piece ?case ?note ?wear ?word ?waiter",
-    HEART: "beat break burn land ache ~attack ~throb strings felt",
-    HIGH: "light way land chair ball lands school ~tide ~noon ~jump ~street rise",
-    HOME: "work made town sick land page run stead coming maker owner room school body grown base brew ward ~office ~game plate front ?spun ?stretch",
-    HORSE: "shoe power play back fly man hair radish whip ~race sense box tail ?trade",
-    HOT: "dog cake spot head house line bed plate pot rod shot tub wire ~sauce seat key ~air ~water ~spring ?link ?fix ?desk",
-    HOUSE: "fly boat work hold keeper wife plant party ~music ~call ~guest",
-    ICE: "berg box cap ~cream ~cube skate ~pack ~rink ~age ~storm ~water ~pick ~tea ~bath ?~ball",
-    IRON: "work man clad stone ~age ~horse ~fist",
-    KEY: "board stone hole note pad chain ring word ~card",
-    LAMP: "post shade light",
-    LAND: "fall slide mark lord mine scape lady",
-    LIFE: "boat guard time line style span ~jacket",
-    LIGHT: "house weight year bulb ship ~switch ~show ~speed ~beam ~saber",
-    LIME: "light stone ~green ~juice",
-    MAIL: "box man bag room ~order slot ~carrier ~truck ?merge ?drop ?list ?bomb",
-    MILK: "man shake maid ~bottle ~tooth",
-    MOON: "light beam shine walk stone struck lit rise ~pie ~boots ~dust ~landing ?set ?shot ?roof ?cake ?flower ?glow",
-    NIGHT: "fall gown life mare shade shift club time stand light cap owl ~sky",
-    NOSE: "bleed bag dive ring ~job",
-    NUT: "shell cracker case meg ~butter",
-    OUT: "post cast door side line look fit run break doors house",
-    PAPER: "back weight work clip boy trail ~towel ~plate cut ~route mill bag thin white ~money ?doll ?chase",
-    PASS: "word port book key over",
-    PEA: "nut cock shooter ~soup ~coat",
-    PIG: "pen tail sty skin ~iron ~out",
-    PLAY: "ground house time mate book pen room thing wright ~date list off ~dough boy",
-    POP: "corn ~star ~quiz ~art ~song gun",
-    POST: "man card mark box code age office script war mortem master ~bag game season date ~grad",
-    RAIN: "fall coat bow drop forest storm proof water check maker cloud ~gauge ~boots ~dance ~barrel ~jacket",
-    RED: "head wood neck coat ~carpet ~tape ~light ~wine ~flag",
-    ROAD: "side map block work ~trip house kill runner",
-    ROCK: "fall slide ~star ~garden ~bottom ~band",
-    SAND: "stone paper box castle bar bag storm man pit ~dune",
-    SCHOOL: "house work yard bag teacher boy girl room mate ~bus ~day",
-    SEA: "bed side food shell horse weed gull shore front port water sick lion man salt breeze level wall plane board scape sickness urchin life bird floor ~change ~dog ?~fish ?cow ?fog ?spray ?glass ?faring",
-    SHIP: "wreck yard mate ment shape builder load owner ?deck ?mast",
-    SILVER: "ware smith fish screen ~lining ~spoon",
-    SKY: "light line scraper diver lark rocket ~blue ~high",
-    SNOW: "fall ball man flake board storm drift line plow shoe suit blind mobile cap bank drop globe ~angel boots ~day cone field ?bed",
-    SPACE: "ship craft suit walk man ~bar ~age ~station",
-    SPOT: "light check ~on",
-    STAR: "fish light dust ship board gazer struck burst fruit gate ~sign ?let ?lit ?dom ?ling ?fall",
-    STONE: "wall work mason ~age ware ?fly ~cold ~wall",
-    STORM: "cloud ~drain ~chaser ~door trooper",
-    STREET: "light car wise ~lamp ~food ~art ~fight",
-    SUN: "light burn rise set flower glasses shine beam block screen spot stroke tan roof deck lamp bed suit dress day room ~cream ~hat burst ~dial ?bath ?ray ?down ?up ?fish ?blind ?porch",
-    SWORD: "fish play fight sman",
-    TABLE: "cloth spoon top ware land ~tennis ~salt ~manners",
-    TEA: "pot cup spoon bag time room shop cake ~party ~towel kettle leaf ~set ~tray ~break",
-    THUNDER: "storm bolt clap cloud struck",
-    TIME: "line table piece keeper share zone ~bomb ~frame ~out",
-    TOOTH: "brush paste pick ache ~fairy",
-    TREE: "house top line ~frog trunk",
-    WATER: "fall proof melon color front bed side line mark shed slide way works fowl park gun logged cress lily tight bottle wheel ~pistol ~polo ski ~table tower power ?weed",
-    WHITE: "board wash ~house ~water ~noise ~lie ~wine ~collar",
-    WIND: "fall mill pipe shield breaker surf chime sock storm ~tunnel",
-    WOOD: "work land pecker wind shed cutter pile ~chip ~stove",
-    WORK: "shop place load out bench book force station table ~bench ~horse",
-    APPLE: "sauce ~pie ~juice ~tree ~core ~cider",
-    BABY: "sitter ~shower ~tooth ~food ~boom ~monitor ~steps",
-    BALL: "room park point game ~gown boy",
-    BEACH: "ball front ~house ~towel comber ~chair ~hut",
-    BEE: "hive line keeper ~sting",
-    BELL: "boy hop tower ~pepper ~curve ~jar",
-    BIG: "foot mouth wig shot ~top ~deal ~bang ~cat ~wheel",
-    BOARD: "room walk game ~meeting",
-    BODY: "guard builder work ~double ~language ~shop ~bag ~wash",
-    BRAIN: "storm wash wave child ~freeze ~teaser",
-    BREAD: "box crumb winner stick basket ~knife board",
-    BRICK: "work layer yard ~wall",
-    BUS: "stop ~driver ~station boy load ~pass",
-    BUTTON: "hole ~down ~mushroom",
-    CAMP: "fire site ground ~bed ~chair",
-    CANDY: "cane floss ~bar ~store ~apple",
-    CHAIN: "saw ~mail ~link ~store ~reaction ~smoker",
-    CHICKEN: "pox ~wing ~soup ~coop ~feed",
-    CLOCK: "work wise ~tower ~face",
-    CLOUD: "burst ~nine ~cover",
-    COAT: "rack hook ~hanger ~check tail",
-    COOK: "book ware out ~top",
-    COPY: "cat right writer",
-    COTTON: "~ball ~candy wood tail ~bud",
-    CREAM: "~cheese ~puff ~soda",
-    DARK: "room horse ~matter ~side",
-    DEAD: "line lock pan wood bolt beat ~end",
-    DESK: "top ~job ~lamp",
-    DINNER: "time ware ~party ~table ~plate ~bell",
-    DISH: "washer cloth ~towel ~soap ~rack pan",
-    DOLL: "house ~face",
-    DREAM: "land boat catcher ~team ~job",
-    DRUM: "stick beat roll ~kit ~set",
-    DUCK: "bill ling ~pond ~tape",
-    DUST: "pan bin bowl cloth ~storm ~jacket",
-    ELBOW: "room ~grease",
-    FACE: "book lift time plate off ~cloth ~paint ~mask ~value ~wash",
-    FAIR: "way ground play ~game ~trade",
-    FARM: "house land yard hand ~stand",
-    FEATHER: "weight ~bed ~duster",
-    FINGER: "print nail tip board ~food ~paint",
-    FLAG: "pole ship stone ~day",
-    FLOWER: "pot bed ~girl ~shop ~child",
-    FLY: "paper wheel weight ~swatter",
-    FOG: "horn ~light ~bank",
-    FROG: "man ~leg spawn",
-    FRONT: "line man ~door ~page ~row ~desk ~yard runner",
-    FRUIT: "cake ~fly ~salad ~bowl ~bat ~punch",
-    GARDEN: "~party ~hose ~shed ~gnome ~center ~path",
-    GHOST: "writer town ~story ~ship",
-    GIFT: "~card ~shop ~bag ~wrap ~box",
-    GINGER: "bread ~ale ~snap ~beer",
-    GLASS: "house ware ~ceiling ~blower",
-    GOAL: "post keeper ~line ~kick",
-    GOOSE: "bumps berry ~egg",
-    GRAND: "father mother stand child son daughter parent ~piano ~slam",
-    GRAPE: "fruit vine ~juice ~seed",
-    GROUND: "work hog breaking water ~floor ~rules ~zero",
-    GUEST: "house room ~book ~list ~star",
-    HAM: "burger string ~sandwich",
-    HAMMER: "head ~time ~toe",
-    HAT: "box pin trick ~stand ~rack",
-    HAY: "stack wire loft ride ~fever",
-    HONEY: "comb moon bee suckle dew pot ~bun",
-    JACK: "pot knife rabbit hammer ~fruit ~frost box",
-    JELLY: "fish bean ~roll",
-    JUNK: "yard ~food ~mail ~drawer",
-    KITCHEN: "~sink ~table ~towel ~knife ware",
-    KNEE: "cap pad ~deep ~jerk",
-    LADY: "bug bird finger like ship",
-    LAP: "top dog",
-    LEAP: "frog ~year",
-    LEMON: "grass ade ~juice ~tree ~drop ~peel",
-    LETTER: "head box ~opener ~bomb",
-    LIP: "stick ~balm ~gloss ~sync ~service",
-    LOG: "jam book ~cabin ~fire",
-    LOVE: "bird seat ~letter ~song sick ~story ~boat",
-    MAN: "hole hunt power kind made ~cave",
-    MARKET: "place ~stall ~day",
-    MASTER: "mind piece ~class ~key plan",
-    MATCH: "box stick maker point ~day",
-    MEAT: "ball loaf ~pie ~grinder",
-    MOTHER: "board land hood ship ~tongue ~nature",
-    MOUSE: "trap pad hole",
-    MOUTH: "wash piece ~guard ~watering",
-    MUD: "slide flap guard ~pie ~bath",
-    NAIL: "brush file ~polish ~salon ~biter",
-    NECK: "lace tie line band",
-    NEWS: "paper letter room flash cast stand ~anchor ~feed",
-    NOTE: "book pad worthy card ~paper",
-    OIL: "field ~rig skin cloth ~paint ~spill ~change ~tanker",
-    ORANGE: "~juice ~peel ~zest",
-    OVEN: "~mitt ~glove ware proof",
-    PAINT: "brush ball ~can ~roller ~job",
-    PALM: "~tree ~reader ~oil top",
-    PAN: "cake handle ~fry",
-    PARK: "way land ~bench ~ranger",
-    PEACE: "time keeper maker ~sign ~offering",
+    GRAVE: "stone yard",
+    GRAVY: "~boat",
+    GRAY: "~area ~matter ~wolf",
+    GREASE: "~monkey",
+    GREEN: "back ~bean ?belt ~card ?field ?fly grocer horn house ~light ~room ~onion ~pepper ~tea ~thumb ~olive way ?mail",
+    GREY: "hound",
+    GRID: "lock",
+    GRIND: "stone",
+    GROUND: "breaking ~floor hog ~rules water work ~zero ~ball ~beef ~control ~crew ~rule ~level",
+    GROUNDS: "keeper",
+    GROUP: "~therapy",
+    GROWING: "~season",
+    GUARD: "~dog rail",
+    GUARDIAN: "~angel",
+    GUESS: "work",
+    GUEST: "~book house ~list room ~star",
+    GUIDE: "book ~dog line post",
+    GUILT: "~trip",
+    GUITAR: "~pick",
+    GUM: "ball drop ?shoe ~tree",
+    GUMMY: "~worm",
+    GUN: "boat fight fire man point powder shot smith ~barrel metal slinger ?room ~control",
+    GYM: "~rat ~shoe",
+    HACK: "saw",
+    HAIL: "stone storm",
+    HAIR: "ball band brush cut dryer ~gel line net piece pin spray style ~tie ~care dresser stylist ~cream ~oil",
+    HALF: "back time ~brother ~dollar ~note ~sister",
+    HALL: "mark way ~pass",
+    HAM: "burger ~sandwich string",
+    HAMMER: "head ~toe ~throw",
+    HAMSTER: "~wheel",
+    HAND: "bag ball book ~brake ~cart crafted cuff gun held hold ?kerchief made ?maiden out ?over print rail saw set shake some ?spring stand ~towel ?work writing ~cream off ~puppet ~tool bell ~soap ~fan ~luggage ?car",
+    HANDLE: "bar",
+    HANDY: "man",
+    HANG: "man nail out over",
+    HAPPY: "~hour",
+    HARD: "ball ~rock ~candy ~cash ~cider ~copy cover ~drive ~drug ~hat ~news ~sell ware ~water wood back line ~case ~drink board top ~?sauce ~?shoulder",
+    HARDWARE: "~store",
+    HAT: "band box pin ~rack stand ~trick ~maker ~shop",
+    HATCH: "back",
+    HATE: "~mail",
+    HAUNTED: "~house",
+    HAY: "~fever loft ride stack wire field maker",
+    HAZEL: "nut",
+    HEAD: "ache band board ?case ~count dress first gear ?hunter lamp land light line lock master phones ?piece quarters rest room scarf set shot stand ~start stone strong ?waiter way ?wear wind ?word ~cold liner mistress ~nurse space man ~game ?cheese ?water",
+    HEALTH: "~food ~care ~club ~insurance ~code ~hazard ~?inspector",
+    HEAR: "say",
+    HEARING: "~aid",
+    HEART: "ache ~attack beat break burn felt land strings throb breaker ~disease ~monitor ~murmur ~rate ~surgeon wood ~surgery",
+    HEARTH: "stone",
+    HEAT: "~wave ~lamp ~rash ~shield stroke",
+    HEATING: "~pad",
+    HEAVY: "~cream ~metal ~water weight",
+    HEDGE: "hog",
+    HELP: "~desk",
+    HELPING: "~hand",
+    HEM: "line",
+    HEN: "house",
+    HERE: "after",
+    HERO: "~sandwich ~worship",
+    HIDE: "away out",
+    HIDING: "~place",
+    HIGH: "ball chair ~jump land lands light ~noon ~rise ~school ~street ~tide way ~beam brow ~fashion ~ground ~horse lighter ~point ~profile ~sea ~season ~society ~tea ~wire ~time ~water ~court ~spot ~?hat ~road ~country",
+    HIGHER: "~education",
+    HILL: "side top",
+    HIND: "sight",
+    HIP: "bone ~joint",
+    HIRED: "~gun",
+    HIT: "man ~parade",
+    HOCKEY: "~stick ~puck",
+    HOG: "tie wash",
+    HOLD: "out",
+    HOLDING: "~company ~pattern ~pen",
+    HOLIDAY: "~season",
+    HOLY: "~day ~water",
+    HOME: "~base body brew coming front ~game grown land made maker ~office owner page ~plate room ~run school sick ?spun stead ?stretch town ward work bound ~court ~economics ~movie ~builder boy ?stand ~ground ~life ~port sickness",
+    HONEY: "bee ~bun comb dew moon pot suckle ~?trap ~bear",
+    HONOR: "~guard ~system",
+    HOOK: "worm ~shot",
+    HOP: "scotch",
+    HOPE: "~chest",
+    HORSE: "back ?box fly hair man play power ~race radish ~sense shoe ~show ?tail ?trade whip ~racing woman",
+    HOSPITAL: "~bed ~ward",
+    HOT: "~air bed cake dog head house key line plate ?pot rod ~sauce ~seat shot spot ~spring ~tub ~water wire ~chocolate ~flash ~pepper ~potato ?foot ~zone ~tea",
+    HOUR: "glass ~hand",
+    HOUSE: "boat ~call fly ~guest hold keeper ~music ~party plant wife work ~arrest ~cat keeping maid mate warming holder ?master",
+    HOVER: "craft",
+    HUB: "cap",
+    HUMAN: "~being kind ~nature ~race",
+    HUMMING: "bird",
+    HUMP: "back",
+    HUNG: "~jury",
+    HUNGER: "~strike",
+    HUNTING: "~dog ~knife",
+    ICE: "~age ~bath berg box cap ~cream ~cube ?house ~maker ~pack ~pick ~rink ~skate ~storm ~tea ~tray ~water breaker ~chest ~hockey ~machine ~bag ~shelf ~?field ~castle ~show ?boat ?fall",
+    IDENTICAL: "~twin",
+    IDENTITY: "~card ~crisis",
+    IDIOT: "~box",
+    IN: "side",
+    INCH: "worm",
+    INCOME: "~tax",
+    INDEX: "~finger ~fund",
+    INDUSTRIAL: "~park",
+    INFORMATION: "~age",
+    INK: "~pad well",
+    INN: "keeper",
+    INNER: "~circle ~city ~ear ~tube",
+    INSIDE: "~job ~track",
+    INSTANT: "~coffee ~replay",
+    INSURANCE: "~company ~policy",
+    INTELLECTUAL: "~property",
+    INTELLIGENCE: "~test",
+    INTEREST: "~rate",
+    INTERIOR: "~design ~designer",
+    IRON: "~age clad ~fist ~?horse man ?stone work ~lung",
+    IRONING: "~board",
+    IVORY: "~tower",
+    JACK: "~frost fruit hammer knife pot rabbit",
+    JAIL: "bird break ~cell house",
+    JAM: "~session",
+    JAW: "bone breaker",
+    JAY: "walk",
+    JAZZ: "~band",
+    JELLY: "bean fish ~roll",
+    JET: "~set ~black ~engine ~lag ~plane ~stream",
+    JIG: "saw",
+    JITTER: "bug",
+    JOB: "~application ~description ~interview",
+    JOINT: "~venture",
+    JOY: "stick ride",
+    JUDGE: "~advocate",
+    JUKE: "box",
+    JUMP: "~rope ~shot suit ~ball start ~seat",
+    JUMPING: "~jack",
+    JUNGLE: "~gym",
+    JUNIOR: "~college ~high",
+    JUNK: "~drawer ~food ~mail yard ~heap",
+    JURY: "~box ~duty",
+    KEEP: "sake",
+    KEY: "board ~card chain hole note pad ring stone word ~lime stroke ~code",
+    KICK: "stand back off",
+    KIDNEY: "~stone",
+    KILL: "joy",
+    KING: "fisher pin",
+    KITCHEN: "~knife ~sink ~table ~towel ware ~cabinet ~island",
+    KIWI: "~fruit",
+    KNEE: "cap ~deep ~jerk pad ~joint",
+    KNOCK: "out",
+    KNUCKLE: "head",
+    LAB: "~coat",
+    LABOR: "~union",
+    LADY: "bird bug finger like ?ship ~friend",
+    LAKE: "side front",
+    LAMP: "light post shade",
+    LAND: "fall lady lord mark mine scape slide fill ~grant line mass owner ~reform",
+    LANDING: "~gear ~strip",
+    LANDSCAPE: "~painting",
+    LANGUAGE: "~barrier",
+    LAP: "dog top",
+    LAPTOP: "~computer",
+    LASER: "~beam",
+    LAST: "~laugh ~minute ~name ~resort ~straw ~word",
+    LATCH: "key",
+    LAUGH: "~line ~track",
+    LAUGHING: "~gas stock",
+    LAUNCH: "pad",
+    LAUNDRY: "~basket",
+    LAVA: "~lamp",
+    LAW: "suit breaker ~enforcement ~firm maker ~school",
+    LAWN: "~chair",
+    LAY: "man off out over",
+    LAYER: "~cake",
+    LEADING: "~edge ~lady ~man ~question",
+    LEAP: "frog ~year ~day",
+    LEARNING: "~curve",
+    LEFT: "~field ~brain ~hand over ~wing",
+    LEG: "work",
+    LEGAL: "~age ~guardian ~holiday",
+    LEMON: "ade ~drop grass ~juice ~peel ~tree ~zest ~pie ~cake ~tart ~tea ~oil",
+    LEMONADE: "~stand",
+    LET: "down",
+    LETTER: "~bomb box head ~opener ~carrier man ~paper",
+    LIBERAL: "~arts",
+    LIBRARY: "~card",
+    LICENSE: "~plate",
+    LIE: "~detector",
+    LIEUTENANT: "~colonel ~governor",
+    LIFE: "boat guard ~jacket line span style time blood ~cycle ~form ~insurance ~raft saver ~science ~sentence ~story ~support",
+    LIFT: "off",
+    LIGHT: "~beam bulb house saber ship ~show ~speed ~switch weight ~year ~beer",
+    LIGHTNING: "~bug ~rod",
+    LILY: "~pad",
+    LIME: "~green ~juice light stone ?water",
+    LIMITED: "~edition",
+    LINE: "backer ~drawing ~item ~judge",
+    LION: "fish",
+    LIP: "~balm ~gloss ~service stick ~sync ~reader",
+    LIST: "~price",
+    LITERARY: "~agent ~critic",
+    LITTER: "bug ~tray",
+    LITTLE: "~brother ~sister ~toe",
+    LIVE: "stock",
+    LIVING: "~room ~space ~trust ~will",
+    LOADING: "~dock ~zone",
+    LOAN: "~shark",
+    LOBSTER: "~trap",
+    LOCAL: "~call",
+    LOCK: "box down out smith",
+    LOCKER: "~room",
+    LODE: "?star ?stone",
+    LOG: "book ~cabin ~fire jam",
+    LOIN: "cloth",
+    LONG: "boat ~shot wave bow ~distance ~division ~haul horn ~johns ~jump ~run ~time hand",
+    LOOK: "out",
+    LOOKING: "~glass",
+    LOOP: "hole",
+    LOOSE: "~cannon ~end",
+    LOST: "~cause",
+    LOUD: "mouth speaker",
+    LOVE: "bird ~?bug ~letter seat sick ~song ~story ~affair ~bite ~child ~handle ~life ~match",
+    LOVED: "~one",
+    LOW: "~beam ~blow land ~profile ~tide",
+    LOWER: "~case ~class ~deck",
+    LUCKY: "~star",
+    LUGGAGE: "~rack",
+    LUMBER: "jack yard",
+    LUNCH: "box time ~tray ~meat room",
+    MACHINE: "~gun ~shop",
+    MAGIC: "~show ~bullet ~number ~spell ~trick",
+    MAGNETIC: "~field ~pole ~tape",
+    MAGNIFYING: "~glass",
+    MAIDEN: "~flight ~name",
+    MAIL: "bag box ~carrier man ~order room slot ~truck ~cart ~chute ~car",
+    MAIN: "frame land ~road ~course ~deck ~drag stay stream ~street line ~office ~door ~entrance ~page",
+    MAJOR: "~key ~league",
+    MAKE: "over",
+    MAN: "~cave hole hunt kind made power ?trap",
+    MANTEL: "piece",
+    MANUAL: "~labor",
+    MAPLE: "~tree ~syrup",
+    MARATHON: "~runner",
+    MARKET: "~day place ~stall ~research ~value",
+    MARKS: "man",
+    MARRIAGE: "~license ~proposal",
+    MARRIED: "~couple",
+    MARSH: "land",
+    MASHED: "~potato",
+    MASS: "~production",
+    MASTER: "~class ~key mind piece ~plan ~bedroom ~sergeant stroke",
+    MATCH: "book box ~?day maker ~point stick making",
+    MAY: "fly",
+    MEAL: "time worm ~plan ~ticket",
+    MEAN: "time while",
+    MEASURING: "~cup",
+    MEAT: "ball ~grinder loaf ~pie ~hook ~market packing ~sauce ~stew",
+    MECHANICAL: "~engineer",
+    MEDICAL: "~record ~school ~student",
+    MEDICINE: "~ball ~cabinet ~chest ~man",
+    MEETING: "~place",
+    MEGA: "star",
+    MELT: "down water",
+    MELTING: "~pot ~point",
+    MEMBER: "ship",
+    MEMBERSHIP: "~card",
+    MENTAL: "~health ~note",
+    MESS: "~hall ~kit",
+    METAL: "work ~detector",
+    MID: "day field way air night summer term wife line stream ?land winter",
+    MIDDLE: "man ~age ~class ~ear ~finger ~name ~school weight",
+    MIDNIGHT: "~sun",
+    MILE: "post stone",
+    MILITARY: "~academy ~police",
+    MILK: "~bottle maid man shake ~tooth ~truck ~chocolate ~can ~cart",
+    MILL: "stone",
+    MINCE: "meat",
+    MIND: "set ~game ~reader",
+    MINE: "field shaft",
+    MINERAL: "~water",
+    MINIMUM: "~wage",
+    MINOR: "~key ~league",
+    MINUTE: "~hand",
+    MIRACLE: "~worker",
+    MIRROR: "~image",
+    MISSING: "~link",
+    MIXED: "~bag ~drink",
+    MIXING: "~bowl",
+    MOBILE: "~home ~phone",
+    MOCKING: "bird",
+    MODERN: "~dance",
+    MOLE: "skin hill",
+    MONEY: "~tree ~belt ~box maker ~market ~order ~man",
+    MONK: "fish",
+    MONKEY: "~suit ~business ~wrench",
+    MONSTER: "~truck",
+    MOOD: "~ring",
+    MOON: "beam ~boots ?cake ~dust ?flower ?glow ~landing light lit rise ~rock roof ?set shine shot stone struck walk ?fish",
+    MORNING: "~star ~glory ~sickness",
+    MOSQUITO: "~net",
+    MOTH: "ball",
+    MOTHER: "board hood land ~nature ship ~tongue ~hen ~country",
+    MOTION: "~picture ~sickness",
+    MOTOR: "boat way bike car ~control cycle cyclist ~home mouth ~oil ~pool ~vehicle ~show",
+    MOUNTAIN: "side ~bike ~climber ~climbing ~goat ~lion ~pass ~range ~air ~view",
+    MOUSE: "hole pad trap ~button",
+    MOUTH: "~guard piece wash ~watering ?part",
+    MOVIE: "~star ~camera ~theater ~house",
+    MOVING: "~truck ~picture ~van",
+    MUD: "~bath flap guard ~pie slide",
+    MUG: "shot",
+    MURDER: "~mystery",
+    MUSCLE: "~memory ~tone",
+    MUSIC: "~box ~stand ~school",
+    MUSICAL: "~chairs ~instrument ~note",
+    MUTUAL: "~fund",
+    MYSTERY: "~novel ~story",
+    NAIL: "~biter brush file ~gun ~polish ~salon",
+    NAKED: "~eye",
+    NAME: "drop plate sake ~tag",
+    NAP: "time",
+    NATIONAL: "~park ~anthem ~debt ~flag ~holiday",
+    NATIVE: "~language ~speaker",
+    NATURAL: "~gas ~history ~resource ~selection",
+    NATURE: "~walk",
+    NAVAL: "~academy",
+    NAVY: "~base ~bean ~blue",
+    NEAR: "side",
+    NECK: "band lace line tie ~brace wear",
+    NEEDLE: "work point",
+    NEGATIVE: "~charge",
+    NEIGHBORHOOD: "~watch",
+    NERVOUS: "~system",
+    NET: "ball work ~profit",
+    NEW: "~wave born comer ~moon",
+    NEWLY: "wed",
+    NEWS: "~anchor cast ~feed flash letter paper print room stand caster ~conference man ~story boy ~show",
+    NEWSPAPER: "~ad ~column",
+    NEXT: "~door",
+    NICK: "name",
+    NIGHT: "cap club fall gown life light mare ~owl shade ~shift ~sky ?spot stand time ~watch ~school shirt stick ~terror ~vision dress ~work ~game ~class ~court",
+    NOBLE: "man",
+    NOISE: "~level",
+    NOON: "?day",
+    NORTH: "~star east west",
+    NOSE: "bag bleed dive ~job ~ring",
+    NOTE: "book card pad ~paper worthy",
+    NUCLEAR: "~energy ~family ~power",
+    NURSERY: "~rhyme ~school",
+    NURSING: "~home",
+    NUT: "~butter case cracker meg shell",
+    OAK: "~tree",
+    OAT: "meal",
+    OBJECT: "~lesson",
+    OCEAN: "~floor front",
+    ODD: "ball",
+    OFF: "side spring stage",
+    OIL: "~change ?cloth field ~paint ~rig skin ~spill ~tanker ~lamp ~painting ~well ~can",
+    OLD: "~age ~lady ~man ~school",
+    OLIVE: "~tree ~branch ~oil",
+    ON: "set",
+    ONION: "~ring",
+    OPEN: "~house ~air ~door ~secret ~sesame",
+    OPENING: "~line ~night",
+    OPERA: "~house",
+    OPERATING: "~room ~system ~table",
+    OPINION: "~poll",
+    OPPORTUNITY: "~cost",
+    ORANGE: "~juice ~peel ~zest ~soda",
+    ORGAN: "~donor",
+    ORGANIZED: "~crime ~religion",
+    ORIGINAL: "~sin",
+    OUT: "board break cast door doors field fit house line look post run set side back",
+    OUTDOORS: "man",
+    OUTER: "~space wear",
+    OVEN: "~glove ~mitt proof ware",
+    OVER: "board coat ?shoe time work abundance all cast charge confidence draft drive exposure flow growth hang haul head kill lap lay load look lord pass payment ride run sight statement throw turn use view weight",
+    OVERNIGHT: "~bag",
+    OXYGEN: "~tank ~mask",
+    PACE: "~car maker",
+    PACK: "~rat",
+    PACKAGE: "~tour",
+    PAD: "lock",
+    PADDLE: "?boat ~wheel",
+    PAGE: "~number",
+    PAID: "~vacation",
+    PAIN: "killer",
+    PAINT: "ball brush ~can ~job ~roller ~tray",
+    PALM: "~oil ~reader top ~tree ~reading",
+    PAN: "cake ~fry handle",
+    PANEL: "~discussion",
+    PANIC: "~attack ~button",
+    PANT: "suit",
+    PAPER: "back ~bag boy ?chase clip ~cup ~cut ~?doll ~mill ~money ~plate ~route ~thin ~towel ~trail weight work ~chain ~cutter ~tiger board craft ~pulp ~fan ~filter",
+    PARA: "trooper",
+    PARALLEL: "~bars",
+    PARK: "~bench land ~ranger way",
+    PARKING: "~spot ~brake ~lot ~meter ~space ~ticket",
+    PART: "~time",
+    PARTING: "~shot",
+    PARTY: "~favor ~game ~line",
+    PASS: "book key port word",
+    PASSAGE: "way",
+    PASSENGER: "~car ~train",
+    PASSING: "~shot ~game ~play",
+    PASSION: "~fruit",
+    PAST: "~tense",
+    PATCH: "work ~test",
+    PATENT: "~leather",
+    PATH: "finder way",
+    PATROL: "~boat ~car man",
+    PAW: "~print",
+    PAWN: "shop broker",
+    PAY: "day back check ~cut load off roll",
+    PEA: "coat cock nut shooter ~soup",
+    PEACE: "keeper maker ~offering ~sign time ~pipe ~treaty",
+    PEAK: "~season",
     PEANUT: "~butter ~gallery ~shell",
-    PEN: "knife pal manship name ~friend",
-    PEPPER: "mint corn ~spray ~mill",
-    PET: "~shop ~food ~store ~name ~peeve",
-    PHONE: "book ~call ~case ~booth ~number",
-    PICTURE: "~frame ~book ~perfect",
+    PECKING: "~order",
+    PEEP: "hole",
+    PEER: "~group",
+    PEG: "board",
+    PEN: "~friend knife manship ~name pal",
+    PENALTY: "~box",
+    PENCIL: "~case ~sharpener",
+    PENSION: "~fund",
+    PEPPER: "corn ~mill mint ~spray ~steak",
+    PERCENT: "~sign",
+    PERFECT: "~game ~pitch",
+    PERIOD: "~piece",
+    PERIODIC: "~table",
+    PERSONAL: "~computer",
+    PET: "~food ~name ~peeve ~rock ~shop ~store",
+    PHONE: "book ~booth ~call ~case ~number ~bill ~card ~line",
+    PHOTO: "~frame ~finish ~op",
+    PHRASE: "~book",
+    PHYSICAL: "~education ~fitness ~therapy",
+    PICK: "axe pocket",
+    PICKUP: "~truck",
+    PICNIC: "~table",
+    PICTURE: "~book ~frame ~perfect ~window ~show",
+    PIE: "~pan ~chart ~crust",
+    PIG: "~?iron ~out pen skin sty tail",
+    PIGEON: "hole",
+    PIGGY: "back ~bank",
+    PILE: "~driver",
+    PILL: "box",
     PILLOW: "case ~fight ~talk",
-    PIN: "ball point wheel hole stripe cushion",
-    PINE: "apple cone ~tree ~needle",
-    PIPE: "line dream ~cleaner ~organ",
-    PIZZA: "~box ~cutter ~oven ~slice ~crust",
-    POCKET: "book knife money watch ~change",
-    PONY: "tail ~express",
-    POOL: "side ~table ~party ~hall ~noodle",
-    POT: "hole luck belly roast ~holder ~pie",
-    POWER: "house boat ~line ~plant ~nap ~point ~tool",
-    PUMPKIN: "~pie ~patch ~seed",
-    QUARTER: "back master ~final ~deck",
-    QUEEN: "~bee ~size",
-    RAG: "doll time weed ~tag",
-    RAT: "~race trap ~pack",
+    PIN: "ball cushion hole point stripe wheel ?worm ~money ~code",
+    PINE: "apple cone ~needle ~nut ~tree",
+    PINEAPPLE: "~juice",
+    PINK: "~lady ~slip",
+    PIPE: "~cleaner ~dream line ~organ",
+    PIT: "fall ~stop",
+    PITCH: "fork",
+    PIZZA: "~box ~crust ~cutter ~oven ~slice ~shop",
+    PLACE: "holder ~mat ~setting",
+    PLANE: "~ticket",
+    PLANT: "~food",
+    PLASTIC: "~bag ~surgeon ~surgery ~wrap",
+    PLATE: "~glass ~tectonics",
+    PLAY: "book boy ~date ground house list mate off pen room suit thing time wright back bill maker",
+    PLAYER: "~piano",
+    PLAYING: "~card ~field",
+    PLUS: "~sign",
+    PLY: "wood",
+    POCKET: "book ~change knife ~money ~watch",
+    POGO: "~stick",
+    POISON: "~ivy",
+    POKER: "~chip ~face",
+    POLAR: "~bear",
+    POLE: "~position ~vault",
+    POLICE: "man ~academy ~car ~chief ~dog ~force ~officer ~state ~station woman",
+    POLICY: "holder ~maker",
+    POLITICAL: "~party ~science",
+    POLL: "~tax",
+    POLLING: "~place",
+    POLO: "~shirt",
+    PONY: "~express tail",
+    POOL: "~hall ~noodle ~party side ~table ~house",
+    POP: "~art corn gun ~quiz ~song ~star ~fly ~music",
+    POPCORN: "~ball",
+    POPULAR: "~music",
+    POPULARITY: "~contest",
+    PORCH: "~light",
+    PORT: "hole",
+    POST: "box card code date game ~grad man mark master mortem ~office script season war hole",
+    POSTER: "~board ~boy ~child",
+    POT: "belly ~holder hole luck ~pie ~roast",
+    POTATO: "~skin ~chip ~salad",
+    POVERTY: "~line",
+    POWDER: "~keg ~room",
+    POWER: "boat house ~line ~nap ~plant ~tool ~walk ~cord ~couple ~drill ~outage ~play ~station ~steering ~trip",
+    PRACTICAL: "~joke ~nurse",
+    PRAYER: "~book",
+    PRECIOUS: "~metal ~stone",
+    PREGNANCY: "~test",
+    PRESENT: "~tense",
+    PRESS: "~box ~conference ~release",
+    PRESSURE: "~cooker ~point",
+    PRICE: "~tag ~war",
+    PRIMARY: "~care ~color ~election ~school",
+    PRIME: "time ~factor ~minister ~number",
+    PRINT: "out ~shop",
+    PRINTING: "~press",
+    PRISON: "~cell",
+    PRIVATE: "~detective ~eye ~school",
+    PRIZE: "fighter ~money",
+    PROFIT: "~margin ~sharing",
+    PROGRESS: "~report",
+    PROM: "~dress",
+    PROMISED: "~land",
+    PROOF: "reader",
+    PROPERTY: "~line ~tax",
+    PROVING: "~ground",
+    PUBLIC: "~defender ~domain ~holiday ~library ~relations ~school ~speaking ~square ~transit",
+    PUFF: "ball",
+    PULL: "back over",
+    PUMPKIN: "~patch ~pie ~seed",
+    PUNCH: "~bowl line ~card",
+    PUNCHING: "~bag",
+    PUNK: "~rock",
+    PUPPET: "~show",
+    PUPPY: "~love",
+    PURCHASE: "~order",
+    PURE: "bred",
+    PURPLE: "~heart",
+    PURSE: "~?string",
+    PUSH: "chair ~button cart over",
+    PUTTING: "~green",
+    QUALITY: "~control",
+    QUANTUM: "~leap",
+    QUARTER: "back deck final master ~horse ~note",
+    QUEEN: "~bee ~size ~mother",
+    QUESTION: "~mark",
+    QUICK: "~fix sand",
+    QUIZ: "~show",
+    RABBIT: "~hole",
+    RACE: "~car course horse track way",
+    RACQUET: "ball",
+    RADIO: "~tower ~wave ~station",
+    RAG: "~doll tag time weed",
+    RAIL: "road way",
+    RAILROAD: "~track",
+    RAIN: "~barrel ~boots bow ~check cloud coat ~dance drop fall forest ~gauge ~jacket maker proof storm water ~date ~shower ?fly",
+    RANDOM: "~sample",
+    RAP: "~music ~sheet",
+    RAT: "~pack ~race tail trap",
     RATTLE: "snake trap",
-    RING: "leader side master tone worm ~finger",
-    ROOF: "top ~rack ~garden ~tile",
-    ROOM: "mate ~service ~key",
-    ROSE: "bud wood ~garden ~bush water",
-    ROUND: "about house table trip ~robin",
-    RUBBER: "~band ~duck ~stamp ~boots",
-    SAFE: "guard keeping house ~haven ~word",
-    SALT: "water ~shaker ~mine ~marsh",
-    SAW: "dust mill horse tooth",
+    RAW: "~deal hide ~material ~talent",
+    RAZOR: "~burn",
+    REACTION: "~time",
+    REAL: "~estate ~life ~time ~world",
+    REALITY: "~check",
+    REAR: "~guard ~end",
+    RECEPTION: "~desk",
+    RECORD: "~player",
+    RECORDING: "~studio",
+    RECOVERY: "~room",
+    RECYCLING: "~bin",
+    RED: "~carpet coat ~flag head ~light neck ~tape ~wine wood ~alert ~giant ~hot ~meat ~pepper ~tide line ~?oak shirt shift ~bean ~onion ~sauce",
+    REFERENCE: "~point",
+    REFORM: "~school",
+    REGISTERED: "~mail ~nurse",
+    RELATION: "ship",
+    RELAY: "~race",
+    RELIEF: "~map",
+    REMOTE: "~control",
+    REPAIR: "man",
+    REPORT: "~card",
+    RESEARCH: "~lab",
+    RESIDENCE: "~hall",
+    REST: "~stop ~day room",
+    RETAIL: "~store",
+    RETIREMENT: "~fund",
+    RETURN: "~address ~key ~ticket",
+    REVERSE: "~gear",
+    REVOLVING: "~door",
+    RIB: "~cage",
+    RICE: "~paper",
+    RIDING: "~crop ~school",
+    RIFLE: "man",
+    RIGHT: "~field ~angle ~brain ~hand ~wing",
+    RING: "~finger leader master side tone worm",
+    RIP: "~current tide",
+    RISING: "~star",
+    RIVER: "bank side bed",
+    ROAD: "block house kill map runner show side ~trip work ~rage ~test way bed ~game ~race ~bike",
+    ROCK: "~band ~bottom fall ~garden slide ~star ~candy ~climbing ~concert ~music ~opera ~salt ~song ~cake",
+    ROCKET: "~fuel ~scientist",
+    ROCKING: "~chair ~horse",
+    ROLE: "~model",
+    ROLL: "back ~call over",
+    ROLLER: "~coaster ~skate",
+    ROLLING: "~pin",
+    ROOF: "~garden ~rack ~tile top",
+    ROOM: "~key mate ~service ~temperature",
+    ROOT: "~beer ~canal ~cellar",
+    ROPE: "~bridge ~burn ~ladder",
+    ROSE: "bud ~bush ~garden water wood",
+    ROUGH: "~cut",
+    ROUND: "about house ~robin ~table ~trip worm",
+    ROW: "boat ~house",
+    RUB: "down",
+    RUBBER: "~ball ~band ~boots ~duck ~stamp ~boot ~tree",
+    RUG: "~burn",
+    RULE: "~book",
+    RUMMAGE: "~sale",
+    RUN: "way away down off",
+    RUNNING: "~shoe ~back ~mate ~game ~play",
+    RUSH: "~hour ?light",
+    SACK: "cloth ~race",
+    SADDLE: "bag",
+    SAFE: "cracker guard ~haven house keeping ~word",
+    SAFETY: "~belt ~glass ~net ~pin ~valve",
+    SAIL: "boat",
+    SALAD: "~bowl ~bar ~days ~dressing ~fork",
+    SALES: "man ~force person ~pitch ~tax woman",
+    SALT: "~marsh ~mine ~shaker water ~flat",
+    SAND: "bag bank bar box castle ~dune man paper pit stone storm ~trap ~dollar",
+    SANDAL: "wood",
+    SANDWICH: "~board",
+    SATELLITE: "~television",
+    SAUCE: "pan",
+    SAVING: "~grace",
+    SAVINGS: "~account ~bank",
+    SAW: "dust horse mill tooth",
     SCARE: "crow ~tactic",
-    SCRAP: "book yard heap ~metal ~paper",
-    SCREW: "driver ball ~top",
+    SCHOOL: "bag boy ~bus ~day girl house mate room teacher work yard ~bell ~board ~district ~principal ~year book ~trip ~week ~uniform",
+    SCIENCE: "~fiction",
+    SCIENTIFIC: "~method",
+    SCORE: "board card",
+    SCOUT: "master",
+    SCRAP: "book heap ~metal ~paper yard ~iron",
+    SCRATCH: "~paper ~test",
+    SCREEN: "~door shot time writer play ~test ~?pass",
+    SCREW: "ball driver ~top",
+    SCRIPT: "writer",
+    SCRUB: "~brush",
+    SCUBA: "~diver",
+    SEA: "bed bird board ~breeze ~change ~?dog ?faring floor food front ?glass gull horse ~level ~life ~lion man plane port ~salt scape shell shore sick sickness side ~star ~urchin wall water weed grass ~turtle way ~?mile ~mine ~air ~view ~green ~power ~bottom coast ?ward",
+    SEARCH: "light ~engine ~party ~warrant",
+    SEASON: "~ticket",
     SEAT: "belt ~cushion mate",
-    SHEEP: "dog skin ~shearer",
-    SHOE: "lace horn box string maker ~polish ~shop ~tree",
-    SHOP: "keeper lifter front ~window ~floor talk",
-    SHORT: "fall cake bread cut stop hand list ~story ~term",
-    SIDE: "walk kick line show car step track board burns ~dish ~effect",
-    SILK: "worm ~road ~screen",
-    SLEEP: "walk over wear ~mask",
-    SLIDE: "show ~rule",
-    SMOKE: "stack screen house ~detector ~signal ~bomb",
-    SNAKE: "bite skin pit ~oil ~charmer",
-    SOAP: "box stone suds ~opera ~dish ~bar",
-    SOCK: "~puppet ~drawer",
-    SOUL: "mate food ~music ~searching",
-    SOUND: "track proof check bite board wave ~barrier",
-    SPIDER: "web ~monkey ~plant",
-    SPRING: "board time ~break ~roll ~cleaning ~chicken",
-    STAGE: "coach ~fright ~hand ~door ~name",
-    STEP: "ladder mother father child brother sister son daughter ~stool",
-    STICK: "man ~shift ~figure ball",
-    STOCK: "pile ~market broker holder room yard",
-    STOP: "watch light ~sign gap over",
+    SECOND: "~base ~cousin ~hand ~nature ~sight ~string ~wind",
+    SECONDARY: "~school",
+    SECRET: "~agent ~code ~police ~society",
+    SECURITY: "~blanket ~deposit ~guard ~system",
+    SEE: "saw",
+    SEED: "~money",
+    SELL: "out",
+    SELLING: "~point ~price",
+    SENIOR: "~citizen ~high ~moment",
+    SEPTIC: "~tank",
+    SERGEANT: "~major",
+    SERVICE: "~road ~station",
+    SERVING: "~tray ~dish",
+    SET: "back ~point",
+    SEWING: "~kit ~machine",
+    SHADE: "~tree",
+    SHADOW: "~box",
+    SHAKE: "down",
+    SHAM: "rock",
+    SHARE: "holder",
+    SHARK: "~tank",
+    SHARP: "shooter ~tongue",
+    SHATTER: "proof",
+    SHEEP: "dog ~shearer skin",
+    SHEET: "~pan ~metal ~music",
+    SHELF: "~life",
+    SHELL: "fish ~game",
+    SHIFT: "~key",
+    SHIN: "bone guard",
+    SHIP: "board builder load mate ment owner shape wreck yard building",
+    SHIRT: "tail",
+    SHOCK: "wave",
+    SHOE: "box horn lace maker ~polish ~shop string ~tree shine ~store",
+    SHOOT: "out",
+    SHOOTING: "~star ~gallery ~range",
+    SHOP: "~floor front keeper lifter talk ~window ~class",
+    SHOPPING: "~bag ~cart ~center ~list ~mall",
+    SHORE: "line",
+    SHORT: "bread cake cut fall hand list stop ~story ~term wave ~circuit coming ~order ~subject ~range",
+    SHOT: "gun ~glass ~put",
+    SHOULDER: "~pad ~bag ~blade ~strap",
+    SHOW: "boat case man place room time ~business down girl piece stopper",
+    SHOWER: "~cap ~curtain head ~stall",
+    SHUFFLE: "board",
+    SHUT: "down out",
+    SICK: "~joke ~leave",
+    SIDE: "board burns car ~dish ~effect kick ?light line show step ~table track walk bar ~door ~order ~street swipe ~mirror ~window ~plate wall ~view",
+    SIGHT: "seeing",
+    SIGN: "post ~language",
+    SILENT: "~movie",
+    SILK: "~road ~screen worm",
+    SILVER: "fish ~lining ~screen smith ~spoon ware back ~bullet ~dollar ~medal ~plate ~mine ~coin ~bar",
+    SINGING: "~voice",
+    SINK: "hole",
+    SITTING: "~duck",
+    SITUATION: "~comedy",
+    SIXTH: "~sense",
+    SKATE: "board ~park boarder boarding",
+    SKELETON: "~key",
+    SKETCH: "book",
+    SKI: "~boot ~jump ~lift ~mask ~pole ~resort ~trail",
+    SKIN: "~care ~graft",
+    SKULL: "cap",
+    SKY: "~blue diver ~high lark light line rocket scraper walk ?writer diving",
+    SLAM: "~dunk",
+    SLAP: "stick",
+    SLAUGHTER: "house",
+    SLED: "~dog",
+    SLEDGE: "hammer",
+    SLEEP: "~mask over walk wear walker",
+    SLEEPING: "~bag ~car ~pill",
+    SLEEPY: "head",
+    SLEIGH: "~bell",
+    SLIDE: "~rule show",
+    SLING: "shot",
+    SLIP: "cover knot",
+    SLOT: "~machine",
+    SLOW: "~burn down ~lane ~motion poke",
+    SMALL: "~print ~change ~fortune ~talk ~?letter",
+    SMART: "watch ~card",
+    SMOKE: "~bomb ~detector house ~ring screen ~signal stack ~alarm ~?hole",
+    SMOKING: "~gun ~car ~room",
+    SNACK: "~bar",
+    SNAIL: "~shell",
+    SNAKE: "bite ~charmer ~oil pit skin ~eyes",
+    SNAP: "shot dragon",
+    SNOW: "~angel ball bank ?bed ?bird blind board ~boots cap ~cone ~day drift drop fall field flake ~globe line man mobile plow shoe storm suit boarder boarding ~job ~tire pack",
+    SOAP: "~bar box ~dish ~opera ?stone suds",
+    SOCCER: "~ball",
+    SOCIAL: "~work ~worker",
+    SOCK: "~drawer ~puppet",
+    SODA: "~can ~pop ~water ~bottle",
+    SOFT: "ball ~rock ~spot ~drink ware ~water ~light",
+    SOFTWARE: "~engineer",
+    SOLAR: "~eclipse ~energy ~panel ~power ~system ~wind",
+    SOME: "day time body one where",
+    SONG: "bird writer book",
+    SOUL: "~food mate ~music ~searching",
+    SOUND: "~barrier bite board check proof track wave ~effect ~system",
+    SOUP: "~bowl ~kitchen ~spoon",
+    SOUR: "~cream dough",
+    SOURCE: "~code",
+    SOUTH: "east paw west",
+    SOY: "~sauce bean",
+    SPACE: "~age ~bar craft man ~race ship ~station suit walk flight ~heater ~shuttle ~travel",
+    SPARE: "~tire",
+    SPARK: "~plug",
+    SPEAK: "easy",
+    SPEAKER: "phone",
+    SPEAR: "head mint",
+    SPECIAL: "~agent ~delivery ~education ~effect",
+    SPEECH: "writer ~therapy",
+    SPEED: "boat ~trap way ~bump ~limit",
+    SPELLING: "~bee",
+    SPENDING: "~money",
+    SPIDER: "~monkey ~plant web",
+    SPILL: "over",
+    SPIN: "~doctor",
+    SPINAL: "~cord",
+    SPINNING: "~wheel ~top",
+    SPIT: "fire",
+    SPLASH: "down",
+    SPLIT: "~end ~personality ~second",
+    SPOIL: "sport",
+    SPONGE: "~cake",
+    SPORTING: "~chance ~goods",
+    SPORTS: "man ~car caster ~coat ~fan wear woman writer",
+    SPOT: "~check light ~on",
+    SPRAY: "~can ~gun ~paint",
+    SPREAD: "sheet",
+    SPRING: "board ~break ~chicken ~cleaning ~roll time ~training ~water",
+    SPY: "glass ware",
+    SQUAD: "~car ~room",
+    SQUARE: "~dance ~deal ~foot ~meal ~one ~root ~dancer ~dancing",
+    SQUIRT: "~gun",
+    STAFF: "~sergeant",
+    STAGE: "coach ~door ~fright hand ~name craft ~crew ~manager",
+    STAINED: "~glass",
+    STAIR: "case way well",
+    STAKE: "holder out",
+    STALE: "mate",
+    STAMP: "~album ~collection",
+    STAND: "point off still",
+    STANDARD: "~deviation ~time",
+    STANDING: "~ovation ~room",
+    STAPLE: "~gun",
+    STAR: "board burst dust fish fruit gazer ?let light ?lit ship ~sign struck ~chart gazing",
+    STARTING: "~gate ~line",
+    STATE: "~capital ~prison",
+    STATES: "man",
+    STATION: "~wagon",
+    STAYING: "~power",
+    STEAK: "~knife house",
+    STEAM: "boat ~bath ~engine ~iron roller ~room ship ~shovel ~whistle",
+    STEEL: "~mill ~band ~guitar ~wool worker",
+    STEERING: "~wheel",
+    STEM: "~cell",
+    STEP: "brother child daughter father ladder mother sister son ~stool",
+    STEPPING: "~stone",
+    STICK: "?ball ~figure man ~shift",
+    STILL: "~life",
+    STING: "ray",
+    STINK: "~bug",
+    STOCK: "broker holder ~market pile room yard ~car ~exchange ~ticker",
+    STOMACH: "ache",
+    STOMPING: "~ground",
+    STONE: "~age ~cold mason wall ware wash work",
+    STOP: "gap light over ~sign watch",
+    STOPPING: "~point",
+    STORAGE: "~room",
+    STORE: "house room front keeper",
+    STORM: "~chaser ~cloud ~door ~drain trooper ~cellar ~window",
+    STORY: "board book line time teller",
+    STOVE: "pipe",
+    STOW: "away",
+    STRAIGHT: "~face ~line ~man",
     STRAW: "berry ~hat ~poll",
-    SUGAR: "cane ~cube ~bowl ~rush coat",
+    STRAWBERRY: "~jam",
+    STREAM: "bed",
+    STREET: "~art car ~fight ~food ~lamp light wise ~corner ~fighter ~name ~sign ~smarts ~theater ~child",
+    STRESS: "~fracture ~test",
+    STRETCH: "~mark ~pants",
+    STRIKE: "out",
+    STRING: "~bean ~cheese ~quartet ~theory",
+    STRIP: "~mall",
+    STRONG: "box hold man",
+    STUDENT: "~teacher ~union",
+    STUDIO: "~apartment",
+    STUDY: "~hall",
+    SUB: "way",
+    SUBJECT: "~matter",
+    SUCTION: "~cup",
+    SUGAR: "~bowl cane coat ~cube ~rush ~daddy ~water",
     SUIT: "case ~jacket",
-    SUMMER: "time house ~camp ~school ~break",
-    SWEET: "heart bread corn pea ~tooth ~potato ~talk",
-    SWIM: "suit wear ~team ~cap",
-    TAIL: "gate light coat spin bone pipe ~wind",
-    TAX: "payer ~return ~break",
-    TEAR: "drop jerker ~gas",
-    TENNIS: "~ball ~court ~racket ~shoes ~elbow",
-    TEXT: "book ~message",
-    THUMB: "nail tack print screw ~drive ~war",
-    TICKET: "~booth ~office ~stub",
-    TIDE: "water ~pool line mark",
-    TIGHT: "rope wad",
-    TIN: "foil ~can ~roof ~man",
-    TOE: "nail cap hold ~ring",
-    TOILET: "~paper ~seat ~brush ~roll",
-    TOP: "soil ~hat coat side spin notch",
-    TOWN: "house ship ~hall ~square ~center ~crier",
-    TOY: "box ~store ~shop ~soldier",
-    TRAIN: "~station ~track ~set ~wreck spotting",
-    TRASH: "~can ~bag ~talk ~day ~bin",
-    TRUCK: "load ~stop ~driver",
-    TURN: "table pike stile coat key over ~signal",
-    UNDER: "water ground world wear dog cover tow line pass study",
-    WALL: "paper flower ~street ~clock ~socket ~chart",
-    WASH: "cloth room board basin out tub ~day",
-    WASTE: "land water basket paper ~bin",
-    WATCH: "dog man tower word maker band ~list",
-    WAX: "work ~paper ~museum",
-    WEB: "site cam page master ~address ~design",
-    WEDDING: "~cake ~ring ~dress ~day ~party",
-    WEEK: "day end night ~long",
-    WHEEL: "chair barrow base house ~spin",
+    SUMMER: "~break ~camp house ~school time",
+    SUN: "beam bed block burn burst ~cream deck dial ?down dress ?fish flower glasses ~hat lamp light rise roof room screen set shine spot stroke ?suit tan ?up shade lit ~?tea ?dog ?trap",
+    SUPER: "star",
+    SUPREME: "~court",
+    SURF: "board",
+    SURFACE: "~area ~tension",
+    SURPRISE: "~attack",
+    SUSPENSION: "~bridge",
+    SWALLOW: "~tail",
+    SWAMP: "land",
+    SWEAR: "word",
+    SWEAT: "shop suit band ~equity shirt",
+    SWEET: "?bread corn heart pea ~potato ~spot ~talk ~tooth ~tea ~?oil ~pepper",
+    SWEETIE: "~pie",
+    SWIM: "~cap suit ~team wear ~meet",
+    SWIMMING: "~pool ~cap ~hole",
+    SWING: "~music ~shift",
+    SWITCH: "board blade",
+    SWORD: "fight fish play sman ~dance",
+    TABLE: "cloth ~lamp ?land ~manners ~salt spoon ~tennis top ware ~saw ~mat ~knife",
+    TAG: "line",
+    TAIL: "bone coat gate light pipe spin wind ~end ~feather",
+    TAKE: "down off over",
+    TALENT: "~scout",
+    TALK: "~show",
+    TALKING: "~head ~point",
+    TALL: "~order ~tale",
+    TANK: "~top",
+    TAP: "~dance ~dancing ~water",
+    TAPE: "worm ~deck ~measure ~recorder",
+    TARGET: "~practice",
+    TASK: "~force master",
+    TASTE: "~bud",
+    TAX: "~break payer ~return ~collector ~cut ~haven ~shelter",
+    TAXI: "~stand cab ~fare",
+    TEA: "bag ~break cake cup kettle ~leaf ~party pot room ~set shop spoon time ~towel ~tray house ~table ~maker ~chest",
+    TEAM: "work mate ~spirit",
+    TEAR: "drop ~gas jerker",
+    TELEPHONE: "~book ~booth ~number",
+    TELEVISION: "~set ~show",
+    TELL: "tale",
+    TENDER: "foot",
+    TENNIS: "~ball ~court ~elbow ~racket ~shoe ~shoes",
+    TERM: "~paper",
+    TEST: "~case ~drive ~pilot ~tube",
+    TETHER: "ball",
+    TEXT: "book ~message ~file",
+    THEATER: "~ticket",
+    THEME: "~park ~song",
+    THICK: "~skin",
+    THIN: "~air",
+    THINK: "~tank",
+    THINKING: "~cap",
+    THIRD: "~base ~degree ~eye ~party ~person",
+    THOROUGH: "bred",
+    THRIFT: "~shop",
+    THROW: "away back ~pillow ~rug",
+    THUMB: "~drive nail print screw tack ~war",
+    THUNDER: "bolt clap cloud storm struck",
+    TICKET: "~booth ~office ~stub ~holder",
+    TIDAL: "~wave",
+    TIDE: "line mark ~pool water",
+    TIE: "breaker ~clip ~rack",
+    TIGHT: "rope wad ~end",
+    TIME: "~bomb frame keeper line ~out piece share table ~zone ~capsule ~clock keeping ~limit ~machine ~off ~slot",
+    TIN: "~can foil ~man ~roof ~?hat",
+    TIP: "toe top",
+    TISSUE: "~paper",
+    TOAD: "stool",
+    TOE: "cap hold nail ~ring",
+    TOILET: "~brush ~paper ~roll ~seat ~bowl ~training ~?water ~bag",
+    TOLL: "~road booth ~bridge",
+    TOM: "boy cat",
+    TOMATO: "~sauce ~juice ~paste",
+    TOMB: "stone",
+    TONGUE: "~twister",
+    TOOL: "box ~chest ~kit",
+    TOOTH: "ache brush ~fairy paste pick",
+    TOP: "?coat ~dog ~hat ~notch ?side soil spin ~banana",
+    TORCH: "light bearer",
+    TORTOISE: "shell",
+    TOUCH: "stone down ~football",
+    TOUR: "~guide",
+    TOURIST: "~trap ~attraction",
+    TOW: "rope ~truck",
+    TOWEL: "~bar ~rack",
+    TOWN: "~center ~crier ~hall house ship ~square",
+    TOWNS: "folk",
+    TOY: "box ~shop ~soldier ~store ~chest",
+    TRACK: "suit ~meet ~record ~star",
+    TRACTOR: "~trailer",
+    TRADE: "mark ~deficit ~name ~route ~school ~secret ~union ~wind",
+    TRADES: "man",
+    TRADING: "~post ~card",
+    TRAFFIC: "~light ~circle ~control ~cop ~court ~jam ~signal",
+    TRAIL: "blazer head",
+    TRAILER: "~park",
+    TRAIN: "~set spotting ~station ~track ~wreck ~fare ~ticket load ~driver ~ride ~stop ~pass ~schedule",
+    TRAP: "door",
+    TRASH: "~bag ~bin ~can ~day ~talk ~truck ~?room ~cart ~chute ~man",
+    TRAVEL: "~agency ~agent",
+    TREAD: "mill",
+    TREASURE: "~chest ~hunt",
+    TREE: "~frog house line top ~trunk ~farm ~surgeon ~surgery",
+    TRENCH: "~coat",
+    TRIAL: "~lawyer ~run",
+    TRICK: "~shot",
+    TRIPLE: "~jump ~play",
+    TROPHY: "~case",
+    TROUBLE: "maker shooter",
+    TRUCK: "~driver load ~stop ~bed",
+    TRUMP: "~card",
+    TRUST: "~fund",
+    TRUTH: "~serum",
+    TRY: "out",
+    TUG: "boat",
+    TUMBLE: "weed",
+    TUNA: "~fish",
+    TUNING: "~fork",
+    TURN: "coat key over pike ~signal stile table around off out",
+    TURNING: "~point",
+    TURTLE: "dove neck",
+    TWIN: "~bed",
+    TWIST: "~tie",
+    TYPE: "writer face",
+    UNDER: "brush coat cover cut dog ground line pass study tow water wear world writer belly carriage class current estimate garment grad graduate growth score shirt side statement tone hand weight way story foot floor sea",
+    UNEMPLOYMENT: "~line",
+    UNION: "~card",
+    UP: "side",
+    UPPER: "~case cut ~class ~crust ~deck ~hand",
+    UPSET: "~stomach",
+    URBAN: "~legend",
+    VACUUM: "~cleaner",
+    VALLEY: "~girl",
+    VAMPIRE: "~bat",
+    VAN: "guard",
+    VANILLA: "~extract",
+    VARIETY: "~show",
+    VENDING: "~machine",
+    VENTURE: "~capital",
+    VICTORY: "~lap",
+    VIDEO: "~game tape",
+    VIEW: "point finder",
+    VINE: "yard",
+    VIRTUAL: "~reality",
+    VOCAL: "~cord",
+    VOICE: "~box mail",
+    VOLLEY: "ball",
+    VOTING: "~age ~booth ~machine",
+    WAGON: "~wheel",
+    WAIST: "band coat line",
+    WAITING: "~game ~list ~room",
+    WALK: "way out",
+    WALKING: "~stick",
+    WALL: "~chart ~clock flower paper ~socket ~street",
+    WANDER: "lust",
+    WAR: "~room ship time ~chest ~cry fare ~game head horse lord ~paint path plane ~zone ~machine ~party ~widow",
+    WARD: "room",
+    WARE: "house",
+    WARNING: "~shot ~bell ~light",
+    WASH: "basin board cloth ~?day out room tub",
+    WASHING: "~machine",
+    WASTE: "basket ~bin land paper water",
+    WATCH: "band dog ~list maker man tower ?word",
+    WATER: "bed ~bottle color cress fall fowl front ~gun ~lily line logged mark melon ~park ~pistol ~polo ?power proof shed side ski slide ~table ~tank tight ~tower way ?weed wheel works ~cooler ~filter ~glass ~level ~main ~pipe spout ?bird mill ~hose ~fight ~bowl ~supply craft ~boy ?man ~hole",
+    WATERING: "~can ~hole",
+    WAVE: "length",
+    WAX: "~museum ~paper work",
+    WAY: "side",
+    WEAK: "~spot",
+    WEATHER: "man proof ~forecast ~map ~station vane",
+    WEB: "~address cam ~design master page site",
+    WED: "lock",
+    WEDDING: "~cake ~day ~dress ~party ~ring ~anniversary ~band ~gown ~song ~music ~date ~night",
+    WEED: "killer",
+    WEEK: "day end long night",
+    WEEKEND: "~warrior",
+    WEIGHT: "lifting",
+    WELFARE: "~state",
+    WELL: "spring",
+    WET: "land suit ~blanket",
+    WHAT: "not",
+    WHEAT: "field grass",
+    WHEEL: "barrow base chair house",
+    WHET: "stone",
+    WHIP: "lash",
+    WHIPPED: "~cream",
     WHIRL: "pool wind",
-    WILD: "life fire flower cat ~card ~west ~goose",
-    WINE: "glass ~cellar ~list ~bar ~tasting ~bottle",
-    WING: "span man nut tip ~chair",
-    WINTER: "time ~coat ~break ~sports",
-    WITCH: "craft ~hunt ~doctor ~hat",
-    WOLF: "~pack ~whistle hound",
-    WRIST: "watch band ~bone",
-    YARD: "stick ~sale ~work",
-    YEAR: "book long ~end ~round",
+    WHISTLE: "blower",
+    WHITE: "board ~collar ~lie ~noise ~paper wash ~water ~wine ~bread ~chocolate ~flag ~gold ~knight ~meat ~rice ~tie ~pepper ~line head cap ~bean ~magic out ~?oak fish ~onion fly ~cake",
+    WHOLE: "~milk ~number sale",
+    WILD: "~card cat fire flower ~goose life ~west ~horse ~dog ~man",
+    WILL: "power",
+    WIND: "breaker burn ~chime fall mill pipe shield sock storm surf ~tunnel break ~farm ~instrument ~power bag ~?park",
+    WINDOW: "~frame ~seat ~box ~cleaner pane ~shade sill ~glass",
+    WINE: "~bar ~bottle ~cellar glass ~list ~tasting ~barrel maker making",
+    WING: "~chair man nut span tip",
+    WINTER: "~break ~coat ~sports time",
+    WIPE: "out",
+    WIRE: "~cutter tap",
+    WISDOM: "~tooth",
+    WISE: "crack ~guy",
+    WISH: "bone ~list",
+    WITCH: "craft ~doctor ~hat ~hunt",
+    WITNESS: "~stand",
+    WOLF: "hound ~pack ~whistle",
+    WONDER: "land",
+    WOOD: "~chip cutter land pecker pile shed ~stove wind work worm carving chuck cut ~grain worker working ~fence craft ~pulp",
+    WOODS: "man",
+    WORD: "~game play ~processing smith",
+    WORK: "bench book force horse load out place shop station table day flow man ~permit sheet space week room house ~bag mate ~time ~uniform ~camp ~party ~song wear ?piece",
+    WORKING: "~class",
+    WORLD: "~cup ~power ~premiere ~record ~war",
+    WORM: "hole",
+    WRAP: "around",
+    WRAPPING: "~paper",
+    WRIST: "band ~bone watch",
+    WRITING: "~desk",
+    WRONG: "doing",
+    YARD: "~sale stick ~work",
+    YEAR: "book ~end long ~round",
+    YELLOW: "~fever ~jacket ~bean ~light ~cake",
+    ZERO: "~hour",
     ZIP: "~code line ~tie"
   },
-  // ---------------- review pass (Nov 2026) ----------------
-  // Applied after the lists above. Pairs are FIRST+SECOND.
-  //   remove:  not a real everyday compound, a brand/proper noun, a misspelling,
-  //            or uses a word fragment nobody could guess (CRAN-berry). Never accepted.
-  //   phrase:  real, but written as two words (best man, bus stop).
-  //   closed:  real, written as one word (stagehand, tailwind).
-  //   obscure: real but uncommon. Accepted as a guess, never a generated answer.
+  POST: {},
+  // Pairs rejected by hand. Kept as a record so they don't come back.
   REVIEW: {
     remove:
-      // not a sensible compound / wrong meaning
-      "FIRE+WATER FIRE+DOG FIRE+BOX FIRE+BUG FIRE+LINE FIRE+STONE FIRE+HALL BACK+LAND BACK+LINE " +
-      "SUN+BATH SUN+BLIND SUN+PORCH SUN+RAY SUN+GLASS SWORD+WORD HALF+LIGHT CAR+PET CAR+GO CAR+TOON " +
-      "FOOT+AGE POST+AGE POST+BAG HAND+REST AIR+BALL ICE+BALL ICE+MAN RED+CAP DAY+STAR DOLL+FACE " +
-      "FIELD+GLASS SHIP+DECK SHIP+MAST STAR+FALL STAR+DOM STAR+LING SEA+FISH SEA+COW SEA+FOG SEA+SPRAY " +
-      "MAIL+BOMB MAIL+DROP MAIL+LIST MAIL+MERGE HEAD+NOTE PAPER+WHITE PAST+TIME HAMMER+TIME JACK+BOX " +
-      "DUCK+TAPE WHEEL+SPIN MOOD+LIGHT HEART+STRING HOT+DESK HOT+FIX HOT+LINK BY+ROAD SAW+FLY STONE+FLY " +
-      "COCKLE+SHELL RHINE+STONE GAD+FLY BOOK+REST BOOK+WORK " +
-      // word fragments
-      "CAULI+FLOWER UNI+CORN WAL+NUT MUL+BERRY CRAN+BERRY RASP+BERRY TWI+LIGHT HUM+BIRD HI+JACK CO+STAR " +
-      "MAG+PIE COCO+NUT CESS+POOL HOLI+DAY DOOMS+DAY TO+DAY YESTER+DAY PRAT+FALL HENCH+MAN " +
-      "SPOKES+MAN NON+STOP MICRO+WAVE " +
-      // brands, proper nouns
-      "FACE+BOOK FACE+TIME BLUE+TOOTH AIR+BUS SUPER+BOWL SUPER+MAN BROAD+WAY PASS+OVER SUN+DAY " +
-      "STAR+GATE POWER+POINT PLAY+DOUGH MOON+PIE MAY+FLOWER BIG+FOOT BIG+APPLE FLINT+STONE LOVE+BOAT WHITE+HOUSE TOP+GUN",
-    phrase:
-      "BEST+MAN BUS+STOP HOME+RUN HOME+BASE HOME+PLATE BLACK+HOLE BLACK+BELT BLACK+EYE BLACK+SHEEP " +
-      "SEA+LION SEA+LEVEL SEA+LIFE SEA+SALT SEA+URCHIN SEA+BREEZE HIGH+SCHOOL HIGH+RISE HEAD+START " +
-      "AIR+FRYER AIR+RAID AIR+GUN BED+FRAME BED+REST BELL+TOWER BOARD+GAME CANDLE+WAX CANDY+CANE " +
-      "CAR+SEAT DOOR+HANDLE DUFFEL+BAG DUST+BOWL DUST+STORM FAIR+PLAY FLASH+MOB FREEZER+BURN FRUIT+FLY " +
-      "FULL+HOUSE FULL+TIME PART+TIME GHOST+TOWN GOLD+LEAF GOLD+MINE GRAVY+BOAT GREEN+ROOM HAT+TRICK " +
-      "HORSE+SENSE HOT+SEAT HOT+TUB HOUSE+PARTY ICE+STORM ICE+SKATE KIDNEY+STONE LIGHT+YEAR LONG+SHOT " +
-      "MATCH+POINT NIGHT+OWL NIGHT+SHIFT NOSE+RING PAPER+BAG PAPER+CUT PAPER+THIN PAPER+TRAIL PAPER+MILL " +
-      "PAPER+DOLL PEN+NAME PIPE+DREAM POCKET+MONEY POCKET+WATCH POST+OFFICE POT+ROAST PUNCH+BOWL " +
-      "RAG+DOLL RAIN+CHECK RAZOR+BURN ROUND+TABLE ROUND+TRIP RUG+BURN SILVER+SCREEN SOUL+FOOD " +
-      "SPOT+CHECK STORM+CLOUD SUGAR+BOWL TEA+LEAF TIME+ZONE TOP+NOTCH TREE+TRUNK WATER+BOTTLE " +
-      "WATER+GUN WATER+LILY WATER+PARK WATER+TOWER WIND+CHIME SNOW+CONE SNOW+GLOBE SNOW+BOOTS " +
-      "MASTER+PLAN COAST+GUARD PASSION+FRUIT DAY+TRIP OPEN+HOUSE DARK+HORSE BEACH+BALL BIG+SHOT BLACK+LIGHT",
-    closed:
-      "STAGE+HAND TAIL+WIND GUN+FIGHT WORK+HORSE WEEK+LONG FILM+MAKER BATTLE+SHIP EXPRESS+WAY RAG+TAG " +
-      "HEART+THROB ANGEL+FISH COOK+TOP QUARTER+FINAL QUARTER+DECK SPRING+TIME LIGHT+SABER CANDY+FLOSS SUN+DIAL",
-    obscure:
-      "FIRE+BRAND FIRE+STARTER BACK+BENCH BACK+GAMMON BACK+HOE APPLE+JACK BASE+COAT BED+STEAD " +
-      "BLOOD+STONE CAR+FARE CHEESE+STEAK COW+PAT DOG+LEG DOG+SLED DOOR+JAMB DOOR+NAIL DOOR+KEEPER " +
-      "FOOT+LIGHTS FOOT+LOCKER FOOT+MAN FOOT+SOLDIER GOLD+FIELD GREEN+BELT GREEN+FIELD HEAD+CASE " +
-      "HEAD+PIECE HEAD+WAITER HEAD+WORD HAND+KERCHIEF HAND+MAIDEN HAND+SPRING HONEY+TRAP HORSE+BOX " +
-      "HORSE+TAIL HORSE+TRADE IRON+STONE IRON+HORSE LADY+SHIP MAN+TRAP MOON+CAKE MOON+FLOWER MOON+GLOW " +
-      "MOON+SET OIL+CLOTH PAPER+CHASE PIG+IRON SEA+FARING SEA+GLASS SIDE+LIGHT STAR+LET SUN+SUIT " +
-      "SUN+UP TABLE+LAND WATER+POWER WATER+WEED APRON+STRING PURSE+STRING LOVE+BUG OVER+SHOE " +
-      "SWEET+BREAD WATCH+WORD SUN+FISH ARM+LOAD BUTTER+BALL " +
-      // second pass, from the answers puzzles actually use (Nov 11)
-      "BED+HEAD FOOT+LIGHT GREEN+FLY GUM+SHOE HOT+POT ICE+HOUSE LODE+STAR LODE+STONE NIGHT+SPOT SEA+DOG " +
-      "SKY+WRITER SNOW+BIRD SOAP+STONE STICK+BALL TOP+COAT TOP+SIDE WASH+DAY MATCH+DAY CAR+PARK BLACK+FLY " +
-      "BAR+ROOM BOOK+STAND HAND+WORK BIG+WHEEL FIRE+TRAP PIN+WORM DUST+BOWL"
-  },
-  // word + HEADER
-  POST: {
-    BACK: "piggy horse paper hump hatch fall half come set quarter flash",
-    BAG: "hand sand bean ~sleeping tea air school duffel mail ~paper ~gift ~shopping ~punching",
-    BALL: "foot hand fire snow base basket eye meat odd gum moth volley dodge soft net pin hard screw fur high curve fast cannon hair paint ~beach ~golf ~cotton puff butter black ~cheese ~rubber ~crystal",
-    BELL: "door cow blue bar dumb ~church ~sleigh",
-    BERRY: "blue black straw rasp goose cran elder mul",
-    BIRD: "black blue song sea snow lady hum jail ~early",
-    BOARD: "key black white card skate snow surf dash clip cup bill chalk cheese head sound switch score side floor over story mother dart spring out ship wash base bread ~circuit ~chess ~ironing",
-    BOAT: "house row sail steam life gun motor show dream gravy speed tug long love power ~ferry ~fishing ~banana ?paddle",
-    BOOK: "hand note text cook play scrap pass guide work check year story sketch pocket match ~comic ~phone",
-    BOX: "mail post lunch tool juke match gear sand shoe fire ice chatter jack ~music ~pizza",
-    BREAD: "short corn ginger sweet flat ~banana ~garlic",
-    CAKE: "pan cup cheese short fruit ~birthday ~sponge ~carrot ~wedding ~layer ~coffee",
-    CAP: "ice knee night snow ?red hub ~baseball ~thinking",
-    COAT: "rain over top under pea red waist ~trench ~fur",
-    DAY: "birth holi week mid pay dooms sun some to yester ~school ~snow",
-    FALL: "water rain snow foot night land down short wind pit rock free prat",
-    FISH: "star gold sword cat cuttle jelly shell sun dog flat monk ~angel",
-    FLY: "fire butter dragon horse house fruit may black green crane ?saw ?gad",
-    GLASS: "eye hour wine spy sun field ~magnifying ~stained ~looking",
-    HOUSE: "green light ware dog play farm club court boat coffee fire guest hen hot tree power store glass bird doll round out open safe slaughter ice summer full ~haunted",
-    LAND: "home main heart high wonder dream fairy grass farm wood back mother father wet",
-    LIGHT: "sun fire moon star head flash spot day candle high lime street flood twi gas torch search back side foot night sky stop ~traffic tail half mood ~porch lamp black",
-    LINE: "head dead sky shore hot coast base guide hem air life time story pipe neck punch tag ~bottom ~finish",
-    MAN: "snow fire post mail door sales chair fisher police gentle horse sea sports super spokes middle business wing show front hit hench weather gun air milk best cave camera iron hang ~ice ?foot",
-    MARK: "book land post hall trade bench water birth ear ~question ~check",
-    PLACE: "fire market birth work show ~meeting",
-    POINT: "check gun ball pin view stand flash ~match",
-    POST: "sign goal lamp bed guide out fence door gate mile ~trading",
-    ROOM: "bath bed class ball board show store mail head ward tea ~war sun green ~living ~dining ~chat",
-    SHELL: "sea egg nut tortoise bomb ~snail clam ?cockle",
-    SHIP: "space air war star flag friend relation member citizen court ~battle",
-    SIDE: "sea fire bed road river country back in out lake curb near broad hill mountain ring along down up way water off dock cliff pool court",
-    STONE: "head mile key moon sand lime gem grave hail corner brim kidney blood flag hearth touch cobble birth tomb lode mill gall whet flint ~stepping ?rhine",
-    STORM: "snow rain thunder sand hail fire brain wind ice dust",
-    TIME: "bed day night half lunch dinner tea play life past over war show prime summer spring winter part full any some meal peace bath story screen down nap ~big",
-    WAY: "door high gate hall park rail free run stair walk water sub head mid broad cause motor gang alley arch entry drive fair speed ~express",
-    WORD: "pass cross sword buzz by key head catch swear ?watch",
-    WORK: "home foot hand net frame team fire paper house wood art clock guess over metal brick field leg patch case school needle iron stone ground",
-    YARD: "back court grave school church barn ship vine stock junk scrap",
-    APPLE: "pine ~crab ~candy ~big",
-    BAND: "head arm wrist hair broad waist hat ~rubber ~boy ~jazz",
-    BANK: "snow sand river ~blood ~food ~piggy",
-    BEE: "bumble honey ~queen ~spelling ~busy",
-    BONE: "back jaw cheek wish shin collar breast hip ~funny",
-    BOWL: "fish punch sugar dust super ~salad ~mixing ~cereal",
-    BRUSH: "tooth hair paint nail under air ~scrub",
-    BUG: "lady bed litter jitter ~stink ~love",
-    BURN: "sun heart rug wind razor freezer ~slow",
-    CASE: "book brief suit pillow show stair ~head ~lower ~upper ~test ~phone",
-    CHAIR: "arm high wheel push deck ~rocking ~lawn ~beach ~folding ~easy",
-    CLOTH: "dish wash table loin cheese oil sack ~drop",
-    CORN: "pop pepper uni sweet ~candy",
-    CRACKER: "fire nut safe ~graham ~cheese",
-    CUP: "tea butter egg ~world ~coffee ~measuring ~paper",
-    CUT: "hair short under upper cross ~crew ~buzz",
-    DOG: "hot bull sheep watch lap under ~top ~guide ~sea ~guard ~sled",
-    DOOR: "trap back out ~front ~stage ~barn ~screen ~revolving ~next",
-    DRESS: "head ~sun ~wedding ~prom ~cocktail ~evening",
-    DROP: "rain snow tear dew back air ~cough gum ~lemon name",
-    FIELD: "corn air oil mine back battle wheat out mid gold ~left ~right snow",
-    FLOWER: "sun wall cauli corn ~wild may",
-    FOOD: "sea soul ~junk ~pet ~fast ~comfort ~health ~baby ~cat ~dog",
-    FRAME: "time door ~window ~bed ~picture ~photo main",
-    FRUIT: "grape star jack bread passion ~dragon ~kiwi",
-    GAME: "end ~board ~video ~card ~ball ~waiting ~blame",
-    GATE: "flood tail ~garden",
-    GROUND: "back play under fair camp battle fore ~proving ~stomping",
-    GUARD: "life body coast mud shin safe van ~rear ~mouth",
-    GUN: "shot hand pop ~air ~water ~squirt ~top ~machine ~nail ~glue",
-    HEAD: "egg air red block bone figure arrow hot fore spear bulk",
-    HOLE: "key man pot worm arm button pin port loop ~black ~rabbit",
-    JACK: "car black hi lumber flap apple",
-    KNIFE: "pen pocket jack ~butter ~bread ~steak ~kitchen",
-    LACE: "neck shoe boot",
-    LAMP: "head sun ~lava ~desk ~floor ~street ~table",
-    LOCK: "dead air head pad wed grid arm ~bike ~combination",
-    MAKER: "rain home dress match peace ~coffee ~ice ~film",
-    MILL: "wind saw tread ~pepper ~paper ~steel",
-    NAIL: "finger toe thumb hang",
-    NUT: "pea wal chest coco dough hazel butter ~pine wing",
-    PAD: "launch note mouse key knee ~lily ~shoulder ~ink ~heating",
-    PAN: "dust sauce dish ~frying ~cake ~pie ~sheet ~bed",
-    PAPER: "news wall sand fly ~tissue ~toilet ~wrapping ~wax ~scrap ~white ~term",
-    PARK: "car ball ~theme ~water ~national ~skate ~dog",
-    PIE: "mag ~apple ~pumpkin ~cherry ~pot ~mud ~cutie ~sweetie",
-    PIPE: "bag drain stove wind tail",
-    PLANT: "house egg ~power ~spider",
-    POOL: "car whirl cess ~swimming ~tide",
-    POT: "tea flower crack jack hot honey ~coffee ~melting ~crock",
-    PRINT: "foot hand thumb finger news blue ~fine ~small ~paw",
-    PROOF: "water fire rain sound bullet fool child shatter weather",
-    RACE: "~rat ~arms ~drag ~relay ~sack ~space ~boat ~foot ~horse",
-    RING: "ear key ~nose ~onion ~smoke ~engagement ~wedding ~boxing ~mood",
-    ROAD: "rail cross by ~dirt ~toll ~main ~back",
-    ROCK: "bed sham ~punk ~hard ~soft ~moon ~pet",
-    ROOF: "sun ~moon ~tin ~glass",
-    ROPE: "tight ~jump tow",
-    SAUCE: "apple ~soy ~hot ~barbecue ~cheese ~tomato ~fish ~chocolate",
-    SEAT: "back ~car ~front ~window ~aisle ~hot ~toilet ~booster love",
-    SET: "head hand sun on out mind ~chess ~train ~tea ~jet ~drum ~box",
-    SHOE: "horse snow gum ~tennis ~running ~dress ~ballet over",
-    SHOP: "work sweat pawn barber book ~coffee ~gift ~pet ~toy ~candy ~thrift ~flower ~bike ~body",
-    SHOT: "gun hot ear big long mug snap head moon sling buck screen ~flu ~jump ~trick ~parting ~warning",
-    SHOW: "road side air slide ~talk ~game ~car ~puppet ~magic ~fashion ~horse ~dog ~quiz",
-    SKIN: "sheep snake pig bear buck goat oil deer calf mole ~banana ~potato ~thick",
-    SPOT: "sun hot night ~soft ~blind ~sweet ~parking ~bald ~beauty ~weak",
-    STAND: "head hand news band grand kick night hat ~music ~lemonade ~coat ~taxi ~fruit ~cake",
-    STAR: "super mega lode ~pop ~rock ~film ~movie ~north ~gold ~shooting ~rising ~guest ~sea ~morning ~lucky ~co",
-    STICK: "chop drum lip candle match broom joy yard slap ~walking ~hockey ~pogo ~glue ~fish ~carrot",
-    STOOL: "toad foot ~bar ~step",
-    STOP: "door back short ~pit ~bus ~full ~truck ~rest ~non",
-    STRING: "draw bow ham shoe ~purse ~apron heart",
-    SUIT: "swim space snow jump wet law body sweat track play cat pant ~birthday ~business ~monkey ~flight ~diving",
-    TABLE: "time turn ~coffee ~kitchen ~dinner ~picnic ~pool ~card ~round ~side ~dressing ~water ~periodic ~end work",
-    TAIL: "pony cock pig fish cotton fox rat dove bob coat cat horse shirt ~swallow",
-    TANK: "~think ~fish ~gas ~septic ~fuel ~water ~oxygen ~shark",
-    TIE: "bow neck hog ~zip ~twist ~cable ~hair ~black",
-    TOWER: "watch ~clock ~bell ~water ~control ~ivory ~radio ~cell",
-    TRAP: "mouse fly bear rat fire man ~sand ~speed ~tourist ~booby ~death ~lobster ~honey",
-    TRAY: "ash ~ice ~tea ~serving ~baking ~litter ~lunch ~paint",
-    TREE: "~apple ~palm ~pine ~family ~christmas ~oak ~gum ~shoe ~money ~cherry ~lemon ~olive ~maple ~shade",
-    TRUCK: "~fire ~garbage ~dump ~tow ~food ~monster ~mail ~pickup ~delivery ~moving ~milk",
-    WALK: "cross board side cat moon sleep space jay sky cake ~power ~nature",
-    WASH: "mouth white car hog back eye brain stone ~body ~face",
-    WATCH: "wrist stop bird ~pocket ~night ~neighborhood smart",
-    WAVE: "micro air brain shock ~heat ~tidal ~sound ~new ~crime ~radio short long",
-    WHEEL: "fly cart water pin cog ~steering ~ferris ~big ~spinning ~fifth ~color ~paddle ~hamster ~wagon",
-    WORM: "book earth silk glow ring tape hook inch wood meal flat round pin ~gummy",
-    WRITER: "type ghost copy speech song screen under sky script"
+      "FIRE+WATER FIRE+DOG FIRE+BOX FIRE+BUG FIRE+LINE FIRE+STONE FIRE+HALL BACK+LAND " +
+      "BACK+LINE SUN+BATH SUN+BLIND SUN+PORCH SUN+RAY SUN+GLASS SWORD+WORD HALF+LIGHT " +
+      "CAR+PET CAR+GO CAR+TOON FOOT+AGE POST+AGE POST+BAG HAND+REST AIR+BALL " +
+      "ICE+BALL ICE+MAN RED+CAP DAY+STAR DOLL+FACE FIELD+GLASS SHIP+DECK SHIP+MAST " +
+      "STAR+FALL STAR+DOM STAR+LING SEA+FISH SEA+COW SEA+FOG SEA+SPRAY MAIL+BOMB " +
+      "MAIL+DROP MAIL+LIST MAIL+MERGE HEAD+NOTE PAPER+WHITE PAST+TIME HAMMER+TIME JACK+BOX " +
+      "DUCK+TAPE WHEEL+SPIN MOOD+LIGHT HEART+STRING HOT+DESK HOT+FIX HOT+LINK BY+ROAD " +
+      "SAW+FLY STONE+FLY COCKLE+SHELL RHINE+STONE GAD+FLY BOOK+REST BOOK+WORK CAULI+FLOWER " +
+      "UNI+CORN WAL+NUT MUL+BERRY CRAN+BERRY RASP+BERRY TWI+LIGHT HUM+BIRD HI+JACK " +
+      "CO+STAR MAG+PIE COCO+NUT CESS+POOL HOLI+DAY DOOMS+DAY TO+DAY YESTER+DAY " +
+      "PRAT+FALL HENCH+MAN SPOKES+MAN NON+STOP MICRO+WAVE FACE+BOOK FACE+TIME BLUE+TOOTH " +
+      "AIR+BUS SUPER+BOWL SUPER+MAN BROAD+WAY PASS+OVER SUN+DAY STAR+GATE POWER+POINT " +
+      "PLAY+DOUGH MOON+PIE MAY+FLOWER BIG+FOOT BIG+APPLE FLINT+STONE LOVE+BOAT WHITE+HOUSE " +
+      "TOP+GUN "
   }
 };
 
@@ -1101,43 +2343,66 @@ var OVERLAP_LOCKED = [
   {"day":"Daily","title":"","note":"","rows":[{"word":"HEART","dir":"pre"},{"word":"BOOK","dir":"pre"},{"word":"HOT","dir":"pre"}],"cols":[{"word":"COFFEE","dir":"pre"},{"word":"EAR","dir":"pre"},{"word":"DEAD","dir":"pre"}],"answers":[["BREAK","ACHE","BEAT"],["MAKER","MARK","END"],["CAKE","SHOT","LINE"]],"generated":true,"date":"2026-11-30","onTarget":true,"locked":true},
   {"day":"Daily","title":"","note":"","rows":[{"word":"WATCH","dir":"pre"},{"word":"WOOD","dir":"pre"},{"word":"HIGH","dir":"pre"}],"cols":[{"word":"FIRE","dir":"pre"},{"word":"HEAD","dir":"pre"},{"word":"WATER","dir":"pre"}],"answers":[["MAN","BAND","TOWER"],["WORK","WIND","SHED"],["LIGHT","LAND","WAY"]],"generated":true,"date":"2026-12-01","onTarget":true,"locked":true},
   {"day":"Daily","title":"","note":"","rows":[{"word":"BODY","dir":"pre"},{"word":"SEA","dir":"pre"},{"word":"ICE","dir":"pre"}],"cols":[{"word":"STONE","dir":"pre"},{"word":"SNOW","dir":"pre"},{"word":"BACK","dir":"pre"}],"answers":[["WORK","SUIT","WASH"],["WALL","BOARD","SIDE"],["AGE","STORM","PACK"]],"generated":true,"date":"2026-12-02","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"CHEESE","dir":"pre"},{"word":"SCHOOL","dir":"pre"},{"word":"HAND","dir":"pre"}],"cols":[{"word":"BEACH","dir":"pre"},{"word":"HOME","dir":"pre"},{"word":"TEA","dir":"pre"}],"answers":[["BALL","PLATE","CAKE"],["HOUSE","WORK","ROOM"],["TOWEL","MADE","BAG"]],"generated":true,"date":"2026-12-03","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"WATCH","dir":"pre"},{"word":"WATER","dir":"pre"},{"word":"GREEN","dir":"pre"}],"cols":[{"word":"COFFEE","dir":"pre"},{"word":"FIRE","dir":"pre"},{"word":"HEAD","dir":"pre"}],"answers":[["MAKER","MAN","BAND"],["TABLE","WORKS","WAY"],["BEAN","LIGHT","ROOM"]],"generated":true,"date":"2026-12-04","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"SPACE","dir":"pre"},{"word":"NIGHT","dir":"pre"},{"word":"BLACK","dir":"pre"}],"cols":[{"word":"PLAY","dir":"pre"},{"word":"FOOT","dir":"pre"},{"word":"SNOW","dir":"pre"}],"answers":[["SUIT","RACE","MAN"],["TIME","FALL","CAP"],["LIST","BOARD","BALL"]],"generated":true,"date":"2026-12-05","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"DAY","dir":"pre"},{"word":"FACE","dir":"pre"},{"word":"CAR","dir":"pre"}],"cols":[{"word":"HOT","dir":"pre"},{"word":"BACK","dir":"pre"},{"word":"AIR","dir":"pre"}],"answers":[["BED","PACK","TIME"],["PLATE","WASH","LIFT"],["KEY","SEAT","PORT"]],"generated":true,"date":"2026-12-06","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"GUN","dir":"pre"},{"word":"FIRE","dir":"pre"},{"word":"TEA","dir":"pre"}],"cols":[{"word":"HEAD","dir":"pre"},{"word":"SHOW","dir":"pre"},{"word":"HOUSE","dir":"pre"}],"answers":[["SHOT","MAN","BOAT"],["LIGHT","PLACE","FLY"],["ROOM","TIME","PARTY"]],"generated":true,"date":"2026-12-07","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"SUN","dir":"pre"},{"word":"CAR","dir":"pre"},{"word":"SHORT","dir":"pre"}],"cols":[{"word":"HOT","dir":"pre"},{"word":"AIR","dir":"pre"},{"word":"BACK","dir":"pre"}],"answers":[["SPOT","BED","STROKE"],["KEY","PORT","SEAT"],["CAKE","WAVE","STORY"]],"generated":true,"date":"2026-12-08","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"WOOD","dir":"pre"},{"word":"SEA","dir":"pre"},{"word":"FRONT","dir":"pre"}],"cols":[{"word":"ROAD","dir":"pre"},{"word":"HOME","dir":"pre"},{"word":"WATER","dir":"pre"}],"answers":[["WORK","LAND","SHED"],["SIDE","SICK","BED"],["RUNNER","PAGE","LINE"]],"generated":true,"date":"2026-12-09","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"NIGHT","dir":"pre"},{"word":"BIRTH","dir":"pre"},{"word":"HEAD","dir":"pre"}],"cols":[{"word":"SHOW","dir":"pre"},{"word":"MOON","dir":"pre"},{"word":"SNOW","dir":"pre"}],"answers":[["TIME","LIGHT","FALL"],["PLACE","STONE","DAY"],["ROOM","SHOT","BOARD"]],"generated":true,"date":"2026-12-10","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"SHORT","dir":"pre"},{"word":"POWER","dir":"pre"},{"word":"BACK","dir":"pre"}],"cols":[{"word":"CROSS","dir":"pre"},{"word":"HOT","dir":"pre"},{"word":"PLAY","dir":"pre"}],"answers":[["CUT","CAKE","LIST"],["WALK","LINE","HOUSE"],["FIRE","SEAT","GROUND"]],"generated":true,"date":"2026-12-11","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"TURN","dir":"pre"},{"word":"AIR","dir":"pre"},{"word":"BUS","dir":"pre"}],"cols":[{"word":"CAR","dir":"pre"},{"word":"WORK","dir":"pre"},{"word":"UNDER","dir":"pre"}],"answers":[["KEY","TABLE","COAT"],["PORT","FORCE","BRUSH"],["LOAD","STATION","PASS"]],"generated":true,"date":"2026-12-12","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"BLOOD","dir":"pre"},{"word":"BED","dir":"pre"},{"word":"STAR","dir":"pre"}],"cols":[{"word":"MOON","dir":"pre"},{"word":"FOOT","dir":"pre"},{"word":"HEAD","dir":"pre"}],"answers":[["SHOT","BATH","LINE"],["ROCK","REST","ROOM"],["STRUCK","BOARD","LIGHT"]],"generated":true,"date":"2026-12-13","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"FACE","dir":"pre"},{"word":"COFFEE","dir":"pre"},{"word":"HAND","dir":"pre"}],"cols":[{"word":"CHEESE","dir":"pre"},{"word":"BODY","dir":"pre"},{"word":"PAPER","dir":"pre"}],"answers":[["CLOTH","WASH","PLATE"],["CAKE","SHOP","CUP"],["BALL","BAG","TOWEL"]],"generated":true,"date":"2026-12-14","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"DOOR","dir":"pre"},{"word":"HAIR","dir":"pre"},{"word":"WATER","dir":"pre"}],"cols":[{"word":"FREE","dir":"pre"},{"word":"WATCH","dir":"pre"},{"word":"TIME","dir":"pre"}],"answers":[["WAY","MAN","FRAME"],["STYLE","BAND","PIECE"],["FALL","TOWER","TABLE"]],"generated":true,"date":"2026-12-15","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"NIGHT","dir":"pre"},{"word":"DEAD","dir":"pre"},{"word":"BIRTH","dir":"pre"}],"cols":[{"word":"FIRE","dir":"pre"},{"word":"BOOK","dir":"pre"},{"word":"SNOW","dir":"pre"}],"answers":[["LIGHT","CLUB","CAP"],["WOOD","END","LINE"],["PLACE","MARK","DAY"]],"generated":true,"date":"2026-12-16","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"PLAY","dir":"pre"},{"word":"FRONT","dir":"pre"},{"word":"FISH","dir":"pre"}],"cols":[{"word":"STOCK","dir":"pre"},{"word":"HOT","dir":"pre"},{"word":"BACK","dir":"pre"}],"answers":[["ROOM","HOUSE","GROUND"],["YARD","SEAT","DOOR"],["MARKET","SAUCE","BONE"]],"generated":true,"date":"2026-12-17","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"BLACK","dir":"pre"},{"word":"ARM","dir":"pre"},{"word":"GUN","dir":"pre"}],"cols":[{"word":"PIN","dir":"pre"},{"word":"HEAD","dir":"pre"},{"word":"AIR","dir":"pre"}],"answers":[["BALL","BOARD","MAIL"],["HOLE","BAND","LOCK"],["POINT","SHOT","MAN"]],"generated":true,"date":"2026-12-18","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"RAIN","dir":"pre"},{"word":"FOOT","dir":"pre"},{"word":"POST","dir":"pre"}],"cols":[{"word":"HOME","dir":"pre"},{"word":"ICE","dir":"pre"},{"word":"WATER","dir":"pre"}],"answers":[["MAKER","STORM","PROOF"],["WORK","BATH","FALL"],["OFFICE","BOX","MARK"]],"generated":true,"date":"2026-12-19","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"CHEESE","dir":"pre"},{"word":"DINNER","dir":"pre"},{"word":"SUN","dir":"pre"}],"cols":[{"word":"TEA","dir":"pre"},{"word":"HOT","dir":"pre"},{"word":"TABLE","dir":"pre"}],"answers":[["CAKE","SAUCE","CLOTH"],["PARTY","PLATE","WARE"],["ROOM","SPOT","LAMP"]],"generated":true,"date":"2026-12-20","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"FIRE","dir":"pre"},{"word":"SPRING","dir":"pre"},{"word":"EGG","dir":"pre"}],"cols":[{"word":"COFFEE","dir":"pre"},{"word":"BED","dir":"pre"},{"word":"SEA","dir":"pre"}],"answers":[["HOUSE","SIDE","WALL"],["BREAK","TIME","BOARD"],["CUP","ROLL","SHELL"]],"generated":true,"date":"2026-12-21","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"CROSS","dir":"pre"},{"word":"FRONT","dir":"pre"},{"word":"BUS","dir":"pre"}],"cols":[{"word":"SPACE","dir":"pre"},{"word":"UNDER","dir":"pre"},{"word":"BACK","dir":"pre"}],"answers":[["WALK","CUT","ROAD"],["MAN","LINE","SEAT"],["STATION","PASS","STOP"]],"generated":true,"date":"2026-12-22","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"PAPER","dir":"pre"},{"word":"HEAD","dir":"pre"},{"word":"HIGH","dir":"pre"}],"cols":[{"word":"HAND","dir":"pre"},{"word":"WOOD","dir":"pre"},{"word":"AIR","dir":"pre"}],"answers":[["TOWEL","WORK","BAG"],["STAND","WIND","LOCK"],["BALL","LAND","WAY"]],"generated":true,"date":"2026-12-23","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"GOLD","dir":"pre"},{"word":"BREAD","dir":"pre"},{"word":"MOON","dir":"pre"}],"cols":[{"word":"BLACK","dir":"pre"},{"word":"STAR","dir":"pre"},{"word":"SAND","dir":"pre"}],"answers":[["SMITH","DUST","BAR"],["BOARD","FRUIT","BOX"],["LIGHT","STRUCK","STONE"]],"generated":true,"date":"2026-12-24","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"ROUND","dir":"pre"},{"word":"NIGHT","dir":"pre"},{"word":"ICE","dir":"pre"}],"cols":[{"word":"DAY","dir":"pre"},{"word":"BIRD","dir":"pre"},{"word":"BOOK","dir":"pre"}],"answers":[["TRIP","HOUSE","WORM"],["TIME","WATCH","CLUB"],["PACK","BATH","MAKER"]],"generated":true,"date":"2026-12-25","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"SEA","dir":"pre"},{"word":"COFFEE","dir":"pre"},{"word":"BED","dir":"pre"}],"cols":[{"word":"PET","dir":"pre"},{"word":"EGG","dir":"pre"},{"word":"WATER","dir":"pre"}],"answers":[["FOOD","SHELL","FRONT"],["SHOP","CUP","TABLE"],["ROCK","ROLL","SIDE"]],"generated":true,"date":"2026-12-26","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"SUN","dir":"pre"},{"word":"LOVE","dir":"pre"},{"word":"CHEESE","dir":"pre"}],"cols":[{"word":"HOT","dir":"pre"},{"word":"HOME","dir":"pre"},{"word":"BACK","dir":"pre"}],"answers":[["SPOT","ROOM","STROKE"],["SEAT","SICK","STORY"],["SAUCE","PLATE","BOARD"]],"generated":true,"date":"2026-12-27","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"HAND","dir":"pre"},{"word":"RAIN","dir":"pre"},{"word":"SCHOOL","dir":"pre"}],"cols":[{"word":"FOOT","dir":"pre"},{"word":"AIR","dir":"pre"},{"word":"FIRE","dir":"pre"}],"answers":[["BRAKE","GUN","BALL"],["FALL","DROP","PROOF"],["WORK","BAG","HOUSE"]],"generated":true,"date":"2026-12-28","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"WATCH","dir":"pre"},{"word":"TIME","dir":"pre"},{"word":"WOOD","dir":"pre"}],"cols":[{"word":"WATER","dir":"pre"},{"word":"BOOK","dir":"pre"},{"word":"HEAD","dir":"pre"}],"answers":[["TOWER","MAKER","BAND"],["TABLE","KEEPER","LINE"],["SHED","WORM","WIND"]],"generated":true,"date":"2026-12-29","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"MOON","dir":"pre"},{"word":"CHEESE","dir":"pre"},{"word":"FRONT","dir":"pre"}],"cols":[{"word":"HOT","dir":"pre"},{"word":"SNOW","dir":"pre"},{"word":"BACK","dir":"pre"}],"answers":[["SHOT","BOOTS","LIGHT"],["CAKE","BALL","BOARD"],["SEAT","MAN","YARD"]],"generated":true,"date":"2026-12-30","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"MAIL","dir":"pre"},{"word":"ROAD","dir":"pre"},{"word":"ARM","dir":"pre"}],"cols":[{"word":"BED","dir":"pre"},{"word":"AIR","dir":"pre"},{"word":"FIRE","dir":"pre"}],"answers":[["ROOM","BAG","TRUCK"],["SIDE","SHOW","WORK"],["REST","LOCK","PIT"]],"generated":true,"date":"2026-12-31","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"BLACK","dir":"pre"},{"word":"ROCK","dir":"pre"},{"word":"UNDER","dir":"pre"}],"cols":[{"word":"SHORT","dir":"pre"},{"word":"HAIR","dir":"pre"},{"word":"SEA","dir":"pre"}],"answers":[["LIST","TIE","BIRD"],["FALL","BAND","STAR"],["CUT","BRUSH","WATER"]],"generated":true,"date":"2027-01-01","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"HOT","dir":"pre"},{"word":"PLAY","dir":"pre"},{"word":"SHIP","dir":"pre"}],"cols":[{"word":"SCHOOL","dir":"pre"},{"word":"SNOW","dir":"pre"},{"word":"BACK","dir":"pre"}],"answers":[["HOUSE","LINE","SEAT"],["BOY","SUIT","GROUND"],["MATE","BOARD","YARD"]],"generated":true,"date":"2027-01-02","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"KEY","dir":"pre"},{"word":"NEWS","dir":"pre"},{"word":"BLOOD","dir":"pre"}],"cols":[{"word":"SAND","dir":"pre"},{"word":"FOOT","dir":"pre"},{"word":"HEAD","dir":"pre"}],"answers":[["STONE","NOTE","BOARD"],["PAPER","PRINT","STAND"],["BANK","BATH","SHOT"]],"generated":true,"date":"2027-01-03","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"AIR","dir":"pre"},{"word":"BEACH","dir":"pre"},{"word":"SUN","dir":"pre"}],"cols":[{"word":"TEA","dir":"pre"},{"word":"BLACK","dir":"pre"},{"word":"HIGH","dir":"pre"}],"answers":[["BAG","MAIL","WAY"],["TOWEL","BALL","CHAIR"],["ROOM","LIGHT","RISE"]],"generated":true,"date":"2027-01-04","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"WATCH","dir":"pre"},{"word":"FIRE","dir":"pre"},{"word":"HAND","dir":"pre"}],"cols":[{"word":"MILK","dir":"pre"},{"word":"HOME","dir":"pre"},{"word":"WATER","dir":"pre"}],"answers":[["MAN","MAKER","TOWER"],["TRUCK","WORK","WORKS"],["SHAKE","MADE","GUN"]],"generated":true,"date":"2027-01-05","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"CHEESE","dir":"pre"},{"word":"BACK","dir":"pre"},{"word":"UNDER","dir":"pre"}],"cols":[{"word":"SHORT","dir":"pre"},{"word":"FOOT","dir":"pre"},{"word":"SNOW","dir":"pre"}],"answers":[["CAKE","BOARD","BALL"],["STORY","REST","FIELD"],["CUT","WEAR","LINE"]],"generated":true,"date":"2027-01-06","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"MOON","dir":"pre"},{"word":"ARM","dir":"pre"},{"word":"BLACK","dir":"pre"}],"cols":[{"word":"HIGH","dir":"pre"},{"word":"KEY","dir":"pre"},{"word":"HEAD","dir":"pre"}],"answers":[["RISE","STONE","SHOT"],["CHAIR","HOLE","BAND"],["BALL","BOARD","LIGHT"]],"generated":true,"date":"2027-01-07","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"TEA","dir":"pre"},{"word":"SEA","dir":"pre"},{"word":"SAND","dir":"pre"}],"cols":[{"word":"GOLD","dir":"pre"},{"word":"ICE","dir":"pre"},{"word":"MAIL","dir":"pre"}],"answers":[["LEAF","TRAY","BAG"],["STAR","WATER","MAN"],["BAR","STORM","BOX"]],"generated":true,"date":"2027-01-08","onTarget":true,"locked":true}
+  {"day":"Daily","title":"","note":"","rows":[{"word":"HORSE","dir":"pre"},{"word":"FREE","dir":"pre"},{"word":"BACK","dir":"pre"}],"cols":[{"word":"SNOW","dir":"pre"},{"word":"AIR","dir":"pre"},{"word":"FAIR","dir":"pre"}],"answers":[["SHOE","SHOW","PLAY"],["FALL","WAY","TRADE"],["DROP","SPACE","GROUND"]],"generated":true,"date":"2026-12-03","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"TABLE","dir":"post"},{"word":"PIECE","dir":"post"},{"word":"UNDER","dir":"pre"}],"cols":[{"word":"DEAD","dir":"pre"},{"word":"BOARD","dir":"post"},{"word":"RING","dir":"pre"}],"answers":[["END","CARD","SIDE"],["CENTER","CHESS","MASTER"],["WEIGHT","FLOOR","TONE"]],"generated":true,"date":"2026-12-04","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"FOSTER","dir":"pre"},{"word":"WALL","dir":"post"},{"word":"TREE","dir":"pre"}],"cols":[{"word":"WORK","dir":"post"},{"word":"LAND","dir":"post"},{"word":"BRAIN","dir":"pre"}],"answers":[["HOME","FATHER","CHILD"],["BRICK","DRY","CELL"],["HOUSE","FARM","SURGERY"]],"generated":true,"date":"2026-12-05","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"HIGH","dir":"pre"},{"word":"PARTY","dir":"post"},{"word":"SCHOOL","dir":"post"}],"cols":[{"word":"MUSIC","dir":"post"},{"word":"BLACK","dir":"pre"},{"word":"POST","dir":"pre"}],"answers":[["COUNTRY","SPOT","SEASON"],["WEDDING","TEA","WAR"],["DANCE","ART","GRAD"]],"generated":true,"date":"2026-12-06","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"HOLE","dir":"post"},{"word":"BOAT","dir":"post"},{"word":"DOOR","dir":"post"}],"cols":[{"word":"POOL","dir":"post"},{"word":"WILD","dir":"pre"},{"word":"SEA","dir":"pre"}],"answers":[["SWIMMING","MAN","PORT"],["MOTOR","LIFE","POWER"],["CAR","FIRE","FRONT"]],"generated":true,"date":"2026-12-07","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"SHOT","dir":"post"},{"word":"NEWS","dir":"pre"},{"word":"MAKER","dir":"post"}],"cols":[{"word":"POINT","dir":"post"},{"word":"SUN","dir":"pre"},{"word":"TIME","dir":"post"}],"answers":[["GUN","SCREEN","BIG"],["FLASH","ROOM","STORY"],["MATCH","DRESS","PEACE"]],"generated":true,"date":"2026-12-08","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"BANK","dir":"post"},{"word":"WOOD","dir":"post"},{"word":"COURT","dir":"post"}],"cols":[{"word":"DRIVE","dir":"post"},{"word":"LIGHT","dir":"post"},{"word":"BALL","dir":"post"}],"answers":[["BLOOD","FOG","EYE"],["HARD","RED","COTTON"],["FOOD","NIGHT","TENNIS"]],"generated":true,"date":"2026-12-09","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"SWEET","dir":"pre"},{"word":"ROLL","dir":"post"},{"word":"MID","dir":"pre"}],"cols":[{"word":"BREAK","dir":"post"},{"word":"HOT","dir":"pre"},{"word":"BRUSH","dir":"post"}],"answers":[["HEART","POTATO","TOOTH"],["COFFEE","SPRING","TOILET"],["SUMMER","LINE","AIR"]],"generated":true,"date":"2026-12-10","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"TRAIN","dir":"pre"},{"word":"WALK","dir":"post"},{"word":"BOARD","dir":"post"}],"cols":[{"word":"UNDER","dir":"pre"},{"word":"SUIT","dir":"post"},{"word":"SHORT","dir":"pre"}],"answers":[["PASS","TRACK","STOP"],["SIDE","SPACE","CAKE"],["SCORE","DIVING","BREAD"]],"generated":true,"date":"2026-12-11","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"BLUE","dir":"pre"},{"word":"BACK","dir":"pre"},{"word":"CLOCK","dir":"pre"}],"cols":[{"word":"BOOK","dir":"post"},{"word":"CLOTH","dir":"post"},{"word":"TOWER","dir":"post"}],"answers":[["NOTE","CHEESE","BELL"],["LOG","DROP","WATER"],["WORK","FACE","RADIO"]],"generated":true,"date":"2026-12-12","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"HIGH","dir":"pre"},{"word":"WARE","dir":"post"},{"word":"STAR","dir":"post"}],"cols":[{"word":"MINE","dir":"post"},{"word":"MOON","dir":"pre"},{"word":"HOUSE","dir":"post"}],"answers":[["LAND","RISE","SCHOOL"],["SILVER","STONE","GLASS"],["GOLD","ROCK","GUEST"]],"generated":true,"date":"2026-12-13","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"BLACK","dir":"pre"},{"word":"MARKET","dir":"post"},{"word":"OIL","dir":"post"}],"cols":[{"word":"SKIN","dir":"post"},{"word":"WHITE","dir":"pre"},{"word":"TREE","dir":"post"}],"answers":[["SHEEP","MAGIC","OLIVE"],["BEAR","MEAT","FRUIT"],["SNAKE","FISH","PALM"]],"generated":true,"date":"2026-12-14","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"DOG","dir":"pre"},{"word":"TRASH","dir":"pre"},{"word":"CAR","dir":"pre"}],"cols":[{"word":"HORSE","dir":"pre"},{"word":"FIRE","dir":"pre"},{"word":"DOUBLE","dir":"pre"}],"answers":[["SHOW","FIGHT","BED"],["MAN","TRUCK","TALK"],["RACE","ALARM","DOOR"]],"generated":true,"date":"2026-12-15","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"WIND","dir":"pre"},{"word":"ROOM","dir":"post"},{"word":"CONTROL","dir":"post"}],"cols":[{"word":"BOAT","dir":"post"},{"word":"BRAIN","dir":"pre"},{"word":"FOOT","dir":"pre"}],"answers":[["POWER","STORM","FALL"],["STEAM","WASH","BALL"],["MOTOR","DAMAGE","TRAFFIC"]],"generated":true,"date":"2026-12-16","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"LOVE","dir":"pre"},{"word":"SHOP","dir":"post"},{"word":"HAND","dir":"pre"}],"cols":[{"word":"NEWS","dir":"pre"},{"word":"BOX","dir":"post"},{"word":"HOME","dir":"pre"}],"answers":[["STORY","LETTER","SICK"],["PRINT","SHOE","BODY"],["STAND","SOAP","MADE"]],"generated":true,"date":"2026-12-17","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"CHECK","dir":"post"},{"word":"TOILET","dir":"pre"},{"word":"ICE","dir":"pre"}],"cols":[{"word":"SUGAR","dir":"pre"},{"word":"HOT","dir":"pre"},{"word":"BOARD","dir":"post"}],"answers":[["COAT","SPOT","SOUND"],["BOWL","SEAT","PAPER"],["CUBE","TEA","SKATE"]],"generated":true,"date":"2026-12-18","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"GREEN","dir":"pre"},{"word":"KEY","dir":"post"},{"word":"FLOOD","dir":"pre"}],"cols":[{"word":"TABLE","dir":"post"},{"word":"RED","dir":"pre"},{"word":"HEAD","dir":"pre"}],"answers":[["CARD","BEAN","WAY"],["TURN","SHIFT","MASTER"],["WATER","LIGHT","LAMP"]],"generated":true,"date":"2026-12-19","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"EYE","dir":"pre"},{"word":"AIR","dir":"pre"},{"word":"RACK","dir":"post"}],"cols":[{"word":"WITCH","dir":"pre"},{"word":"BAR","dir":"post"},{"word":"HAIR","dir":"pre"}],"answers":[["DOCTOR","CANDY","PIECE"],["CRAFT","SPACE","BRUSH"],["HAT","TOWEL","TIE"]],"generated":true,"date":"2026-12-20","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"CAKE","dir":"post"},{"word":"MARKET","dir":"post"},{"word":"PIE","dir":"post"}],"cols":[{"word":"HOLDER","dir":"post"},{"word":"JUICE","dir":"post"},{"word":"SAUCE","dir":"post"}],"answers":[["CUP","LEMON","CHEESE"],["STOCK","FRUIT","FISH"],["POT","CHERRY","APPLE"]],"generated":true,"date":"2026-12-21","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"SEA","dir":"pre"},{"word":"WEDDING","dir":"pre"},{"word":"PARTY","dir":"post"}],"cols":[{"word":"TIME","dir":"post"},{"word":"ROCK","dir":"pre"},{"word":"SIDE","dir":"post"}],"answers":[["LIFE","STAR","BED"],["DAY","SONG","RING"],["DINNER","GARDEN","POOL"]],"generated":true,"date":"2026-12-22","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"BLOOD","dir":"pre"},{"word":"POST","dir":"pre"},{"word":"DOOR","dir":"post"}],"cols":[{"word":"SAND","dir":"pre"},{"word":"WRITER","dir":"post"},{"word":"ROOM","dir":"post"}],"answers":[["BANK","TYPE","BATH"],["MAN","SCRIPT","WAR"],["TRAP","SCREEN","FRONT"]],"generated":true,"date":"2026-12-23","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"GRAND","dir":"pre"},{"word":"LAND","dir":"post"},{"word":"BIG","dir":"pre"}],"cols":[{"word":"STEP","dir":"pre"},{"word":"FOSTER","dir":"pre"},{"word":"POINT","dir":"post"}],"answers":[["DAUGHTER","PARENT","STAND"],["FATHER","MOTHER","HIGH"],["BROTHER","SISTER","GUN"]],"generated":true,"date":"2026-12-24","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"UNDER","dir":"pre"},{"word":"CORN","dir":"pre"},{"word":"MATE","dir":"post"}],"cols":[{"word":"GIRL","dir":"post"},{"word":"HOT","dir":"pre"},{"word":"BATTLE","dir":"pre"}],"answers":[["COVER","LINE","GROUND"],["FLOWER","DOG","FIELD"],["SCHOOL","HOUSE","SHIP"]],"generated":true,"date":"2026-12-25","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"BLACK","dir":"pre"},{"word":"BUILDING","dir":"pre"},{"word":"FOOT","dir":"pre"}],"cols":[{"word":"SUN","dir":"pre"},{"word":"WORK","dir":"pre"},{"word":"KEY","dir":"pre"}],"answers":[["SPOT","BOOK","HOLE"],["BLOCK","PERMIT","CODE"],["CREAM","WEAR","NOTE"]],"generated":true,"date":"2026-12-26","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"GAME","dir":"post"},{"word":"BODY","dir":"pre"},{"word":"SHOW","dir":"post"}],"cols":[{"word":"PLAY","dir":"post"},{"word":"HAND","dir":"pre"},{"word":"DEAD","dir":"pre"}],"answers":[["FAIR","BALL","END"],["DOUBLE","BAG","LANGUAGE"],["HORSE","PUPPET","AIR"]],"generated":true,"date":"2026-12-27","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"ICE","dir":"pre"},{"word":"HOLDER","dir":"post"},{"word":"SILVER","dir":"pre"}],"cols":[{"word":"STICK","dir":"post"},{"word":"TEA","dir":"pre"},{"word":"COFFEE","dir":"pre"}],"answers":[["HOCKEY","TRAY","MAKER"],["CANDLE","POT","CUP"],["FISH","SPOON","BAR"]],"generated":true,"date":"2026-12-28","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"GOLD","dir":"pre"},{"word":"WATER","dir":"post"},{"word":"TRUCK","dir":"post"}],"cols":[{"word":"SEA","dir":"pre"},{"word":"LIGHT","dir":"post"},{"word":"BIN","dir":"post"}],"answers":[["MINE","STAR","DUST"],["SALT","SOFT","WASTE"],["FOOD","FIRE","TRASH"]],"generated":true,"date":"2026-12-29","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"TABLE","dir":"post"},{"word":"SHORT","dir":"pre"},{"word":"NAME","dir":"post"}],"cols":[{"word":"FREE","dir":"pre"},{"word":"BACK","dir":"pre"},{"word":"KNIFE","dir":"post"}],"answers":[["TIME","SIDE","KITCHEN"],["RANGE","STORY","BREAD"],["TRADE","STAGE","PEN"]],"generated":true,"date":"2026-12-30","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"AGE","dir":"post"},{"word":"OFFICE","dir":"post"},{"word":"CARD","dir":"post"}],"cols":[{"word":"MAN","dir":"post"},{"word":"BOOTH","dir":"post"},{"word":"SAND","dir":"pre"}],"answers":[["IRON","VOTING","STONE"],["POST","TICKET","BOX"],["WILD","PHONE","BANK"]],"generated":true,"date":"2026-12-31","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"BAND","dir":"post"},{"word":"BLUE","dir":"pre"},{"word":"DAY","dir":"post"}],"cols":[{"word":"SCHOOL","dir":"pre"},{"word":"BOOTS","dir":"post"},{"word":"SONG","dir":"post"}],"answers":[["BOY","RUBBER","COUNTRY"],["BELL","MOON","BIRD"],["WEEK","SNOW","WEDDING"]],"generated":true,"date":"2027-01-01","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"STAND","dir":"post"},{"word":"NOTE","dir":"post"},{"word":"SMOKE","dir":"pre"}],"cols":[{"word":"MASTER","dir":"post"},{"word":"WORK","dir":"post"},{"word":"TURN","dir":"pre"}],"answers":[["GRAND","NIGHT","COAT"],["QUARTER","FOOT","KEY"],["RING","HOUSE","SIGNAL"]],"generated":true,"date":"2027-01-02","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"PEPPER","dir":"post"},{"word":"BOAT","dir":"post"},{"word":"GAME","dir":"post"}],"cols":[{"word":"HORN","dir":"post"},{"word":"LINE","dir":"post"},{"word":"SHOT","dir":"post"}],"answers":[["GREEN","RED","HOT"],["LONG","FISHING","GUN"],["BIG","PARTY","PASSING"]],"generated":true,"date":"2027-01-03","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"GARDEN","dir":"pre"},{"word":"MAIN","dir":"pre"},{"word":"SPACE","dir":"pre"}],"cols":[{"word":"FLIGHT","dir":"pre"},{"word":"WAY","dir":"post"},{"word":"WOOD","dir":"pre"}],"answers":[["PATH","GATE","FENCE"],["DECK","DOOR","LAND"],["SUIT","WALK","CRAFT"]],"generated":true,"date":"2027-01-04","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"SWEET","dir":"pre"},{"word":"TOP","dir":"pre"},{"word":"BLACK","dir":"pre"}],"cols":[{"word":"SUN","dir":"pre"},{"word":"SKIN","dir":"post"},{"word":"SHOW","dir":"post"}],"answers":[["SPOT","POTATO","TALK"],["HAT","BANANA","DOG"],["LIGHT","BEAR","MAGIC"]],"generated":true,"date":"2027-01-05","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"WATER","dir":"pre"},{"word":"WHITE","dir":"pre"},{"word":"SHOPPING","dir":"pre"}],"cols":[{"word":"AIR","dir":"pre"},{"word":"MILK","dir":"pre"},{"word":"SHORT","dir":"pre"}],"answers":[["TIGHT","BOTTLE","FALL"],["HEAD","CHOCOLATE","CAKE"],["BAG","CART","LIST"]],"generated":true,"date":"2027-01-06","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"CUP","dir":"post"},{"word":"CAR","dir":"post"},{"word":"UPPER","dir":"pre"}],"cols":[{"word":"UNDER","dir":"pre"},{"word":"FAN","dir":"post"},{"word":"ROOM","dir":"post"}],"answers":[["WORLD","PAPER","TEA"],["SIDE","ELECTRIC","DINING"],["CUT","HAND","CLASS"]],"generated":true,"date":"2027-01-07","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"RAIN","dir":"pre"},{"word":"SEA","dir":"pre"},{"word":"CHEESE","dir":"pre"}],"cols":[{"word":"HOME","dir":"pre"},{"word":"POINT","dir":"post"},{"word":"FIRE","dir":"pre"}],"answers":[["MAKER","CHECK","STORM"],["SICK","VIEW","WALL"],["PLATE","BALL","CRACKER"]],"generated":true,"date":"2027-01-08","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"BOARD","dir":"post"},{"word":"BODY","dir":"pre"},{"word":"HOLE","dir":"post"}],"cols":[{"word":"MOUTH","dir":"pre"},{"word":"CODE","dir":"post"},{"word":"MIDDLE","dir":"pre"}],"answers":[["WASH","KEY","FINGER"],["GUARD","BUILDING","WEIGHT"],["WATERING","PIN","MAN"]],"generated":true,"date":"2027-01-09","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"BOAT","dir":"post"},{"word":"TRIP","dir":"post"},{"word":"BOOK","dir":"pre"}],"cols":[{"word":"HOUSE","dir":"post"},{"word":"WEEK","dir":"pre"},{"word":"NIGHT","dir":"pre"}],"answers":[["ROW","LONG","LIFE"],["ROUND","DAY","SCHOOL"],["STORE","END","CLUB"]],"generated":true,"date":"2027-01-10","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"FOLK","dir":"pre"},{"word":"PRINT","dir":"post"},{"word":"BIG","dir":"pre"}],"cols":[{"word":"STAND","dir":"post"},{"word":"SQUARE","dir":"pre"},{"word":"BIRD","dir":"post"}],"answers":[["MUSIC","DANCE","SONG"],["NEWS","FOOT","BLUE"],["BAND","DEAL","GAME"]],"generated":true,"date":"2027-01-11","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"WORK","dir":"pre"},{"word":"POST","dir":"post"},{"word":"LINE","dir":"post"}],"cols":[{"word":"KEEPER","dir":"post"},{"word":"GAS","dir":"pre"},{"word":"PEACE","dir":"pre"}],"answers":[["SHOP","STATION","TIME"],["GOAL","LAMP","SIGN"],["BEE","MAIN","PIPE"]],"generated":true,"date":"2027-01-12","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"FISH","dir":"pre"},{"word":"BAR","dir":"post"},{"word":"SHED","dir":"post"}],"cols":[{"word":"BACK","dir":"pre"},{"word":"BANK","dir":"post"},{"word":"COTTON","dir":"pre"}],"answers":[["BONE","FOOD","TAIL"],["SPACE","SAND","CANDY"],["WATER","BLOOD","WOOD"]],"generated":true,"date":"2027-01-13","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"CAN","dir":"post"},{"word":"BLACK","dir":"pre"},{"word":"DARK","dir":"pre"}],"cols":[{"word":"WAR","dir":"pre"},{"word":"BAKING","dir":"pre"},{"word":"TABLE","dir":"post"}],"answers":[["PAINT","SODA","COFFEE"],["HEAD","POWDER","TEA"],["ROOM","CHOCOLATE","SIDE"]],"generated":true,"date":"2027-01-14","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"BOMB","dir":"post"},{"word":"PIE","dir":"post"},{"word":"TREE","dir":"post"}],"cols":[{"word":"OIL","dir":"post"},{"word":"JUICE","dir":"post"},{"word":"BALL","dir":"post"}],"answers":[["BATH","CHERRY","FIRE"],["LEMON","APPLE","MEAT"],["COCONUT","FRUIT","GUM"]],"generated":true,"date":"2027-01-15","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"LOCK","dir":"post"},{"word":"GROUND","dir":"post"},{"word":"DOG","dir":"pre"}],"cols":[{"word":"WAY","dir":"post"},{"word":"MOTOR","dir":"pre"},{"word":"DOUBLE","dir":"pre"}],"answers":[["AIR","BIKE","DOOR"],["FAIR","HOME","PLAY"],["PARK","SHOW","BED"]],"generated":true,"date":"2027-01-16","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"MOTHER","dir":"pre"},{"word":"BOOK","dir":"post"},{"word":"SOLAR","dir":"pre"}],"cols":[{"word":"SECOND","dir":"pre"},{"word":"HOUSE","dir":"post"},{"word":"SOUND","dir":"pre"}],"answers":[["NATURE","HEN","BOARD"],["HAND","GUEST","CHECK"],["WIND","POWER","SYSTEM"]],"generated":true,"date":"2027-01-17","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"SEA","dir":"pre"},{"word":"QUARTER","dir":"pre"},{"word":"BIG","dir":"pre"}],"cols":[{"word":"BLUE","dir":"pre"},{"word":"PLAN","dir":"post"},{"word":"MAN","dir":"post"}],"answers":[["BIRD","FLOOR","FRONT"],["NOTE","MASTER","HORSE"],["CHEESE","GAME","BUSINESS"]],"generated":true,"date":"2027-01-18","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"RED","dir":"pre"},{"word":"DAY","dir":"post"},{"word":"SHOT","dir":"post"}],"cols":[{"word":"STONE","dir":"post"},{"word":"HIGH","dir":"pre"},{"word":"RING","dir":"post"}],"answers":[["FLAG","TIDE","ONION"],["BIRTH","SCHOOL","WEDDING"],["MOON","JUMP","EAR"]],"generated":true,"date":"2027-01-19","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"WEAR","dir":"post"},{"word":"LIFE","dir":"pre"},{"word":"WASH","dir":"post"}],"cols":[{"word":"RACE","dir":"post"},{"word":"PIECE","dir":"post"},{"word":"LINE","dir":"post"}],"answers":[["FOOT","EYE","UNDER"],["BOAT","TIME","STORY"],["CAR","MOUTH","WHITE"]],"generated":true,"date":"2027-01-20","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"MARK","dir":"post"},{"word":"SAND","dir":"pre"},{"word":"MAKER","dir":"post"}],"cols":[{"word":"FALL","dir":"post"},{"word":"ICE","dir":"pre"},{"word":"CODE","dir":"post"}],"answers":[["LAND","WATER","POST"],["PIT","CASTLE","BAR"],["RAIN","TEA","DRESS"]],"generated":true,"date":"2027-01-21","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"HOT","dir":"pre"},{"word":"STICK","dir":"post"},{"word":"BEAN","dir":"post"}],"cols":[{"word":"CAKE","dir":"post"},{"word":"ROLL","dir":"post"},{"word":"LIGHT","dir":"post"}],"answers":[["CHOCOLATE","SPRING","FLASH"],["CARROT","DRUM","CANDLE"],["COFFEE","JELLY","GREEN"]],"generated":true,"date":"2027-01-22","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"HARD","dir":"pre"},{"word":"SHOP","dir":"post"},{"word":"ZONE","dir":"post"}],"cols":[{"word":"COLD","dir":"pre"},{"word":"SNOW","dir":"pre"},{"word":"THUMB","dir":"pre"}],"answers":[["DRINK","BALL","DRIVE"],["SWEAT","SHOE","PRINT"],["COMFORT","DROP","WAR"]],"generated":true,"date":"2027-01-23","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"HAIR","dir":"pre"},{"word":"CORNER","dir":"pre"},{"word":"WORK","dir":"pre"}],"cols":[{"word":"PAY","dir":"pre"},{"word":"AIR","dir":"pre"},{"word":"FREE","dir":"pre"}],"answers":[["CUT","BRUSH","STYLE"],["BACK","POCKET","KICK"],["LOAD","FORCE","FLOW"]],"generated":true,"date":"2027-01-24","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"CHILD","dir":"post"},{"word":"FACE","dir":"pre"},{"word":"SEA","dir":"pre"}],"cols":[{"word":"WILD","dir":"pre"},{"word":"BABY","dir":"pre"},{"word":"SIDE","dir":"pre"}],"answers":[["FLOWER","GRAND","STEP"],["CARD","POWDER","PLATE"],["HORSE","FOOD","BOARD"]],"generated":true,"date":"2027-01-25","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"STONE","dir":"post"},{"word":"WHEEL","dir":"pre"},{"word":"PAPER","dir":"post"}],"cols":[{"word":"MAN","dir":"post"},{"word":"METAL","dir":"post"},{"word":"FULL","dir":"pre"}],"answers":[["HEAD","PRECIOUS","MOON"],["CHAIR","BASE","HOUSE"],["NEWS","SCRAP","TERM"]],"generated":true,"date":"2027-01-26","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"FIELD","dir":"post"},{"word":"WALK","dir":"post"},{"word":"GHOST","dir":"pre"}],"cols":[{"word":"SHIP","dir":"post"},{"word":"COPY","dir":"pre"},{"word":"LINE","dir":"post"}],"answers":[["BATTLE","RIGHT","MID"],["SPACE","CAT","POWER"],["TOWN","WRITER","STORY"]],"generated":true,"date":"2027-01-27","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"STORM","dir":"post"},{"word":"WEIGHT","dir":"post"},{"word":"WAY","dir":"post"}],"cols":[{"word":"TAIL","dir":"pre"},{"word":"WATER","dir":"post"},{"word":"TRAP","dir":"post"}],"answers":[["WIND","RAIN","SAND"],["FEATHER","UNDER","FLY"],["GATE","HIGH","SPEED"]],"generated":true,"date":"2027-01-28","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"FISH","dir":"pre"},{"word":"FRUIT","dir":"pre"},{"word":"SPOON","dir":"post"}],"cols":[{"word":"LEMON","dir":"pre"},{"word":"TOP","dir":"post"},{"word":"CHICKEN","dir":"pre"}],"answers":[["PIE","TANK","SANDWICH"],["CAKE","TREE","SALAD"],["TEA","TABLE","SOUP"]],"generated":true,"date":"2027-01-29","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"CLUB","dir":"post"},{"word":"BOX","dir":"post"},{"word":"BAG","dir":"post"}],"cols":[{"word":"SHOP","dir":"post"},{"word":"SEAT","dir":"post"},{"word":"STAND","dir":"post"}],"answers":[["BOOK","COUNTRY","NIGHT"],["PIZZA","WINDOW","MUSIC"],["GIFT","TOILET","HAND"]],"generated":true,"date":"2027-01-30","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"SAUCE","dir":"post"},{"word":"CODE","dir":"post"},{"word":"SWEET","dir":"pre"}],"cols":[{"word":"WOOD","dir":"post"},{"word":"SUN","dir":"pre"},{"word":"CANDY","dir":"pre"}],"answers":[["RED","CREAM","APPLE"],["FIRE","DRESS","BAR"],["HEART","SPOT","CORN"]],"generated":true,"date":"2027-01-31","onTarget":true,"locked":true}
 ];
 
 </script>   <!-- data:  generated puzzles locked to dates -->
@@ -1370,7 +2635,7 @@ var OverlapEngine = (function () {
   //   minKeyCands   every cell needs at least this many possible key words
   //   ok            the target, checked against analyse(): enough solutions to be fair
   const DAILY = { name: "Daily", title: "", note: "",
-    size: 3, dirs: "pre", minPartners: 6, minKeyCands: 1, ok: (a) => a.solutions >= 4 };
+    size: 3, dirs: "mixed", minPartners: 6, minKeyCands: 1, ok: (a) => a.solutions >= 4 };
   const TIERS = [DAILY]; // kept for tools that list formats
 
   // --- seeded random numbers ---
@@ -1612,6 +2877,7 @@ var OverlapState = (function () {
                    hint: null });  // { word, shown }: the hinted word and how many letters are revealed
     }
     return { cells, guessesUsed: 0, missCount: 0, over: false, hintsUsed: 0,
+             seconds: 0,          // time spent playing, for the timer
              history: [] };        // one "hit", "miss" or "hint" per guess spent, in order
   }
 
@@ -1623,6 +2889,7 @@ var OverlapState = (function () {
       progress.history = Array(progress.missCount).fill("miss").concat(Array(Math.max(0, hits)).fill("hit"));
     }
     if (progress.hintsUsed == null) progress.hintsUsed = 0;
+    if (progress.seconds == null) progress.seconds = 0;
     return progress;
   }
 
@@ -1649,6 +2916,12 @@ var OverlapState = (function () {
     const isOver = () => progress.over;
     const isWon = () => solvedCount() === cellCount();
 
+    // Did the player use a hint in this cell? Solved cells are green, or yellow if they did.
+    const usedHint = (i) => !!progress.cells[i].hint;
+
+    // One more second on the timer. Stops when the game is over.
+    function tick() { if (!progress.over) progress.seconds++; }
+
     // The number of the cell holding this word, or -1.
     const whereUsed = (word) => progress.cells.findIndex((cell) => cell.word === word);
 
@@ -1659,11 +2932,6 @@ var OverlapState = (function () {
     // Rarity of the word placed in a cell (or of `word` there).
     function rarityOf(i, word) { return Engine.rarity(rowHeader(i), colHeader(i), word || progress.cells[i].word, keyAnswer(i)); }
     function rarityLabel(id) { return Engine.rarityTiers.find((tier) => tier.id === id).label; }
-    function rarityCounts() {
-      const counts = { common: 0, uncommon: 0, rare: 0, ultra: 0 };
-      progress.cells.forEach((cell, i) => { if (cell.word) counts[rarityOf(i)]++; });
-      return counts;
-    }
 
     // Before a correct word goes into cell `at`, check every other open cell could still be
     // filled with its own different word. Returns null if it's fine, or { cell, only } naming
@@ -1808,20 +3076,15 @@ var OverlapState = (function () {
 
     // --- sharing ---
 
-    // The text players paste to friends: 🟩 first try, 🟨 took more than one try, ⬜ unsolved.
+    // The text players paste to friends: 🟩 solved, 🟨 solved with a hint, ⬜ unsolved.
     function shareText(dayLabel) {
       const misses = plural(progress.missCount, "miss", "misses");
       const hints = progress.hintsUsed ? ` · ${plural(progress.hintsUsed, "hint")}` : "";
-      const lines = [`Overlap · ${dayLabel} — ${solvedCount()}/${cellCount()}, ${misses}${hints}`];
+      const lines = [`Ooverlapp · ${dayLabel} — ${solvedCount()}/${cellCount()}, ${misses}${hints}`];
       for (let r = 0; r < rowCount; r++) {
         lines.push(progress.cells.slice(r * colCount, (r + 1) * colCount)
-          .map((cell) => !cell.word ? "⬜" : cell.attempts > 1 ? "🟨" : "🟩").join(""));
+          .map((cell) => !cell.word ? "⬜" : cell.hint ? "🟨" : "🟩").join(""));
       }
-      const counts = rarityCounts();
-      const finds = [["uncommon", "🔵"], ["rare", "🟣"], ["ultra", "✨"]]
-        .filter(([id]) => counts[id])
-        .map(([id, emoji]) => `${emoji} ${counts[id]} ${rarityLabel(id).toLowerCase()}`);
-      if (finds.length) lines.push(finds.join(" · "));
       return lines.join("\n");
     }
 
@@ -1834,9 +3097,9 @@ var OverlapState = (function () {
       ATTEMPTS, puzzle, progress, rowCount, colCount,
       // cells
       rowHeader, colHeader, keyAnswer, keyIndexOf, cellName, compounds, cell: (i) => progress.cells[i],
-      whereUsed, isOnlyAnswer, analysis, rarityOf, rarityLabel, rarityCounts, wouldStrand,
+      whereUsed, isOnlyAnswer, analysis, rarityOf, rarityLabel, wouldStrand,
       // game
-      cellCount, attemptsUsed, attemptsLeft, solvedCount, isOver, isWon, result,
+      cellCount, attemptsUsed, attemptsLeft, solvedCount, isOver, isWon, usedHint, tick, result,
       // moves
       guess, takeOut, hintWordFor, canHint, useHint, firstOpen, step,
       shareText
@@ -1849,7 +3112,14 @@ var OverlapState = (function () {
   // A hint as shown on the board: "S U _ _ _"
   function hintPattern(hint) { return hint.word.split("").map((ch, k) => (k < hint.shown ? ch : "_")).join(" "); }
 
-  return { ATTEMPTS, create, freshProgress, upgrade, storageKey, plural, hintPattern };
+  // The timer: 134 -> "2:14", 3725 -> "1:02:05"
+  function formatTime(total) {
+    const two = (n) => String(n).padStart(2, "0");
+    const h = Math.floor(total / 3600), m = Math.floor(total % 3600 / 60), s = total % 60;
+    return h ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`;
+  }
+
+  return { ATTEMPTS, create, freshProgress, upgrade, storageKey, plural, hintPattern, formatTime };
 })();
 
 if (typeof module !== "undefined") module.exports = OverlapState;
@@ -1929,52 +3199,6 @@ var OverlapStats = (function () {
 if (typeof module !== "undefined") module.exports = OverlapStats;
 
 </script>        <!-- model: streaks and the words-found chart -->
-<script>
-// Overlap — daily puzzle titles.
-//
-// Hand-written puzzles keep their own title. Every other day gets a word-play title picked by
-// date, skipping any title that uses one of that day's headers or answers (so it can't give
-// anything away). Defines the global OverlapTitles (and module.exports in node). Needs OverlapDates.
-
-var OverlapTitles = (function () {
-  "use strict";
-
-  const Dates = typeof OverlapDates !== "undefined" ? OverlapDates : require("./dates");
-
-  const TITLES = [
-    "Common Ground", "Double Take", "Fair Share", "Crossroads", "Middle Ground", "Two-Way Street",
-    "Mix and Match", "Halfway House", "Meeting Point", "Common Thread", "Pair Up", "Odd Couple",
-    "Shared Space", "Back to Back", "Side by Side", "Hand in Hand", "Two of a Kind", "Doubleheader",
-    "Tag Team", "Word Play", "Mash-Up", "Missing Link", "Joint Venture", "In Between", "Bridge the Gap",
-    "Close Quarters", "Crossover", "Second Nature", "Patchwork", "Building Blocks", "Puzzle Pieces",
-    "Common Cause", "Mutual Friends", "Plus One", "Best of Both", "Both Ways", "Team Effort",
-    "Perfect Match", "Better Half", "Common Denominator", "Join the Dots", "Word Ladder", "Linked Up",
-    "Tie the Knot", "Double Duty", "Meet in the Middle", "Kindred Spirits", "Partners in Rhyme",
-    "Crisscross", "Fill the Gap", "Brain Teaser", "Two by Two", "Common Knowledge", "All Together"
-  ];
-
-  // Step through the list 7 at a time (7 and the list length share no factor), so every title
-  // comes up once before any repeats. Skip forward past titles that would give something away.
-  const STRIDE = 7;
-
-  function titleFor(puzzle, iso) {
-    if (!puzzle.generated && puzzle.title) return puzzle.title;
-    const used = new Set(puzzle.rows.concat(puzzle.cols).map((h) => h.word).concat(puzzle.answers.flat()));
-    const fits = (title) => !title.toUpperCase().split(/[^A-Z]+/).some((w) => used.has(w));
-    const n = TITLES.length, day = Dates.dayNumber(iso);
-    for (let k = 0; k < n; k++) {
-      const title = TITLES[((day + k) * STRIDE) % n];
-      if (fits(title)) return title;
-    }
-    return TITLES[(day * STRIDE) % n];
-  }
-
-  return { TITLES, titleFor };
-})();
-
-if (typeof module !== "undefined") module.exports = OverlapTitles;
-
-</script>       <!-- model: the daily title -->
 <script>
 // Overlap — browser storage.
 //
@@ -2076,7 +3300,6 @@ var OverlapDictionary = (function () {
 //   engine.js      which compounds exist, analysing and generating puzzles
 //   state.js       one game: guesses, hints, attempts, when it's over
 //   stats.js       streaks and the words-found chart
-//   titles.js      the daily title
 //   dates.js       ISO date helpers
 //   storage.js     localStorage, failing quietly
 //   dictionary.js  Wiktionary lookups
@@ -2087,7 +3310,7 @@ var OverlapDictionary = (function () {
 //    2. Which day          the date on screen, finding its puzzle
 //    3. Page state         the game on screen, the selected cell, admin mode
 //    4. Moves              select, guess, hint, take out, reset
-//    5. Drawing the page   title, hearts, grid, entry box, feedback
+//    5. Drawing the page   hearts, timer, grid, typing, feedback
 //    6. Results            end-of-game panel, answer review, sharing, countdown
 //    7. Stats
 //    8. Dialogs and theme  how to play, rarity guide, definitions, light / dark
@@ -2173,6 +3396,7 @@ var OverlapDictionary = (function () {
 
   function select(i) {
     if (game.isOver()) return;
+    if (i === selected && !game.cell(i).word) return focusInput(); // same empty cell: keep what is typed
     selected = i;
     setMessage("", "");
     clearInput();
@@ -2183,6 +3407,7 @@ var OverlapDictionary = (function () {
   // Select the first unsolved cell at or after `from`, wrapping around.
   function selectFirstOpen(from) {
     selected = game.firstOpen(from);
+    clearInput();
     if (selected !== null) renderGrid();
     renderEntry();
   }
@@ -2251,6 +3476,7 @@ var OverlapDictionary = (function () {
     } else {
       renderGrid(); renderEntry();
       animate(at, "shake");
+      focusInput();
     }
   }
 
@@ -2291,12 +3517,10 @@ var OverlapDictionary = (function () {
   // Each render function rebuilds one part of the page from the state above.
 
   function renderAll() {
-    $("title").textContent = OverlapTitles.titleFor(game.puzzle, shownIso);
-    $("note").textContent = ""; // titles only, no explanation underneath
     $("helpGuesses").textContent = game.ATTEMPTS;
     $("date").textContent = Dates.fromIso(shownIso).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) +
       (isPreview() ? " · preview" : "");
-    renderStatus(); renderGrid(); renderEntry();
+    renderStatus(); renderTimer(); renderGrid(); renderEntry();
     if (game.isOver()) recordResult();
     renderResults();
   }
@@ -2315,7 +3539,22 @@ var OverlapDictionary = (function () {
     }
     heartsShown = left;
     $("pips").innerHTML = html;
-    $("guessText").textContent = `${left} of ${game.ATTEMPTS} attempts left`;
+    $("pips").setAttribute("aria-label", `${left} of ${game.ATTEMPTS} attempts left`);
+  }
+
+  // --- the timer ---
+  // Counts up while the puzzle is being played. Pauses when the page is hidden or a dialog is open.
+  // Saved with the progress, so it carries on after a reload. Old finished games have no time to show.
+  const TIMER_SAVE_EVERY = 5; // seconds
+  function renderTimer() {
+    $("timerText").textContent = State.formatTime(game.progress.seconds);
+    $("timer").hidden = game.isOver() && !game.progress.seconds;
+  }
+  function tickTimer() {
+    if (game.isOver() || document.hidden || document.querySelector("dialog[open]")) return;
+    game.tick();
+    renderTimer();
+    if (game.progress.seconds % TIMER_SAVE_EVERY === 0) saveProgress();
   }
 
   // --- the grid ---
@@ -2328,26 +3567,27 @@ var OverlapDictionary = (function () {
   function headerCellHTML(header, side) { // side: "row" or "col"
     const long = header.word.length >= 6 ? " long" : "";
     const role = side === "row" ? "rowheader" : "columnheader";
-    return `<div class="hdr ${side}${long}" role="${role}">${headerHTML(header)}</div>`;
+    return `<div class="hdr ${side}${long}" role="${role}" style="--n:${header.word.length}">${headerHTML(header)}</div>`;
   }
 
   function renderGrid() {
     const grid = $("grid"), { puzzle, rowCount, colCount } = game;
     grid.className = "grid n" + rowCount;
     grid.style.gridTemplateColumns = `minmax(64px, 0.9fr) repeat(${colCount}, 1fr)`;
-    let html = `<div class="corner">${game.solvedCount()}/${game.cellCount()}<br>solved</div>`;
+    let html = `<div class="corner">${game.solvedCount()}/${game.cellCount()} <br>solved</div>`;
     html += puzzle.cols.map((header) => headerCellHTML(header, "col")).join("");
     puzzle.rows.forEach((header, r) => {
       html += headerCellHTML(header, "row");
       for (let c = 0; c < colCount; c++) html += cellHTML(r * colCount + c);
     });
     grid.innerHTML = html;
+    placeInput();
   }
 
   // A word with both of its compounds underneath.
   function wordHTML(i, word, extraClass) {
     const [withRow, withCol] = game.compounds(i, word);
-    return `<div class="w${extraClass || ""}">${word}</div><div class="c">${withRow}<br>${withCol}</div>`;
+    return `<div class="w${extraClass || ""}" style="--n:${word.length}">${word}</div><div class="c">${withRow}<br>${withCol}</div>`;
   }
 
   const TRASH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -2361,7 +3601,7 @@ var OverlapDictionary = (function () {
     let inner;
 
     if (cell.word) {
-      classes.push("solved", "rar-" + game.rarityOf(i));
+      classes.push("solved", game.usedHint(i) ? "hinted" : "correct");
       inner = wordHTML(i, cell.word);
     } else if (admin.showAnswers) {
       inner = adminAnswerHTML(i) + marks;
@@ -2373,18 +3613,38 @@ var OverlapDictionary = (function () {
     }
 
     if (selected === i) classes.push("sel");
+    if (selected === i && !cell.word && !over) { classes.push("typing"); inner += typedHTML(); }
 
     // A selected solved cell gets a small trash icon in its corner to take the word out.
     if (cell.word && selected === i && !over) {
       inner += `<span class="cell-trash" data-takeout="${i}" role="button" aria-label="Take out ${cell.word}" title="Take out ${cell.word}">${TRASH_ICON}</span>`;
     }
 
-    const label = game.cellName(i) + (cell.word ? `, solved: ${cell.word} (${game.rarityLabel(game.rarityOf(i))})` : ", empty");
+    const label = game.cellName(i) + (cell.word ? `, solved: ${cell.word}${game.usedHint(i) ? ", with a hint" : ""}` : ", empty");
     return `<button class="${classes.join(" ")}" data-i="${i}" role="gridcell" aria-label="${label}"` +
       `${over ? " disabled" : ""}>${inner}</button>`;
   }
 
-  // --- the entry box under the grid ---
+  // --- typing in the selected cell ---
+  // The real input is invisible. It takes the keys, and the cell draws the letters and a cursor.
+
+  function typedHTML() {
+    const word = Engine.norm($("input").value);
+    return `<div class="w typed${word.length >= 10 ? " long" : ""}" style="--n:${Math.max(word.length, 1)}">${word}<i class="caret"></i></div>`;
+  }
+  function renderTyped() {
+    const typed = $("grid").querySelector(".typed");
+    if (typed) typed.outerHTML = typedHTML();
+  }
+  // Keep the input over the selected cell, so a phone scrolls to the right place when its keyboard opens.
+  function placeInput() {
+    const input = $("input"), cellEl = $("grid").querySelector(".cell.sel");
+    if (!cellEl) return;
+    input.style.left = cellEl.offsetLeft + "px"; input.style.top = cellEl.offsetTop + "px";
+    input.style.width = cellEl.offsetWidth + "px"; input.style.height = cellEl.offsetHeight + "px";
+  }
+
+  // --- the words being made, and the Hint and Guess buttons ---
 
   // "SUN" + word, or word + "BALL", with a blank until something is typed.
   function previewHTML(header, word) {
@@ -2394,13 +3654,14 @@ var OverlapDictionary = (function () {
 
   function renderEntry() {
     const input = $("input"), button = $("go"), hintBtn = $("hintBtn");
-    if (game.isOver()) { $("entry").hidden = true; return; }
+    $("preview").hidden = game.isOver();
+    if (game.isOver()) { $("entry").hidden = true; input.disabled = true; return; }
     $("entry").hidden = false; $("form").hidden = false;
 
     hintBtn.hidden = true;
     if (selected === null) {
-      $("preview").innerHTML = '<div class="hint">Tap a cell to start.</div>';
-      input.disabled = true; button.disabled = true; input.placeholder = "Pick a cell";
+      $("preview").innerHTML = '<div class="hint">Tap a square to start.</div>';
+      input.disabled = true; button.disabled = true;
       return;
     }
 
@@ -2408,13 +3669,15 @@ var OverlapDictionary = (function () {
     const placed = game.cell(selected).word;
     $("form").hidden = !!placed;
     if (placed) {
+      input.disabled = true;
       $("preview").innerHTML = `<div class="hint">${placed} is placed here.</div>`;
       return;
     }
 
     const word = Engine.norm(input.value);
+    renderTyped();
     $("preview").innerHTML = previewHTML(game.rowHeader(selected), word) + previewHTML(game.colHeader(selected), word);
-    input.disabled = false; button.disabled = !word; input.placeholder = "Type a word";
+    input.disabled = false; button.disabled = !word;
     hintBtn.hidden = false;
     hintBtn.disabled = !game.canHint(selected);
     hintBtn.title = game.attemptsLeft() <= 1 ? "Hints can't use your last attempt" : "Reveal a letter · uses 1 attempt";
@@ -2422,7 +3685,7 @@ var OverlapDictionary = (function () {
 
   // --- small feedback ---
 
-  // The line under the entry box. kind: "good", "bad", "info" or "".
+  // The line by the buttons. kind: "good", "bad", "info" or "".
   function setMessage(text, kind) { const box = $("msg"); box.textContent = text; box.className = "msg " + (kind || ""); }
 
   let toastTimer = null;
@@ -2469,7 +3732,7 @@ var OverlapDictionary = (function () {
     box.innerHTML =
       `<h2>${headline}</h2>` +
       `<div class="sub">${solved} of ${total} solved · ${plural(misses, "miss", "misses")}</div>` +
-      `<div class="share" id="shareText">${shareText()}</div>` +
+      `<div class="share" id="shareText">${shareHTML()}</div>` +
       '<div class="row-btns"><button class="primary" id="copyBtn">Copy result</button></div>' +
       '<div class="countdown" id="countdown"></div>' +
       (isPreview() ? "" : `<div class="stats-block"><h3>Your stats</h3>${statsHTML()}</div>`) +
@@ -2517,6 +3780,14 @@ var OverlapDictionary = (function () {
       chipList("Also works here:", others.map((w) => chip(w)).join(SEP)) +
       chipList("Needed elsewhere:", elsewhere) +
       "</div>";
+  }
+
+  // The share text on screen: same as what gets copied, minus the game's name (it's already
+  // at the top of the page), and each square sits in its own box so there's a gap between squares and their edges are easy to see.
+  function shareHTML() {
+    const [title, ...rows] = shareText().split("\n");
+    const row = (line) => `<div class="sq-row">${[...line].map((sq) => `<span>${sq}</span>`).join("")}</div>`;
+    return `<div>${title.replace(/^Ooverlapp · /, "")}</div><div class="sq-grid">${rows.map(row).join("")}</div>`;
   }
 
   function shareText() {
@@ -2735,15 +4006,53 @@ var OverlapDictionary = (function () {
     if (cell && !cell.disabled) select(+cell.dataset.i);
   });
 
-  // The entry box
+  // Pressing a square or button must not take focus off the input: on a phone that would close
+  // the keyboard and move the page under the player's finger.
+  const keepFocus = (e) => { if (document.activeElement === $("input")) e.preventDefault(); };
+  $("grid").addEventListener("mousedown", keepFocus);
+  $("form").addEventListener("mousedown", keepFocus);
+  new ResizeObserver(placeInput).observe($("grid"));
+
+  // Typing a letter anywhere starts writing in the selected square.
+  document.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || !/^[a-z]$/i.test(e.key)) return;
+    if (document.querySelector("dialog[open]") || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+    if (!$("input").disabled) focusInput();
+  });
+
+  // On a phone, while the keyboard is open, shrink the board so it and the buttons stay in view.
+  const view = window.visualViewport;
+  const fullHeight = { w: 0, h: 0 };  // tallest the page has been at this width: the height with no keyboard
+  function fitKeyboard() {
+    if (!view) return;
+    if (fullHeight.w !== window.innerWidth) { fullHeight.w = window.innerWidth; fullHeight.h = 0; }
+    fullHeight.h = Math.max(fullHeight.h, view.height, window.innerHeight);
+    const open = window.matchMedia("(pointer: coarse)").matches && document.activeElement === $("input") &&
+      view.height < fullHeight.h - 150;
+    const changed = document.body.classList.contains("kb") !== open;
+    document.body.classList.toggle("kb", open);
+    document.body.style.setProperty("--view-h", view.height + "px");
+    if (open && changed) window.scrollTo(0, 0);
+    placeInput();
+  }
+  if (view) view.addEventListener("resize", fitKeyboard);
+  $("input").addEventListener("focus", fitKeyboard);
+  $("input").addEventListener("blur", fitKeyboard);
+
+  // The timer
+  setInterval(tickTimer, 1000);
+  const saveTime = () => { if (document.hidden && !game.isOver() && game.progress.seconds) saveProgress(); };
+  document.addEventListener("visibilitychange", saveTime);
+
+  // The typing
   $("form").addEventListener("submit", (e) => { e.preventDefault(); guess(); });
   $("hintBtn").onclick = useHint;
   $("input").addEventListener("input", () => { setMessage("", ""); renderEntry(); });
   $("input").addEventListener("keydown", (e) => {
-    // Up and down always move between cells. Left and right only do when the box is empty,
-    // so they still move the text cursor while typing.
+    // Up and down always move between cells. Left and right only do when nothing is typed.
     const steps = { ArrowUp: [-1, 0], ArrowDown: [1, 0] };
     if (!e.target.value) { steps.ArrowLeft = [0, -1]; steps.ArrowRight = [0, 1]; }
+    else if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "Home") e.preventDefault(); // the drawn cursor stays at the end
     const step = steps[e.key];
     if (step) { e.preventDefault(); move(step[0], step[1]); }
   });
@@ -2752,12 +4061,10 @@ var OverlapDictionary = (function () {
   $("statsBtn").onclick = openStats;
   $("themeBtn").onclick = toggleTheme;
   $("helpBtn").onclick = () => $("help").showModal();
-  $("legendBtn").onclick = openRarityGuide;
   $("helpRarity").onclick = (e) => { e.preventDefault(); $("help").close(); openRarityGuide(); };
   document.querySelectorAll("[data-close]").forEach((button) => {
     button.onclick = () => button.closest("dialog").close();
   });
-  $("resetBtn").onclick = resetPuzzle;
 
   // Admin panel
   $("adPrev").onclick = () => adminGoTo(Dates.addDays(shownIso, -1));

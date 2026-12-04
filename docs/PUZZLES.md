@@ -45,15 +45,15 @@ node tools/lock.js 2027-01-09 30    # lock 30 days from Jan 9
 
 Locked days are saved in `data/locked.js` and never change, even if `data/words.js` changes later. Only unlocked dates are re-rolled by word-list edits.
 Days are generated in order. Each one avoids headers from the past 7 days and answers from the past 2. If that's too strict for a given day, the window shrinks.
-Nov 10, 2026 – Jan 8, 2027 is currently locked. Run the tool again before then, then rebuild with `npm run build`.
+Nov 10, 2026 – Jan 31, 2027 is currently locked. Dec 3 – Jan 31 was built as one set: no word (header or answer) comes back within 7 days, any two boards share at most 2 headers, and no word repeats inside a board. Run the tool again before then, then rebuild with `npm run build`.
 
 ## Reviewing the word list
 
 `reports/COMPOUNDS.md` (readable on GitHub) and `reports/compounds.csv` (for a spreadsheet) list every accepted compound under both of its words.
-To fix one, edit the `REVIEW` section near the bottom of `data/words.js`:
-- `remove`: not a real everyday compound, a brand name, or a fragment like CRAN-berry
-- `phrase`: shown as two words (best man)
-- `closed`: shown as one word (tailwind)
-- `obscure`: accepted as a guess, never the intended answer
+To fix one, change its row in `data/compounds.csv` (a download of the `overlap_compounds` tab of the Overlap Words Google Sheet):
+- `status`: `common`, `obscure` (accepted as a guess, never the intended answer), `suggested` (treated as common) or `banned` (left out)
+- `spacing`: `open` for two words (best man), `closed` for one word (tailwind). Change `compound` to match
+
+Then run `npm run words` to rebuild `data/words.js`. Edits made straight to `words.js` are overwritten.
 
 Then run `npm run check`. If any locked days break, re-lock them with `node tools/lock.js <first broken date> <days> --force`. Finally run `npm run reports` and `npm run build`.

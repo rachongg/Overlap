@@ -40,7 +40,8 @@ src/
   styles.css        Colors, light and dark themes, layout
 
 data/
-  words.js          The curated compound list (the answer list)
+  compounds.csv     The word list, from the Overlap Words Google Sheet
+  words.js          The game's copy of that list, built by `npm run words`
   puzzles.js        Hand-written puzzles for specific dates
   locked.js         Generated puzzles frozen to dates by `npm run lock`
 
@@ -58,6 +59,7 @@ docs/               Architecture, game rules, puzzle authoring
 |---|---|
 | `npm start` | Serve the game locally (`tools/serve.js`). `index.html` needs a server; `overlap.html` doesn't |
 | `npm test` | Unit tests for the engine, plus validity checks on every dated puzzle and the next 30 generated days |
+| `npm run words` | Rebuild `data/words.js` from `data/compounds.csv` (`tools/words.js`) |
 | `npm run check` | Validate every dated puzzle. `node tools/check.js` without `--quiet` prints full detail |
 | `npm run build` | Version-stamp the files linked from `index.html` and rebuild `overlap.html` (`tools/bundle.js`) |
 | `npm run lock` | Freeze the next 60 days' puzzles into `data/locked.js` (`tools/lock.js`) |

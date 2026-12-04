@@ -226,7 +226,7 @@ var OverlapEngine = (function () {
   //   minKeyCands   every cell needs at least this many possible key words
   //   ok            the target, checked against analyse(): enough solutions to be fair
   const DAILY = { name: "Daily", title: "", note: "",
-    size: 3, dirs: "pre", minPartners: 6, minKeyCands: 1, ok: (a) => a.solutions >= 4 };
+    size: 3, dirs: "mixed", minPartners: 6, minKeyCands: 1, ok: (a) => a.solutions >= 4 };
   const TIERS = [DAILY]; // kept for tools that list formats
 
   // --- seeded random numbers ---

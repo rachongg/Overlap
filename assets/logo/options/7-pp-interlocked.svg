@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="60 20 830 950" style="background:#F9F6F1">
+  <!-- Two P's linked like chain links. The pink stem runs through the dark loop and passes under its bottom;
+       the dark loop runs through the pink loop and passes under its top. -->
+  <defs>
+    <path id="p" d="M243 596V378Q243 371 252 369Q286 365 306 365Q378 365 417.5 398.5Q457 432 457 492Q457 611 306 611Q281 611 251 606Q243 604 243 596ZM133 0Q110 0 93.0 17.0Q76 34 76 57V668Q76 692 92.0 711.0Q108 730 132 732Q217 740 296 740Q616 740 616 502Q616 373 541.5 306.5Q467 240 323 240Q285 240 252 243Q243 243 243 235V57Q243 34 226.0 17.0Q209 0 186 0Z"/>
+    <clipPath id="weave"><rect x="300" y="415" width="190" height="145"/></clipPath>
+  </defs>
+  <g transform="translate(40 790) scale(1 -1)"><use href="#p" fill="#2B2826"/></g>
+  <g transform="translate(230 940) scale(1 -1)"><use href="#p" fill="#E784A8" stroke="#F9F6F1" stroke-width="28" paint-order="stroke"/></g>
+  <g clip-path="url(#weave)"><g transform="translate(40 790) scale(1 -1)"><use href="#p" fill="#2B2826" stroke="#F9F6F1" stroke-width="28" paint-order="stroke"/></g></g>
+</svg>
