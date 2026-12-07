@@ -251,15 +251,15 @@
     document.body.append(canvas);
     const ctx = canvas.getContext("2d"), dpr = window.devicePixelRatio || 1;
     const w = canvas.width = innerWidth * dpr, h = canvas.height = innerHeight * dpr;
-    const css = getComputedStyle(document.documentElement);
-    const colors = ["--pink", "--rc-bd", "--rx-bd", "--typed", "--ink"].map((v) => css.getPropertyValue(v).trim() || "#E784A8");
+    // A bright rainbow led by the game's pink. These read well on both the light and dark themes.
+    const colors = ["#E784A8", "#FF6B8B", "#FF9F5A", "#FFD23F", "#7BD389", "#3EC1D3", "#5B8DEF", "#A77BF3"];
     const boardBox = $("grid").getBoundingClientRect();
-    // Two bursts, one from each side of the board, shooting up and in toward the middle.
-    const fromY = (boardBox.top + boardBox.height * .6) * dpr;
+    // Two bursts, from the board's top-left and top-right corners, shooting up and outward.
+    const fromY = boardBox.top * dpr;
     const bits = Array.from({ length: 160 }, (_, n) => {
-      const left = n % 2 === 0, side = left ? 1 : -1;
+      const left = n % 2 === 0, out = left ? -1 : 1;
       const fromX = (left ? boardBox.left : boardBox.right) * dpr;
-      const angle = -Math.PI / 2 + side * (.35 + Math.random() * .5), speed = (8 + Math.random() * 10) * dpr;
+      const angle = -Math.PI / 2 + out * (.3 + Math.random() * .8), speed = (7 + Math.random() * 10) * dpr;
       return { x: fromX, y: fromY, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, spin: Math.random() * 6,
         turn: (Math.random() - .5) * .3, size: (5 + Math.random() * 6) * dpr, color: colors[Math.floor(Math.random() * colors.length)],
         round: Math.random() < .3 };
