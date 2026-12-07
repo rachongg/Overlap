@@ -1630,7 +1630,7 @@ var OVERLAP_WORDS = {
     WHISTLE: "blower",
     WHITE: "board ~collar ~lie ~noise ~paper wash ~water ~wine ~bread ~chocolate ~flag ~gold ~knight ~meat ~rice ~tie ~pepper ~line head cap ~bean ~magic out ~?oak fish ~onion fly ~cake",
     WHOLE: "~milk ~number sale",
-    WILD: "~card cat fire flower ~goose life ~west ~horse ~dog ~man",
+    WILD: "~card cat fire flower ~goose life ~west ~horse ~dog",
     WILL: "power",
     WIND: "breaker burn ~chime fall mill pipe shield sock storm surf ~tunnel break ~farm ~instrument ~power bag ~?park",
     WINDOW: "~frame ~seat ~box ~cleaner pane ~shade sill ~glass",

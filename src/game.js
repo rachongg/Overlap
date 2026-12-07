@@ -18,7 +18,7 @@
 //    5. Drawing the page   hearts, timer, grid, typing, feedback
 //    6. Results            end-of-game panel, answer review, sharing, countdown
 //    7. Stats
-//    8. Dialogs and theme  how to play, rarity guide, definitions, light / dark
+//    8. Dialogs and theme  how to play, definitions, light / dark
 //    9. Admin mode         browse dates, show answers
 //   10. Wiring             connect buttons and keys to the functions above
 //   11. Start
@@ -79,14 +79,18 @@
 
   let game;                 // OverlapState for the puzzle on screen
   let selected = null;      // number of the selected cell, or null
+  let drafts = {};          // words typed but not guessed yet, by cell number. They stay in their cell.
   const admin = { on: false, showAnswers: false, peekCell: null };
 
   const progressKey = () => State.storageKey(shownIso, game.puzzle);
   const saveProgress = () => Store.save(progressKey(), game.progress);
+  const draftsKey = () => progressKey() + ":drafts";
+  const saveDrafts = () => Store.save(draftsKey(), drafts);
 
   function openPuzzle(puzzle) {
     game = State.create(Engine, puzzle, Store.load(State.storageKey(shownIso, puzzle), null));
     selected = null;
+    drafts = Store.load(draftsKey(), {}) || {};
     heartsShown = null;
     if (admin.peekCell != null) { admin.peekCell = null; $("peek").hidden = true; }
     renderAll();
@@ -98,14 +102,20 @@
   // ---------------------------------------------------------------------------
 
   const focusInput = () => $("input").focus({ preventScroll: true });
-  const clearInput = () => { $("input").value = ""; };
+  // After a guess: empty the box and forget this cell's draft.
+  const clearInput = () => {
+    $("input").value = "";
+    if (selected !== null && drafts[selected]) { delete drafts[selected]; saveDrafts(); }
+  };
+  // Moving to a cell: put back whatever was typed there before.
+  const loadDraft = () => { $("input").value = selected === null ? "" : drafts[selected] || ""; };
 
   function select(i) {
     if (game.isOver()) return;
     if (i === selected && !game.cell(i).word) return focusInput(); // same empty cell: keep what is typed
     selected = i;
     setMessage("", "");
-    clearInput();
+    loadDraft();
     renderGrid(); renderEntry();
     if (!game.cell(i).word) focusInput();
   }
@@ -113,7 +123,7 @@
   // Select the first unsolved cell at or after `from`, wrapping around.
   function selectFirstOpen(from) {
     selected = game.firstOpen(from);
-    clearInput();
+    loadDraft();
     if (selected !== null) renderGrid();
     renderEntry();
   }
@@ -158,7 +168,7 @@
         return;
 
       case "hit":
-        setMessage(`✓ ${outcome.compounds[0]} + ${outcome.compounds[1]} · ${game.rarityLabel(outcome.rarity)}`, "good");
+        setMessage(`✓ ${outcome.compounds[0]} + ${outcome.compounds[1]}`, "good");
         break;
 
       case "miss": {
@@ -214,6 +224,7 @@
 
   function resetPuzzle() {
     Store.forget(progressKey());
+    Store.forget(draftsKey());
     openPuzzle(game.puzzle);
     toast("Puzzle reset");
   }
@@ -317,6 +328,12 @@
       inner = wordHTML(i, game.keyAnswer(i));
     } else {
       inner = marks;
+      // A word typed here earlier but not guessed yet: shown faintly until the player comes back.
+      const draft = selected === i ? "" : Engine.norm(drafts[i] || "");
+      if (draft) {
+        classes.push("drafted");
+        inner += `<div class="w draft${draft.length >= 10 ? " long" : ""}" style="--n:${draft.length}">${draft}</div>`;
+      }
     }
 
     if (selected === i) classes.push("sel");
@@ -327,7 +344,8 @@
       inner += `<span class="cell-trash" data-takeout="${i}" role="button" aria-label="Take out ${cell.word}" title="Take out ${cell.word}">${TRASH_ICON}</span>`;
     }
 
-    const label = game.cellName(i) + (cell.word ? `, solved: ${cell.word}${game.usedHint(i) ? ", with a hint" : ""}` : ", empty");
+    const label = game.cellName(i) + (cell.word ? `, solved: ${cell.word}${game.usedHint(i) ? ", with a hint" : ""}`
+      : drafts[i] ? `, typed ${Engine.norm(drafts[i])}, not guessed` : ", empty");
     return `<button class="${classes.join(" ")}" data-i="${i}" role="gridcell" aria-label="${label}"` +
       `${over ? " disabled" : ""}>${inner}</button>`;
   }
@@ -465,7 +483,6 @@
   }
 
   const badge = (kind, text, title) => `<span class="badge ${kind}"${title ? ` title="${title}"` : ""}>${text}</span>`;
-  const rarityBadge = (id) => badge("rar rar-" + id, game.rarityLabel(id));
 
   // One line of the answer review: what the player wrote, the key, and what else would have worked.
   function reviewRowHTML(cell, i) {
@@ -473,7 +490,7 @@
     const trapWords = [...new Set(game.analysis().traps.filter((t) => t.r === cell.r && t.c === cell.c).map((t) => t.word))];
     const others = cell.cands.filter((word) => word !== mine && word !== intended && !trapWords.includes(word));
 
-    const badges = (mine ? rarityBadge(game.rarityOf(i)) : badge("miss", "unsolved")) +
+    const badges = (mine ? "" : badge("miss", "unsolved")) +
       (cell.cands.length === 1 ? badge("only", "only answer") : "") +
       (trapWords.length ? badge("trap", "trap", "Trap: a word that fits here is needed in another cell") : "");
     // Unsolved cells show the key answer itself; solved-with-another-word cells note the key.
@@ -588,21 +605,6 @@
 
   function openStats() { $("statsBody").innerHTML = statsHTML(); $("statsDialog").showModal(); }
 
-  // Shown in the rarity guide: [answer, compound with one header, compound with the other]
-  const RARITY_EXAMPLES = {
-    common: ["LIGHT", "firelight", "sunlight"], uncommon: ["SIDE", "fireside", "backside"],
-    rare: ["PRINT", "footprint", "handprint"], ultra: ["FALL", "snowfall", "starfall"]
-  };
-
-  function openRarityGuide() {
-    $("tierList").innerHTML = Engine.rarityTiers.map((tier) => {
-      const [answer, first, second] = RARITY_EXAMPLES[tier.id];
-      return `<div class="tier rar-${tier.id}">` +
-        `<div class="mini"><b>${answer}</b><span>${first}<br>${second}</span></div>` +
-        `<div><h3>${tier.label}</h3><p>${tier.desc}</p></div></div>`;
-    }).join("");
-    $("rarityGuide").showModal();
-  }
 
   // The dictionary popup for a word in cell i: both of its compounds.
   // Definitions come from outside, so they are only ever inserted as plain text.
@@ -761,7 +763,6 @@
         const [withRow, withCol] = game.compounds(i, word);
         return `<li class="${isKey ? "is-key" : ""}"><span class="pw">${word}</span>` +
           `<span class="pc">${withRow} · ${withCol}</span>` +
-          rarityBadge(game.rarityOf(i, word)) +
           (!isKey && neededAt >= 0 ? badge("trap", "needed in " + game.cellName(neededAt)) : "") + "</li>";
       }).join("") + "</ul>";
     $("peek").hidden = false;
@@ -825,7 +826,14 @@
   // The typing
   $("form").addEventListener("submit", (e) => { e.preventDefault(); guess(); });
   $("hintBtn").onclick = useHint;
-  $("input").addEventListener("input", () => { setMessage("", ""); renderEntry(); });
+  $("input").addEventListener("input", () => {
+    if (selected !== null && !game.cell(selected).word) {
+      const text = $("input").value;
+      if (text) drafts[selected] = text; else delete drafts[selected];
+      saveDrafts();
+    }
+    setMessage("", ""); renderEntry();
+  });
   $("input").addEventListener("keydown", (e) => {
     // Up and down always move between cells. Left and right only do when nothing is typed.
     const steps = { ArrowUp: [-1, 0], ArrowDown: [1, 0] };
@@ -864,7 +872,7 @@
   $("menuArchive").onclick = menuThen(openArchive);
   $("menuStats").onclick = menuThen(openStats);
   $("menuHelp").onclick = menuThen(() => $("helpBtn").click());
-  $("menuMaker").onclick = () => setTimeout(() => setMenu(false), 0);   // a link to rdchong.com in a new tab; close the menu after the tab opens
+  $("menuMaker").onclick = menuThen(() => $("maker").showModal());   // a card with links to rdchong.com and LinkedIn
   $("archiveBody").addEventListener("click", (e) => {
     const day = e.target.closest("[data-day]");
     if (!day) return;
@@ -872,8 +880,6 @@
     goToDate(day.dataset.day);
   });
   $("helpBtn").onclick = () => $("help").showModal();
-  // About the maker
-  $("helpRarity").onclick = (e) => { e.preventDefault(); $("help").close(); openRarityGuide(); };
   document.querySelectorAll("[data-close]").forEach((button) => {
     button.onclick = () => button.closest("dialog").close();
   });

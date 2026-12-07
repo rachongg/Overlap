@@ -28,7 +28,7 @@ index.html          The page: elements and dialogs. Entry point served by GitHub
 overlap.html        The whole game in one file (built, don't edit). Opens without a server
 
 src/
-  engine.js         The rules: answer checking, puzzle analysis, rarity, daily generator.
+  engine.js         The rules: answer checking, puzzle analysis, daily generator.
                     No page code, so the tools run it too
   state.js          One game: guesses, hints, attempts, sharing. No page code, tested in node
   stats.js          Streaks and the words-found chart. No page code

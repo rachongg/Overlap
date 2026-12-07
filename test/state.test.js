@@ -24,7 +24,7 @@ test("a fresh game has every cell empty and all attempts left", () => {
 test("a right word is placed for free, with both compounds", () => {
   const g = newGame();
   const out = g.guess(0, " man ");
-  assert.deepEqual(plain(out), { type: "hit", word: "MAN", compounds: ["fireman", "snowman"], rarity: "common", over: false });
+  assert.deepEqual(plain(out), { type: "hit", word: "MAN", compounds: ["fireman", "snowman"], over: false });
   assert.equal(g.cell(0).word, "MAN");
   assert.equal(g.attemptsLeft(), S.ATTEMPTS);
 });

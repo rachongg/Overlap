@@ -6091,7 +6091,6 @@ MAN,header last,TRASH,trash man,common
 MAN,header last,WATCH,watchman,common
 MAN,header last,WATER,waterman,obscure
 MAN,header last,WEATHER,weatherman,common
-MAN,header last,WILD,wild man,common
 MAN,header last,WING,wingman,common
 MAN,header last,WOODS,woodsman,common
 MAN,header last,WORK,workman,common
@@ -11223,7 +11222,6 @@ WILD,header first,FLOWER,wildflower,common
 WILD,header first,GOOSE,wild goose,common
 WILD,header first,HORSE,wild horse,common
 WILD,header first,LIFE,wildlife,common
-WILD,header first,MAN,wild man,common
 WILD,header first,WEST,wild west,common
 WILL,header first,POWER,willpower,common
 WILL,header last,FREE,free will,common

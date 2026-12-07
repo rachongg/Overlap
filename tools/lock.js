@@ -6,7 +6,7 @@
 //   node tools/lock.js 2027-01-09 30 --force  regenerate days that are already locked
 //
 // Days are generated in order. Each one avoids the headers and answers used in the
-// previous days (headers for up to 7 days, answers for 2), so the same words don't keep coming back.
+// days around it (headers for up to 7 days, answers for 2), so the same words don't keep coming back.
 // Dates with a hand-written puzzle in data/puzzles.js are skipped.
 // Output: data/locked.js (loaded by the game). Commit it like any other file.
 
@@ -30,14 +30,15 @@ locked.forEach((p) => { if (!byDate[p.date]) byDate[p.date] = { p, hand: false }
 function recentWords(dateStr, window) {
   const avoid = {};
   const d0 = new Date(dateStr + "T12:00:00");
-  for (let k = 1; k <= window; k++) {
+  // Look both ways: when one day in the middle is re-locked (--force), the days after it are already set.
+  for (const k of Array.from({ length: window }, (_, n) => [n + 1, -(n + 1)]).flat()) {
     const d = new Date(d0); d.setDate(d0.getDate() - k);
     const entry = byDate[iso(d)];
     if (!entry) continue;
     const p = entry.p;
     p.rows.concat(p.cols).forEach((h) => (avoid[h.word] = true));
     // Answers repeat more naturally (LIGHT, BALL fit everywhere), so only avoid them for 2 days.
-    if (k <= 2) p.answers.forEach((row) => row.forEach((w) => (avoid[w] = true)));
+    if (Math.abs(k) <= 2) p.answers.forEach((row) => row.forEach((w) => (avoid[w] = true)));
   }
   return avoid;
 }

@@ -9,7 +9,7 @@
      6. Entry                 Hint and Guess buttons, messages
      7. Results               end-of-game panel, share text, answer review
      8. Stats                 numbers and the misses chart
-     9. Dialogs               how to play, rarity guide, stats
+     9. Dialogs               how to play, stats
     10. Admin mode            admin bar, shown answers, accepted-answers list
     11. Toast
     12. Desktop layout        info above the board, buttons below, results on the right
@@ -31,9 +31,8 @@
   --red: #E2506E; --reveal-bg: #F0EADF;
   --r1: #FFDCE3; --r2: #FFE6CF; --r3: #FFF6CC; --r5: #CFF1EC; --r6: #D6E6FF; --r7: #E7DDFF; --r8: #FCDCF2; --r9: #F0EADF;
   --shadow: 0 1px 0 rgba(43,40,38,.03), 0 8px 24px rgba(43,40,38,.08);
-  /* rarity backgrounds and borders: c = common, u = uncommon, r = rare, x = ultra rare */
-  --rc-bg: #EBF8E6; --rc-bd: #8FCB99; --ru-bg: #E6EFFF; --ru-bd: #93B4EA;
-  --rr-bg: #F1EBFF; --rr-bd: #B6A1EA; --rx-bg: #FFF4D9; --rx-bd: #E8C06A;
+  /* solved squares: rc = green (solved), rx = yellow (solved with a hint) */
+  --rc-bg: #EBF8E6; --rc-bd: #8FCB99; --rx-bg: #FFF4D9; --rx-bd: #E8C06A;
   --font-display: "M PLUS Rounded 1c", "Nunito", ui-rounded, system-ui, sans-serif;
   --font-body: "Nunito", ui-rounded, system-ui, -apple-system, sans-serif;
 }
@@ -46,16 +45,9 @@
   --red: #FF7F98; --reveal-bg: #332C3A;
   --r1: #7C5662; --r2: #7C6450; --r3: #767052; --r5: #4E6F6B; --r6: #556887; --r7: #675C85; --r8: #7A5674; --r9: #6A645B;
   --shadow: 0 1px 0 rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
-  --rc-bg: #3E5640; --rc-bd: #8FD69B; --ru-bg: #33435E; --ru-bd: #8FB4F0;
-  --rr-bg: #43385E; --rr-bd: #B9A2F5; --rx-bg: #55452A; --rx-bd: #F0C46A;
+  --rc-bg: #3E5640; --rc-bd: #8FD69B; --rx-bg: #55452A; --rx-bd: #F0C46A;
 }
 
-/* A rarity class sets --t-bg / --t-bd ("this tier's" background and border) for whatever
-   it is put on: a badge, a row of the rarity guide. */
-.rar-common { --t-bg: var(--rc-bg); --t-bd: var(--rc-bd); }
-.rar-uncommon { --t-bg: var(--ru-bg); --t-bd: var(--ru-bd); }
-.rar-rare { --t-bg: var(--rr-bg); --t-bd: var(--rr-bd); }
-.rar-ultra { --t-bg: var(--rx-bg); --t-bd: var(--rx-bd); }
 
 
 /* ---------- 2. Page basics ---------- */
@@ -71,9 +63,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .primary:disabled { opacity: .4; }
 .ghost { border: 0; background: var(--card); box-shadow: var(--shadow); border-radius: 12px; font-weight: 800; }
 
-/* Small pills: rarity, "trap", "unsolved" */
+/* Small pills: "trap", "unsolved", "only answer" */
 .badge { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 1px 7px; margin-left: 6px; vertical-align: 1px; }
-.badge.rar { background: var(--t-bg); color: var(--ink); }
 .badge.trap { background: var(--yellow-bg); color: var(--yellow); }
 .badge.only { background: var(--bg); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); }
 .badge.miss { background: var(--reveal-bg); color: var(--muted); }
@@ -168,6 +159,10 @@ h1 .join { color: var(--pink); font-size: 0.3em; margin: 0 0.08em; top: -0.9em; 
 .cell.typing .tries { position: absolute; bottom: 4px; left: 0; right: 0; }
 .cell .typed { white-space: nowrap; }
 .cell .typed.long { white-space: normal; }   /* 10+ letters: wraps onto two lines */
+.cell .draft { white-space: nowrap; color: var(--typed); opacity: .55; }   /* typed earlier, not guessed yet */
+.cell .draft.long { white-space: normal; }
+.cell.drafted .hintpat { position: absolute; top: 6px; left: 0; right: 0; }
+.cell.drafted .tries { position: absolute; bottom: 4px; left: 0; right: 0; }
 .caret { display: inline-block; width: 2px; height: 1.15em; margin-left: 1px; vertical-align: -.2em; background: var(--focus); visibility: hidden; }
 .board:has(#input:focus) .caret { visibility: visible; animation: blink 1.1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
@@ -295,21 +290,26 @@ dialog .close-btn { width: 100%; padding: 12px; }
 .steps li::before { content: counter(step); flex: none; width: 24px; height: 24px; border-radius: 999px; display: grid; place-items: center;
   background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: 13px; }
 .tips { text-align: left; background: var(--bg); border-radius: 12px; padding: 8px 12px; margin-bottom: 14px; }
-.tips summary { cursor: pointer; font-weight: 800; color: var(--muted); font-size: 14px; }
-.tips ul { margin: 8px 0 4px; padding-left: 16px; }
-.tips li { font-size: 14px; margin-bottom: 4px; }
+.tips summary { cursor: pointer; font-weight: 800; color: var(--ink); font-size: 15px; padding: 4px 0;
+  list-style: none; display: flex; align-items: center; justify-content: space-between; }
+.tips summary::-webkit-details-marker { display: none; }
+.tips summary::after { content: ""; width: 8px; height: 8px; border: solid var(--muted); border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translate(-2px, -2px); transition: transform .15s; }
+.tips[open] summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
+.tip-list { list-style: none; margin: 10px 0 4px; padding: 0; display: grid; gap: 14px; }
+.tip-list li { display: grid; grid-template-columns: 36px 1fr; gap: 10px; align-items: start; }
+.tip-list b { font-size: 14px; }
+.tip-list p { margin: 2px 0 0; font-size: 14px; color: var(--muted); line-height: 1.4; }
+.tip-list p b { color: var(--ink); }
+.tip-pic { width: 36px; height: 36px; border-radius: 10px; background: var(--card); display: flex; align-items: center;
+  justify-content: center; gap: 3px; color: var(--ink); }
+.tip-pic svg { width: 20px; height: 20px; }
+.tip-pic > .slot { width: 10px; height: 10px; }
+.sw { width: 11px; height: 11px; border-radius: 3px; border: 1.5px solid; }
+.sw-green { background: var(--rc-bg); border-color: var(--rc-bd); }
+.sw-yellow { background: var(--rx-bg); border-color: var(--rx-bd); }
 .tips a { color: var(--accent); font-weight: 800; }
 
-/* Rarity guide: one .tier row per rarity, with a sample cell (.mini) */
-#rarityGuide .close-btn { margin-top: 6px; }
-.tier { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
-.tier .mini { aspect-ratio: 1; border-radius: 12px; border: 2px solid var(--t-bd); background: var(--t-bg); position: relative;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-.tier .mini b { font-family: var(--font-display); font-weight: 800; font-size: 13px; }
-.tier .mini span { font-size: 9px; color: var(--muted); line-height: 1.2; }
-.tier h3 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 16px; display: flex; gap: 8px; align-items: baseline; }
-.tier h3 small { font-family: var(--font-body); font-size: 12px; color: var(--muted); font-weight: 700; }
-.tier p { margin: 2px 0 0; font-size: 14px; }
 .fine { font-size: 13px; color: var(--muted); margin-top: 10px; }
 
 /* Stats */
@@ -461,9 +461,9 @@ header { position: relative; }
 .menu-ico svg { width: 16px; height: 16px; }
 .menu-theme { justify-content: space-between; padding: 10px 10px !important; }
 .menu-val { color: var(--muted); }
-.menu-big:hover, .menu-row:hover, .menu-foot a:hover { background: var(--bg); }
+.menu-big:hover, .menu-row:hover, .menu-foot button:hover { background: var(--bg); }
 .menu-foot { display: flex; justify-content: center; }
-.menu-foot a { text-decoration: none; padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.menu-foot button { border: 0; background: transparent; cursor: pointer; text-decoration: none; padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--muted); }
 
 /* ---------- Puzzle archive ---------- */
 .dialog-x { position: absolute; top: 10px; right: 12px; width: 32px; height: 32px; border: 0; border-radius: 999px; background: transparent;
@@ -507,3 +507,31 @@ body.kb .cell.typing .tries { bottom: 0; font-size: 10px; line-height: 1.1; }
 body.kb .entry { margin-top: 8px; }
 body.kb .entry form button { min-height: 44px; }
 body.kb .msg { order: -1; margin: 0 0 4px; min-height: 0; font-size: 13px; }
+
+/* Meet the maker card: photo in a pink O ring, name, open-to-work pill, one line, one main button */
+.maker { max-width: 340px; padding: 28px 22px 16px; text-align: center; }
+.maker-photo { width: 84px; height: 84px; margin: 0 auto 12px; border-radius: 50%; border: 5px solid var(--pink); padding: 3px;
+  background: var(--card); background-clip: content-box; display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-weight: 800; font-size: 24px; color: var(--ink); box-shadow: inset 0 0 0 40px var(--bg); }
+.maker-photo img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.maker h2 { font-family: var(--font-display); font-weight: 800; font-size: 22px; margin: 0 0 8px; }
+.maker-open { display: inline-flex; align-items: center; gap: 7px; margin: 0 0 14px; padding: 5px 12px; border-radius: 999px;
+  background: var(--rc-bg); color: var(--ink); font-size: 13px; font-weight: 700; }
+.maker-open i { width: 8px; height: 8px; border-radius: 50%; background: #3FA557; }
+.maker-bio { margin: 0 0 18px; font-size: 15px; line-height: 1.45; color: var(--muted); text-wrap: balance; }
+.maker-bio:has(+ .maker-hire) { margin-bottom: 10px; }
+.maker-hire { color: var(--ink); font-weight: 800; }
+.maker-links { display: grid; gap: 8px; text-align: left; }
+.maker-link { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 14px;
+  color: var(--ink); text-decoration: none; transition: border-color .15s, background .15s; }
+.maker-link:hover { border-color: var(--ink); background: var(--bg); }
+.maker-ico { flex: none; width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+.maker-ico svg { width: 20px; height: 20px; }
+.work .maker-ico { background: color-mix(in srgb, var(--pink) 20%, transparent); color: var(--pink-ink); }
+.li .maker-ico { background: color-mix(in srgb, var(--li) 14%, transparent); color: var(--li); }
+.maker-txt { flex: 1; display: flex; flex-direction: column; line-height: 1.25; }
+.maker-txt b { font-size: 15px; font-weight: 800; }
+.maker-txt small { font-size: 12px; color: var(--muted); }
+.maker-arrow { color: var(--muted); font-weight: 800; }
+:root { --pink-ink: #B4466E; --li: #0A66C2; }
+:root[data-theme="dark"] { --pink-ink: #F2A6C2; --li: #7FB4EA; }

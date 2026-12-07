@@ -64,7 +64,6 @@ of compounds (`"SUN|LIGHT" -> { display: "sunlight", common: true }`) plus per-h
 | `compound(header, word)` | The compound's display form, or `null`. This is how a guess is judged |
 | `candidates(rowHeader, colHeader)` | Every word accepted in a cell |
 | `analyse(puzzle, limit)` | Per-cell candidates, full-solution count, one-answer cells, traps, and `problems` (empty when valid) |
-| `rarity(row, col, word, key)` | `common` / `uncommon` / `rare` / `ultra`. An estimate from the word list |
 | `generate(date, opts)` | The deterministic daily grid. `opts.avoid` is used by `tools/lock.js` to avoid recent words |
 
 The file opens with a vocabulary (header, compound, candidate, answer key…) and a numbered
@@ -139,8 +138,7 @@ CI (`.github/workflows/ci.yml`) runs the tests and puzzle check, and fails if th
 
 ## Known limits
 
-- **No backend**, so rarity is estimated from the word list rather than from what players answered,
-  and stats live in one browser.
+- **No backend**, so stats live in one browser.
 - **Answers are public.** They're in the page source and in `reports/PUZZLE_ANSWERS.md`.
 - **Locked days run out.** `data/locked.js` covers a fixed range (see [PUZZLES.md](PUZZLES.md#locking-upcoming-days)).
   After that, days are generated live, which still works but can change if the word list changes.

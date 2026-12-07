@@ -15,7 +15,6 @@
 //   1. Word index        build() turns words.js into fast lookups
 //   2. Lookups           compound(), candidates()
 //   3. Puzzle analysis   analyse(): solutions, one-answer cells, traps
-//   4. Rarity            rarity(): how unexpected an answer is
 //   5. Daily generator   generate(): the grid for a date
 var OverlapEngine = (function () {
 
@@ -191,27 +190,6 @@ var OverlapEngine = (function () {
   }
 
   // ---------------------------------------------------------------------------
-  // 4. Rarity
-  // ---------------------------------------------------------------------------
-  // An estimate until there's real player data (then: the share of players who gave this answer).
-
-  const RARITY_TIERS = [
-    { id: "common",   label: "Common",     desc: "The intended answer. Most players find this one." },
-    { id: "uncommon", label: "Uncommon",   desc: "Another answer that works. An everyday word that fits lots of headers." },
-    { id: "rare",     label: "Rare",       desc: "A less obvious word that still makes two everyday compounds." },
-    { id: "ultra",    label: "Ultra rare", desc: "A deep cut. At least one side is an unusual compound." }
-  ];
-  const EVERYDAY_PAIRINGS = 8; // a word that pairs with this many headers or more counts as "everyday"
-
-  // The rarity tier id of `word` in a cell whose intended answer is `keyWord`.
-  function rarity(rowHeader, colHeader, word, keyWord) {
-    const W = norm(word);
-    if (W === norm(keyWord)) return "common";
-    if (!isCommon(rowHeader, W) || !isCommon(colHeader, W)) return "ultra";
-    return (pairings[W] || 0) >= EVERYDAY_PAIRINGS ? "uncommon" : "rare";
-  }
-
-  // ---------------------------------------------------------------------------
   // 5. Daily generator
   // ---------------------------------------------------------------------------
   // Everything random below comes from a number sequence seeded by the date, so the same
@@ -381,7 +359,6 @@ var OverlapEngine = (function () {
     build, norm,
     compound, isCommon, candidates,
     analyse,
-    rarity, rarityTiers: RARITY_TIERS,
     generate, tiers: TIERS
   };
 })();

@@ -17,11 +17,6 @@ How the game behaves for players, as currently built. For how the code implement
   The player is told why (*"FALL works here (snowfall, waterfall), but it can't be used here. It's the only answer for RAIN × FOOT."*) and doesn't use an attempt. So the puzzle can never reach a dead end.
   The answer review tags "only answer" cells and explains each trap ("FALL also fits here, but it's the only answer for RAIN × FOOT").
 - **Any listed answer counts.** Solved cells are green, or yellow if a hint was used there.
-- **Rarity** (no points) shows in the message after a right answer and in the answer review:
-  Common (the intended answer), Uncommon (another everyday answer),
-  Rare (a less obvious word making two everyday compounds) and Ultra rare (uses an unusual compound).
-  The rarity guide opens from More tips in How to play.
-  Rarity is estimated from the word list (`OverlapEngine.rarity` in `src/engine.js`). With real players, swap it for the share of players who gave each answer.
 - **Taking a word out.** Select a solved cell and tap the trash icon in its corner to empty it and use that word somewhere else. It's free (no attempt), and it can't strand a cell since it only frees up options.
 - **Hints.** With a cell selected, Hint reveals one more letter of a word that fits there (`F _ _ _`, then `F A _ _`), for 1 attempt each.
   It never shows the whole word and can't spend your last attempt. The hinted word is always one that can legally go there, preferring the intended answer. The share card notes how many hints were used.
@@ -50,4 +45,3 @@ This is a testing tool, not a lock. The answers are in the page code, so a deter
 - **Answer list:** `data/words.js` is built from `data/compounds.csv` by `npm run words`.
   `~word` marks a two-word phrase (fire drill). To handle disputes, log rejected guesses and review the most common ones each week.
   If a rejected guess is reasonable, add it to the list. Because the engine accepts anything on the list, adding a word never breaks the answer key.
-- **Rarity scoring:** built as an estimate from the word list. True rarity (like Immaculate Grid's) needs a backend that counts answers across players.

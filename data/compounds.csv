@@ -5395,7 +5395,7 @@ HOME,STAND,homestand,closed,obscure,boards
 BACK,END,back end,open,common,boards
 WILD,HORSE,wild horse,open,common,boards
 WILD,DOG,wild dog,open,common,boards
-WILD,MAN,wild man,open,common,boards
+WILD,MAN,wild man,open,banned,boards
 BIG,HEAD,bighead,closed,obscure,boards
 BASE,MAN,baseman,closed,obscure,boards
 GREEN,WAY,greenway,closed,common,boards

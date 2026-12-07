@@ -83,9 +83,6 @@ var OverlapState = (function () {
     function analysis() { return cachedAnalysis || (cachedAnalysis = Engine.analyse(puzzle, 20000)); }
     const isOnlyAnswer = (i) => analysis().cells[i].cands.length === 1;
 
-    // Rarity of the word placed in a cell (or of `word` there).
-    function rarityOf(i, word) { return Engine.rarity(rowHeader(i), colHeader(i), word || progress.cells[i].word, keyAnswer(i)); }
-    function rarityLabel(id) { return Engine.rarityTiers.find((tier) => tier.id === id).label; }
 
     // Before a correct word goes into cell `at`, check every other open cell could still be
     // filled with its own different word. Returns null if it's fine, or { cell, only } naming
@@ -130,7 +127,7 @@ var OverlapState = (function () {
     //   { type: "used", word, cell, onlyAnswer }       already placed in `cell`: free
     //   { type: "retried", word }                      already missed in this cell: free
     //   { type: "stranded", word, only }               right, but another cell needs it: free
-    //   { type: "hit", word, compounds, rarity, over } placed: free
+    //   { type: "hit", word, compounds, over } placed: free
     //   { type: "miss", word, rowWorks, colWorks, over } wrong: uses an attempt
     function guess(at, rawWord) {
       const word = Engine.norm(rawWord);
@@ -154,7 +151,7 @@ var OverlapState = (function () {
       if (correct) {
         cell.word = word;
         if (isWon()) progress.over = true;
-        outcome = { type: "hit", word, compounds: [withRow, withCol], rarity: rarityOf(at) };
+        outcome = { type: "hit", word, compounds: [withRow, withCol] };
       } else {
         cell.misses.push(word);
         progress.missCount++;
@@ -251,7 +248,7 @@ var OverlapState = (function () {
       ATTEMPTS, puzzle, progress, rowCount, colCount,
       // cells
       rowHeader, colHeader, keyAnswer, keyIndexOf, cellName, compounds, cell: (i) => progress.cells[i],
-      whereUsed, isOnlyAnswer, analysis, rarityOf, rarityLabel, wouldStrand,
+      whereUsed, isOnlyAnswer, analysis, wouldStrand,
       // game
       cellCount, attemptsUsed, attemptsLeft, solvedCount, isOver, isWon, usedHint, tick, result,
       // moves

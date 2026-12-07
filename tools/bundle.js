@@ -12,8 +12,8 @@ const root = path.join(__dirname, "..");
 
 const SCRIPT = /<script src="([\w./-]+\.js)(?:\?v=\w+)?"><\/script>/g;
 const STYLESHEET = /<link rel="stylesheet" href="([\w./-]+\.css)(?:\?v=\w+)?">/g;
-const IMAGE = /src="(assets\/[\w./-]+\.(svg|webp|png))"/g;   // images, inlined so overlap.html works on its own
-const TYPES = { svg: "image/svg+xml", webp: "image/webp", png: "image/png" };
+const IMAGE = /src="(assets\/[\w./-]+\.(svg|webp|png|jpg))"/g;   // images, inlined so overlap.html works on its own
+const TYPES = { svg: "image/svg+xml", webp: "image/webp", png: "image/png", jpg: "image/jpeg" };
 
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const stamp = (file) => file + "?v=" + crypto.createHash("sha1").update(fs.readFileSync(path.join(root, file))).digest("hex").slice(0, 8);

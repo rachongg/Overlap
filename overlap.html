@@ -25,7 +25,7 @@
      6. Entry                 Hint and Guess buttons, messages
      7. Results               end-of-game panel, share text, answer review
      8. Stats                 numbers and the misses chart
-     9. Dialogs               how to play, rarity guide, stats
+     9. Dialogs               how to play, stats
     10. Admin mode            admin bar, shown answers, accepted-answers list
     11. Toast
     12. Desktop layout        info above the board, buttons below, results on the right
@@ -47,9 +47,8 @@
   --red: #E2506E; --reveal-bg: #F0EADF;
   --r1: #FFDCE3; --r2: #FFE6CF; --r3: #FFF6CC; --r5: #CFF1EC; --r6: #D6E6FF; --r7: #E7DDFF; --r8: #FCDCF2; --r9: #F0EADF;
   --shadow: 0 1px 0 rgba(43,40,38,.03), 0 8px 24px rgba(43,40,38,.08);
-  /* rarity backgrounds and borders: c = common, u = uncommon, r = rare, x = ultra rare */
-  --rc-bg: #EBF8E6; --rc-bd: #8FCB99; --ru-bg: #E6EFFF; --ru-bd: #93B4EA;
-  --rr-bg: #F1EBFF; --rr-bd: #B6A1EA; --rx-bg: #FFF4D9; --rx-bd: #E8C06A;
+  /* solved squares: rc = green (solved), rx = yellow (solved with a hint) */
+  --rc-bg: #EBF8E6; --rc-bd: #8FCB99; --rx-bg: #FFF4D9; --rx-bd: #E8C06A;
   --font-display: "M PLUS Rounded 1c", "Nunito", ui-rounded, system-ui, sans-serif;
   --font-body: "Nunito", ui-rounded, system-ui, -apple-system, sans-serif;
 }
@@ -62,16 +61,9 @@
   --red: #FF7F98; --reveal-bg: #332C3A;
   --r1: #7C5662; --r2: #7C6450; --r3: #767052; --r5: #4E6F6B; --r6: #556887; --r7: #675C85; --r8: #7A5674; --r9: #6A645B;
   --shadow: 0 1px 0 rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
-  --rc-bg: #3E5640; --rc-bd: #8FD69B; --ru-bg: #33435E; --ru-bd: #8FB4F0;
-  --rr-bg: #43385E; --rr-bd: #B9A2F5; --rx-bg: #55452A; --rx-bd: #F0C46A;
+  --rc-bg: #3E5640; --rc-bd: #8FD69B; --rx-bg: #55452A; --rx-bd: #F0C46A;
 }
 
-/* A rarity class sets --t-bg / --t-bd ("this tier's" background and border) for whatever
-   it is put on: a badge, a row of the rarity guide. */
-.rar-common { --t-bg: var(--rc-bg); --t-bd: var(--rc-bd); }
-.rar-uncommon { --t-bg: var(--ru-bg); --t-bd: var(--ru-bd); }
-.rar-rare { --t-bg: var(--rr-bg); --t-bd: var(--rr-bd); }
-.rar-ultra { --t-bg: var(--rx-bg); --t-bd: var(--rx-bd); }
 
 
 /* ---------- 2. Page basics ---------- */
@@ -87,9 +79,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .primary:disabled { opacity: .4; }
 .ghost { border: 0; background: var(--card); box-shadow: var(--shadow); border-radius: 12px; font-weight: 800; }
 
-/* Small pills: rarity, "trap", "unsolved" */
+/* Small pills: "trap", "unsolved", "only answer" */
 .badge { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 1px 7px; margin-left: 6px; vertical-align: 1px; }
-.badge.rar { background: var(--t-bg); color: var(--ink); }
 .badge.trap { background: var(--yellow-bg); color: var(--yellow); }
 .badge.only { background: var(--bg); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); }
 .badge.miss { background: var(--reveal-bg); color: var(--muted); }
@@ -184,6 +175,10 @@ h1 .join { color: var(--pink); font-size: 0.3em; margin: 0 0.08em; top: -0.9em; 
 .cell.typing .tries { position: absolute; bottom: 4px; left: 0; right: 0; }
 .cell .typed { white-space: nowrap; }
 .cell .typed.long { white-space: normal; }   /* 10+ letters: wraps onto two lines */
+.cell .draft { white-space: nowrap; color: var(--typed); opacity: .55; }   /* typed earlier, not guessed yet */
+.cell .draft.long { white-space: normal; }
+.cell.drafted .hintpat { position: absolute; top: 6px; left: 0; right: 0; }
+.cell.drafted .tries { position: absolute; bottom: 4px; left: 0; right: 0; }
 .caret { display: inline-block; width: 2px; height: 1.15em; margin-left: 1px; vertical-align: -.2em; background: var(--focus); visibility: hidden; }
 .board:has(#input:focus) .caret { visibility: visible; animation: blink 1.1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
@@ -311,21 +306,26 @@ dialog .close-btn { width: 100%; padding: 12px; }
 .steps li::before { content: counter(step); flex: none; width: 24px; height: 24px; border-radius: 999px; display: grid; place-items: center;
   background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: 13px; }
 .tips { text-align: left; background: var(--bg); border-radius: 12px; padding: 8px 12px; margin-bottom: 14px; }
-.tips summary { cursor: pointer; font-weight: 800; color: var(--muted); font-size: 14px; }
-.tips ul { margin: 8px 0 4px; padding-left: 16px; }
-.tips li { font-size: 14px; margin-bottom: 4px; }
+.tips summary { cursor: pointer; font-weight: 800; color: var(--ink); font-size: 15px; padding: 4px 0;
+  list-style: none; display: flex; align-items: center; justify-content: space-between; }
+.tips summary::-webkit-details-marker { display: none; }
+.tips summary::after { content: ""; width: 8px; height: 8px; border: solid var(--muted); border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translate(-2px, -2px); transition: transform .15s; }
+.tips[open] summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
+.tip-list { list-style: none; margin: 10px 0 4px; padding: 0; display: grid; gap: 14px; }
+.tip-list li { display: grid; grid-template-columns: 36px 1fr; gap: 10px; align-items: start; }
+.tip-list b { font-size: 14px; }
+.tip-list p { margin: 2px 0 0; font-size: 14px; color: var(--muted); line-height: 1.4; }
+.tip-list p b { color: var(--ink); }
+.tip-pic { width: 36px; height: 36px; border-radius: 10px; background: var(--card); display: flex; align-items: center;
+  justify-content: center; gap: 3px; color: var(--ink); }
+.tip-pic svg { width: 20px; height: 20px; }
+.tip-pic > .slot { width: 10px; height: 10px; }
+.sw { width: 11px; height: 11px; border-radius: 3px; border: 1.5px solid; }
+.sw-green { background: var(--rc-bg); border-color: var(--rc-bd); }
+.sw-yellow { background: var(--rx-bg); border-color: var(--rx-bd); }
 .tips a { color: var(--accent); font-weight: 800; }
 
-/* Rarity guide: one .tier row per rarity, with a sample cell (.mini) */
-#rarityGuide .close-btn { margin-top: 6px; }
-.tier { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
-.tier .mini { aspect-ratio: 1; border-radius: 12px; border: 2px solid var(--t-bd); background: var(--t-bg); position: relative;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-.tier .mini b { font-family: var(--font-display); font-weight: 800; font-size: 13px; }
-.tier .mini span { font-size: 9px; color: var(--muted); line-height: 1.2; }
-.tier h3 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 16px; display: flex; gap: 8px; align-items: baseline; }
-.tier h3 small { font-family: var(--font-body); font-size: 12px; color: var(--muted); font-weight: 700; }
-.tier p { margin: 2px 0 0; font-size: 14px; }
 .fine { font-size: 13px; color: var(--muted); margin-top: 10px; }
 
 /* Stats */
@@ -477,9 +477,9 @@ header { position: relative; }
 .menu-ico svg { width: 16px; height: 16px; }
 .menu-theme { justify-content: space-between; padding: 10px 10px !important; }
 .menu-val { color: var(--muted); }
-.menu-big:hover, .menu-row:hover, .menu-foot a:hover { background: var(--bg); }
+.menu-big:hover, .menu-row:hover, .menu-foot button:hover { background: var(--bg); }
 .menu-foot { display: flex; justify-content: center; }
-.menu-foot a { text-decoration: none; padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.menu-foot button { border: 0; background: transparent; cursor: pointer; text-decoration: none; padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--muted); }
 
 /* ---------- Puzzle archive ---------- */
 .dialog-x { position: absolute; top: 10px; right: 12px; width: 32px; height: 32px; border: 0; border-radius: 999px; background: transparent;
@@ -523,6 +523,34 @@ body.kb .cell.typing .tries { bottom: 0; font-size: 10px; line-height: 1.1; }
 body.kb .entry { margin-top: 8px; }
 body.kb .entry form button { min-height: 44px; }
 body.kb .msg { order: -1; margin: 0 0 4px; min-height: 0; font-size: 13px; }
+
+/* Meet the maker card: photo in a pink O ring, name, open-to-work pill, one line, one main button */
+.maker { max-width: 340px; padding: 28px 22px 16px; text-align: center; }
+.maker-photo { width: 84px; height: 84px; margin: 0 auto 12px; border-radius: 50%; border: 5px solid var(--pink); padding: 3px;
+  background: var(--card); background-clip: content-box; display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-weight: 800; font-size: 24px; color: var(--ink); box-shadow: inset 0 0 0 40px var(--bg); }
+.maker-photo img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.maker h2 { font-family: var(--font-display); font-weight: 800; font-size: 22px; margin: 0 0 8px; }
+.maker-open { display: inline-flex; align-items: center; gap: 7px; margin: 0 0 14px; padding: 5px 12px; border-radius: 999px;
+  background: var(--rc-bg); color: var(--ink); font-size: 13px; font-weight: 700; }
+.maker-open i { width: 8px; height: 8px; border-radius: 50%; background: #3FA557; }
+.maker-bio { margin: 0 0 18px; font-size: 15px; line-height: 1.45; color: var(--muted); text-wrap: balance; }
+.maker-bio:has(+ .maker-hire) { margin-bottom: 10px; }
+.maker-hire { color: var(--ink); font-weight: 800; }
+.maker-links { display: grid; gap: 8px; text-align: left; }
+.maker-link { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 14px;
+  color: var(--ink); text-decoration: none; transition: border-color .15s, background .15s; }
+.maker-link:hover { border-color: var(--ink); background: var(--bg); }
+.maker-ico { flex: none; width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+.maker-ico svg { width: 20px; height: 20px; }
+.work .maker-ico { background: color-mix(in srgb, var(--pink) 20%, transparent); color: var(--pink-ink); }
+.li .maker-ico { background: color-mix(in srgb, var(--li) 14%, transparent); color: var(--li); }
+.maker-txt { flex: 1; display: flex; flex-direction: column; line-height: 1.25; }
+.maker-txt b { font-size: 15px; font-weight: 800; }
+.maker-txt small { font-size: 12px; color: var(--muted); }
+.maker-arrow { color: var(--muted); font-weight: 800; }
+:root { --pink-ink: #B4466E; --li: #0A66C2; }
+:root[data-theme="dark"] { --pink-ink: #F2A6C2; --li: #7FB4EA; }
 </style>
 </head>
 <body>
@@ -557,7 +585,7 @@ body.kb .msg { order: -1; margin: 0 0 4px; min-height: 0; font-size: 13px; }
       </button>
       <hr>
       <div class="menu-foot">
-        <a id="menuMaker" href="https://rdchong.com" target="_blank" rel="noopener">Meet the maker ↗</a>
+        <button id="menuMaker" type="button">Meet the maker</button>
       </div>
     </nav>
   </header>
@@ -631,6 +659,27 @@ body.kb .msg { order: -1; margin: 0 0 4px; min-height: 0; font-size: 13px; }
 </main>
 
 <!-- Dialogs -->
+<dialog id="maker" class="maker" aria-labelledby="makerTitle">
+  <button class="dialog-x" data-close aria-label="Close">×</button>
+  <div class="maker-photo"><img src="data:image/jpeg;base64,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" alt="Rachel Chong" width="72" height="72"></div>
+  <h2 id="makerTitle">Rachel Chong</h2>
+  <p class="maker-open"><i aria-hidden="true"></i>Open to UX roles</p>
+  <p class="maker-bio">Hi! I'm a UX designer who loves word games, so I made one.</p>
+  <p class="maker-bio maker-hire">Hiring? I'd love to hear about it.</p>
+  <div class="maker-links">
+    <a class="maker-link work" href="https://rdchong.com" target="_blank" rel="noopener">
+      <span class="maker-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></span>
+      <span class="maker-txt"><b>See my work</b><small>rdchong.com</small></span>
+      <span class="maker-arrow" aria-hidden="true">↗</span>
+    </a>
+    <a class="maker-link li" href="https://www.linkedin.com/in/racheldchong" target="_blank" rel="noopener">
+      <span class="maker-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.5 8.8H3.6V20h2.9zM5 7.4a1.7 1.7 0 1 0 0-3.4 1.7 1.7 0 0 0 0 3.4zM20.4 13.7c0-3-1.6-5.1-4.4-5.1-1.4 0-2.4.8-2.8 1.5V8.8h-2.8V20h2.9v-5.6c0-1.5.5-2.8 2-2.8s1.8 1.4 1.8 2.9V20h2.9z"/></svg></span>
+      <span class="maker-txt"><b>Say hi</b><small>LinkedIn</small></span>
+      <span class="maker-arrow" aria-hidden="true">↗</span>
+    </a>
+  </div>
+</dialog>
+
 <dialog id="archive" aria-labelledby="archiveTitle">
   <button class="dialog-x" data-close aria-label="Close">×</button>
   <h2 id="archiveTitle">Puzzle archive</h2>
@@ -654,14 +703,6 @@ body.kb .msg { order: -1; margin: 0 0 4px; min-height: 0; font-size: 13px; }
   <button class="primary close-btn" data-close>Close</button>
 </dialog>
 
-<dialog id="rarityGuide">
-  <h2>Rarity</h2>
-  <p>Every answer that fits gets credit. The less expected the answer, the rarer its color.</p>
-  <div id="tierList"></div>
-  <p class="fine">Rarity is estimated from Ooverlapp's word list for now. Once enough people play, it will be based on how many players gave each answer.</p>
-  <button class="primary close-btn" data-close>Got it</button>
-</dialog>
-
 <dialog id="help">
   <h2>How to play</h2>
   <p class="lead">Ooverlapp is a <b>compound word</b> puzzle. Find one word that joins <b>both</b> headers to make two compound words.</p>
@@ -681,13 +722,22 @@ body.kb .msg { order: -1; margin: 0 0 4px; min-height: 0; font-size: 13px; }
 
   <details class="tips">
     <summary>More tips</summary>
-    <ul>
-      <li><b>The dot shows where your word goes.</b> <b class="with-dot">TEA<span class="slot">·</span></b> means TEA comes first (teacup). <b class="with-dot"><span class="slot">·</span>TEA</b> means your word comes first (green tea).</li>
-      <li><b>Green</b> means solved. <b>Yellow</b> means you used a hint there.</li>
-      <li><b>Any real answer counts.</b> After you finish, the answer review shows how rare each word is. <a href="#" id="helpRarity">Rarity guide</a></li>
-      <li><b>What's a trap?</b> A cell where a tempting word fits, but that word is needed in another cell. Traps are tagged <span class="badge trap">trap</span> in the answer review after you finish.</li>
-      <li><b>Changed your mind?</b> Select a solved cell and tap the trash icon to take its word out and use it somewhere else. It's free.</li>
-      <li><b>Need a nudge?</b> Hint reveals one letter of the selected cell's answer. Each hint uses an attempt.</li>
+    <ul class="tip-list">
+      <li><span class="tip-pic"><span class="slot"></span></span>
+        <div><b>The dot is where your word goes</b>
+        <p><b class="with-dot">TEA<span class="slot">·</span></b> = TEA first (teacup).<br><b class="with-dot"><span class="slot">·</span>TEA</b> = your word first (green tea).</p></div></li>
+      <li><span class="tip-pic"><span class="sw sw-green"></span><span class="sw sw-yellow"></span></span>
+        <div><b>Green or yellow</b>
+        <p>Green is solved. Yellow means you used a hint.</p></div></li>
+      <li><span class="tip-pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v8.5M12 19h.01"/></svg></span>
+        <div><b>Watch for traps</b>
+        <p>A word fits here, but another square needs it more.</p></div></li>
+      <li><span class="tip-pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h8a1.5 1.5 0 0 0 1.5-1.5L18.5 7M9 7V4.5h6V7"/></svg></span>
+        <div><b>Free up a space</b>
+        <p>Tap a solved square, then the trash icon. It doesn't use a heart.</p></div></li>
+      <li><span class="tip-pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17h6M10 20.5h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V17h5.2v-1.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg></span>
+        <div><b>Stuck?</b>
+        <p>Hint shows one letter. It costs one attempt.</p></div></li>
     </ul>
   </details>
 
@@ -2330,7 +2380,7 @@ var OVERLAP_WORDS = {
     WHISTLE: "blower",
     WHITE: "board ~collar ~lie ~noise ~paper wash ~water ~wine ~bread ~chocolate ~flag ~gold ~knight ~meat ~rice ~tie ~pepper ~line head cap ~bean ~magic out ~?oak fish ~onion fly ~cake",
     WHOLE: "~milk ~number sale",
-    WILD: "~card cat fire flower ~goose life ~west ~horse ~dog ~man",
+    WILD: "~card cat fire flower ~goose life ~west ~horse ~dog",
     WILL: "power",
     WIND: "breaker burn ~chime fall mill pipe shield sock storm surf ~tunnel break ~farm ~instrument ~power bag ~?park",
     WINDOW: "~frame ~seat ~box ~cleaner pane ~shade sill ~glass",
@@ -2446,7 +2496,7 @@ var OVERLAP_LOCKED = [
   {"day":"Daily","title":"","note":"","rows":[{"word":"TABLE","dir":"post"},{"word":"PIECE","dir":"post"},{"word":"UNDER","dir":"pre"}],"cols":[{"word":"DEAD","dir":"pre"},{"word":"BOARD","dir":"post"},{"word":"RING","dir":"pre"}],"answers":[["END","CARD","SIDE"],["CENTER","CHESS","MASTER"],["WEIGHT","FLOOR","TONE"]],"generated":true,"date":"2026-12-04","onTarget":true,"locked":true},
   {"day":"Daily","title":"","note":"","rows":[{"word":"FOSTER","dir":"pre"},{"word":"WALL","dir":"post"},{"word":"TREE","dir":"pre"}],"cols":[{"word":"WORK","dir":"post"},{"word":"LAND","dir":"post"},{"word":"BRAIN","dir":"pre"}],"answers":[["HOME","FATHER","CHILD"],["BRICK","DRY","CELL"],["HOUSE","FARM","SURGERY"]],"generated":true,"date":"2026-12-05","onTarget":true,"locked":true},
   {"day":"Daily","title":"","note":"","rows":[{"word":"HIGH","dir":"pre"},{"word":"PARTY","dir":"post"},{"word":"SCHOOL","dir":"post"}],"cols":[{"word":"MUSIC","dir":"post"},{"word":"BLACK","dir":"pre"},{"word":"POST","dir":"pre"}],"answers":[["COUNTRY","SPOT","SEASON"],["WEDDING","TEA","WAR"],["DANCE","ART","GRAD"]],"generated":true,"date":"2026-12-06","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"HOLE","dir":"post"},{"word":"BOAT","dir":"post"},{"word":"DOOR","dir":"post"}],"cols":[{"word":"POOL","dir":"post"},{"word":"WILD","dir":"pre"},{"word":"SEA","dir":"pre"}],"answers":[["SWIMMING","MAN","PORT"],["MOTOR","LIFE","POWER"],["CAR","FIRE","FRONT"]],"generated":true,"date":"2026-12-07","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"COLD","dir":"pre"},{"word":"BOX","dir":"post"},{"word":"BAR","dir":"post"}],"cols":[{"word":"MARKET","dir":"post"},{"word":"HAND","dir":"pre"},{"word":"BAG","dir":"post"}],"answers":[["FISH","CREAM","SHOULDER"],["MONEY","TOOL","GIFT"],["FRUIT","TOWEL","SAND"]],"generated":true,"date":"2026-12-07","onTarget":true,"locked":true},
   {"day":"Daily","title":"","note":"","rows":[{"word":"SHOT","dir":"post"},{"word":"NEWS","dir":"pre"},{"word":"MAKER","dir":"post"}],"cols":[{"word":"POINT","dir":"post"},{"word":"SUN","dir":"pre"},{"word":"TIME","dir":"post"}],"answers":[["GUN","SCREEN","BIG"],["FLASH","ROOM","STORY"],["MATCH","DRESS","PEACE"]],"generated":true,"date":"2026-12-08","onTarget":true,"locked":true},
   {"day":"Daily","title":"","note":"","rows":[{"word":"BANK","dir":"post"},{"word":"WOOD","dir":"post"},{"word":"COURT","dir":"post"}],"cols":[{"word":"DRIVE","dir":"post"},{"word":"LIGHT","dir":"post"},{"word":"BALL","dir":"post"}],"answers":[["BLOOD","FOG","EYE"],["HARD","RED","COTTON"],["FOOD","NIGHT","TENNIS"]],"generated":true,"date":"2026-12-09","onTarget":true,"locked":true},
   {"day":"Daily","title":"","note":"","rows":[{"word":"SWEET","dir":"pre"},{"word":"ROLL","dir":"post"},{"word":"MID","dir":"pre"}],"cols":[{"word":"BREAK","dir":"post"},{"word":"HOT","dir":"pre"},{"word":"BRUSH","dir":"post"}],"answers":[["HEART","POTATO","TOOTH"],["COFFEE","SPRING","TOILET"],["SUMMER","LINE","AIR"]],"generated":true,"date":"2026-12-10","onTarget":true,"locked":true},
@@ -2470,7 +2520,7 @@ var OVERLAP_LOCKED = [
   {"day":"Daily","title":"","note":"","rows":[{"word":"ICE","dir":"pre"},{"word":"HOLDER","dir":"post"},{"word":"SILVER","dir":"pre"}],"cols":[{"word":"STICK","dir":"post"},{"word":"TEA","dir":"pre"},{"word":"COFFEE","dir":"pre"}],"answers":[["HOCKEY","TRAY","MAKER"],["CANDLE","POT","CUP"],["FISH","SPOON","BAR"]],"generated":true,"date":"2026-12-28","onTarget":true,"locked":true},
   {"day":"Daily","title":"","note":"","rows":[{"word":"GOLD","dir":"pre"},{"word":"WATER","dir":"post"},{"word":"TRUCK","dir":"post"}],"cols":[{"word":"SEA","dir":"pre"},{"word":"LIGHT","dir":"post"},{"word":"BIN","dir":"post"}],"answers":[["MINE","STAR","DUST"],["SALT","SOFT","WASTE"],["FOOD","FIRE","TRASH"]],"generated":true,"date":"2026-12-29","onTarget":true,"locked":true},
   {"day":"Daily","title":"","note":"","rows":[{"word":"TABLE","dir":"post"},{"word":"SHORT","dir":"pre"},{"word":"NAME","dir":"post"}],"cols":[{"word":"FREE","dir":"pre"},{"word":"BACK","dir":"pre"},{"word":"KNIFE","dir":"post"}],"answers":[["TIME","SIDE","KITCHEN"],["RANGE","STORY","BREAD"],["TRADE","STAGE","PEN"]],"generated":true,"date":"2026-12-30","onTarget":true,"locked":true},
-  {"day":"Daily","title":"","note":"","rows":[{"word":"AGE","dir":"post"},{"word":"OFFICE","dir":"post"},{"word":"CARD","dir":"post"}],"cols":[{"word":"MAN","dir":"post"},{"word":"BOOTH","dir":"post"},{"word":"SAND","dir":"pre"}],"answers":[["IRON","VOTING","STONE"],["POST","TICKET","BOX"],["WILD","PHONE","BANK"]],"generated":true,"date":"2026-12-31","onTarget":true,"locked":true},
+  {"day":"Daily","title":"","note":"","rows":[{"word":"PAPER","dir":"pre"},{"word":"STORM","dir":"post"},{"word":"MARK","dir":"post"}],"cols":[{"word":"BOX","dir":"post"},{"word":"CROSS","dir":"pre"},{"word":"STONE","dir":"post"}],"answers":[["MONEY","CUT","MILL"],["SAND","WIND","HAIL"],["POST","CHECK","BIRTH"]],"generated":true,"date":"2026-12-31","onTarget":true,"locked":true},
   {"day":"Daily","title":"","note":"","rows":[{"word":"BAND","dir":"post"},{"word":"BLUE","dir":"pre"},{"word":"DAY","dir":"post"}],"cols":[{"word":"SCHOOL","dir":"pre"},{"word":"BOOTS","dir":"post"},{"word":"SONG","dir":"post"}],"answers":[["BOY","RUBBER","COUNTRY"],["BELL","MOON","BIRD"],["WEEK","SNOW","WEDDING"]],"generated":true,"date":"2027-01-01","onTarget":true,"locked":true},
   {"day":"Daily","title":"","note":"","rows":[{"word":"STAND","dir":"post"},{"word":"NOTE","dir":"post"},{"word":"SMOKE","dir":"pre"}],"cols":[{"word":"MASTER","dir":"post"},{"word":"WORK","dir":"post"},{"word":"TURN","dir":"pre"}],"answers":[["GRAND","NIGHT","COAT"],["QUARTER","FOOT","KEY"],["RING","HOUSE","SIGNAL"]],"generated":true,"date":"2027-01-02","onTarget":true,"locked":true},
   {"day":"Daily","title":"","note":"","rows":[{"word":"PEPPER","dir":"post"},{"word":"BOAT","dir":"post"},{"word":"GAME","dir":"post"}],"cols":[{"word":"HORN","dir":"post"},{"word":"LINE","dir":"post"},{"word":"SHOT","dir":"post"}],"answers":[["GREEN","RED","HOT"],["LONG","FISHING","GUN"],["BIG","PARTY","PASSING"]],"generated":true,"date":"2027-01-03","onTarget":true,"locked":true},
@@ -2523,7 +2573,6 @@ var OVERLAP_LOCKED = [
 //   1. Word index        build() turns words.js into fast lookups
 //   2. Lookups           compound(), candidates()
 //   3. Puzzle analysis   analyse(): solutions, one-answer cells, traps
-//   4. Rarity            rarity(): how unexpected an answer is
 //   5. Daily generator   generate(): the grid for a date
 var OverlapEngine = (function () {
 
@@ -2699,27 +2748,6 @@ var OverlapEngine = (function () {
   }
 
   // ---------------------------------------------------------------------------
-  // 4. Rarity
-  // ---------------------------------------------------------------------------
-  // An estimate until there's real player data (then: the share of players who gave this answer).
-
-  const RARITY_TIERS = [
-    { id: "common",   label: "Common",     desc: "The intended answer. Most players find this one." },
-    { id: "uncommon", label: "Uncommon",   desc: "Another answer that works. An everyday word that fits lots of headers." },
-    { id: "rare",     label: "Rare",       desc: "A less obvious word that still makes two everyday compounds." },
-    { id: "ultra",    label: "Ultra rare", desc: "A deep cut. At least one side is an unusual compound." }
-  ];
-  const EVERYDAY_PAIRINGS = 8; // a word that pairs with this many headers or more counts as "everyday"
-
-  // The rarity tier id of `word` in a cell whose intended answer is `keyWord`.
-  function rarity(rowHeader, colHeader, word, keyWord) {
-    const W = norm(word);
-    if (W === norm(keyWord)) return "common";
-    if (!isCommon(rowHeader, W) || !isCommon(colHeader, W)) return "ultra";
-    return (pairings[W] || 0) >= EVERYDAY_PAIRINGS ? "uncommon" : "rare";
-  }
-
-  // ---------------------------------------------------------------------------
   // 5. Daily generator
   // ---------------------------------------------------------------------------
   // Everything random below comes from a number sequence seeded by the date, so the same
@@ -2889,7 +2917,6 @@ var OverlapEngine = (function () {
     build, norm,
     compound, isCommon, candidates,
     analyse,
-    rarity, rarityTiers: RARITY_TIERS,
     generate, tiers: TIERS
   };
 })();
@@ -3028,9 +3055,6 @@ var OverlapState = (function () {
     function analysis() { return cachedAnalysis || (cachedAnalysis = Engine.analyse(puzzle, 20000)); }
     const isOnlyAnswer = (i) => analysis().cells[i].cands.length === 1;
 
-    // Rarity of the word placed in a cell (or of `word` there).
-    function rarityOf(i, word) { return Engine.rarity(rowHeader(i), colHeader(i), word || progress.cells[i].word, keyAnswer(i)); }
-    function rarityLabel(id) { return Engine.rarityTiers.find((tier) => tier.id === id).label; }
 
     // Before a correct word goes into cell `at`, check every other open cell could still be
     // filled with its own different word. Returns null if it's fine, or { cell, only } naming
@@ -3075,7 +3099,7 @@ var OverlapState = (function () {
     //   { type: "used", word, cell, onlyAnswer }       already placed in `cell`: free
     //   { type: "retried", word }                      already missed in this cell: free
     //   { type: "stranded", word, only }               right, but another cell needs it: free
-    //   { type: "hit", word, compounds, rarity, over } placed: free
+    //   { type: "hit", word, compounds, over } placed: free
     //   { type: "miss", word, rowWorks, colWorks, over } wrong: uses an attempt
     function guess(at, rawWord) {
       const word = Engine.norm(rawWord);
@@ -3099,7 +3123,7 @@ var OverlapState = (function () {
       if (correct) {
         cell.word = word;
         if (isWon()) progress.over = true;
-        outcome = { type: "hit", word, compounds: [withRow, withCol], rarity: rarityOf(at) };
+        outcome = { type: "hit", word, compounds: [withRow, withCol] };
       } else {
         cell.misses.push(word);
         progress.missCount++;
@@ -3196,7 +3220,7 @@ var OverlapState = (function () {
       ATTEMPTS, puzzle, progress, rowCount, colCount,
       // cells
       rowHeader, colHeader, keyAnswer, keyIndexOf, cellName, compounds, cell: (i) => progress.cells[i],
-      whereUsed, isOnlyAnswer, analysis, rarityOf, rarityLabel, wouldStrand,
+      whereUsed, isOnlyAnswer, analysis, wouldStrand,
       // game
       cellCount, attemptsUsed, attemptsLeft, solvedCount, isOver, isWon, usedHint, tick, result,
       // moves
@@ -3413,7 +3437,7 @@ var OverlapDictionary = (function () {
 //    5. Drawing the page   hearts, timer, grid, typing, feedback
 //    6. Results            end-of-game panel, answer review, sharing, countdown
 //    7. Stats
-//    8. Dialogs and theme  how to play, rarity guide, definitions, light / dark
+//    8. Dialogs and theme  how to play, definitions, light / dark
 //    9. Admin mode         browse dates, show answers
 //   10. Wiring             connect buttons and keys to the functions above
 //   11. Start
@@ -3474,14 +3498,18 @@ var OverlapDictionary = (function () {
 
   let game;                 // OverlapState for the puzzle on screen
   let selected = null;      // number of the selected cell, or null
+  let drafts = {};          // words typed but not guessed yet, by cell number. They stay in their cell.
   const admin = { on: false, showAnswers: false, peekCell: null };
 
   const progressKey = () => State.storageKey(shownIso, game.puzzle);
   const saveProgress = () => Store.save(progressKey(), game.progress);
+  const draftsKey = () => progressKey() + ":drafts";
+  const saveDrafts = () => Store.save(draftsKey(), drafts);
 
   function openPuzzle(puzzle) {
     game = State.create(Engine, puzzle, Store.load(State.storageKey(shownIso, puzzle), null));
     selected = null;
+    drafts = Store.load(draftsKey(), {}) || {};
     heartsShown = null;
     if (admin.peekCell != null) { admin.peekCell = null; $("peek").hidden = true; }
     renderAll();
@@ -3493,14 +3521,20 @@ var OverlapDictionary = (function () {
   // ---------------------------------------------------------------------------
 
   const focusInput = () => $("input").focus({ preventScroll: true });
-  const clearInput = () => { $("input").value = ""; };
+  // After a guess: empty the box and forget this cell's draft.
+  const clearInput = () => {
+    $("input").value = "";
+    if (selected !== null && drafts[selected]) { delete drafts[selected]; saveDrafts(); }
+  };
+  // Moving to a cell: put back whatever was typed there before.
+  const loadDraft = () => { $("input").value = selected === null ? "" : drafts[selected] || ""; };
 
   function select(i) {
     if (game.isOver()) return;
     if (i === selected && !game.cell(i).word) return focusInput(); // same empty cell: keep what is typed
     selected = i;
     setMessage("", "");
-    clearInput();
+    loadDraft();
     renderGrid(); renderEntry();
     if (!game.cell(i).word) focusInput();
   }
@@ -3508,7 +3542,7 @@ var OverlapDictionary = (function () {
   // Select the first unsolved cell at or after `from`, wrapping around.
   function selectFirstOpen(from) {
     selected = game.firstOpen(from);
-    clearInput();
+    loadDraft();
     if (selected !== null) renderGrid();
     renderEntry();
   }
@@ -3553,7 +3587,7 @@ var OverlapDictionary = (function () {
         return;
 
       case "hit":
-        setMessage(`✓ ${outcome.compounds[0]} + ${outcome.compounds[1]} · ${game.rarityLabel(outcome.rarity)}`, "good");
+        setMessage(`✓ ${outcome.compounds[0]} + ${outcome.compounds[1]}`, "good");
         break;
 
       case "miss": {
@@ -3609,6 +3643,7 @@ var OverlapDictionary = (function () {
 
   function resetPuzzle() {
     Store.forget(progressKey());
+    Store.forget(draftsKey());
     openPuzzle(game.puzzle);
     toast("Puzzle reset");
   }
@@ -3712,6 +3747,12 @@ var OverlapDictionary = (function () {
       inner = wordHTML(i, game.keyAnswer(i));
     } else {
       inner = marks;
+      // A word typed here earlier but not guessed yet: shown faintly until the player comes back.
+      const draft = selected === i ? "" : Engine.norm(drafts[i] || "");
+      if (draft) {
+        classes.push("drafted");
+        inner += `<div class="w draft${draft.length >= 10 ? " long" : ""}" style="--n:${draft.length}">${draft}</div>`;
+      }
     }
 
     if (selected === i) classes.push("sel");
@@ -3722,7 +3763,8 @@ var OverlapDictionary = (function () {
       inner += `<span class="cell-trash" data-takeout="${i}" role="button" aria-label="Take out ${cell.word}" title="Take out ${cell.word}">${TRASH_ICON}</span>`;
     }
 
-    const label = game.cellName(i) + (cell.word ? `, solved: ${cell.word}${game.usedHint(i) ? ", with a hint" : ""}` : ", empty");
+    const label = game.cellName(i) + (cell.word ? `, solved: ${cell.word}${game.usedHint(i) ? ", with a hint" : ""}`
+      : drafts[i] ? `, typed ${Engine.norm(drafts[i])}, not guessed` : ", empty");
     return `<button class="${classes.join(" ")}" data-i="${i}" role="gridcell" aria-label="${label}"` +
       `${over ? " disabled" : ""}>${inner}</button>`;
   }
@@ -3860,7 +3902,6 @@ var OverlapDictionary = (function () {
   }
 
   const badge = (kind, text, title) => `<span class="badge ${kind}"${title ? ` title="${title}"` : ""}>${text}</span>`;
-  const rarityBadge = (id) => badge("rar rar-" + id, game.rarityLabel(id));
 
   // One line of the answer review: what the player wrote, the key, and what else would have worked.
   function reviewRowHTML(cell, i) {
@@ -3868,7 +3909,7 @@ var OverlapDictionary = (function () {
     const trapWords = [...new Set(game.analysis().traps.filter((t) => t.r === cell.r && t.c === cell.c).map((t) => t.word))];
     const others = cell.cands.filter((word) => word !== mine && word !== intended && !trapWords.includes(word));
 
-    const badges = (mine ? rarityBadge(game.rarityOf(i)) : badge("miss", "unsolved")) +
+    const badges = (mine ? "" : badge("miss", "unsolved")) +
       (cell.cands.length === 1 ? badge("only", "only answer") : "") +
       (trapWords.length ? badge("trap", "trap", "Trap: a word that fits here is needed in another cell") : "");
     // Unsolved cells show the key answer itself; solved-with-another-word cells note the key.
@@ -3983,21 +4024,6 @@ var OverlapDictionary = (function () {
 
   function openStats() { $("statsBody").innerHTML = statsHTML(); $("statsDialog").showModal(); }
 
-  // Shown in the rarity guide: [answer, compound with one header, compound with the other]
-  const RARITY_EXAMPLES = {
-    common: ["LIGHT", "firelight", "sunlight"], uncommon: ["SIDE", "fireside", "backside"],
-    rare: ["PRINT", "footprint", "handprint"], ultra: ["FALL", "snowfall", "starfall"]
-  };
-
-  function openRarityGuide() {
-    $("tierList").innerHTML = Engine.rarityTiers.map((tier) => {
-      const [answer, first, second] = RARITY_EXAMPLES[tier.id];
-      return `<div class="tier rar-${tier.id}">` +
-        `<div class="mini"><b>${answer}</b><span>${first}<br>${second}</span></div>` +
-        `<div><h3>${tier.label}</h3><p>${tier.desc}</p></div></div>`;
-    }).join("");
-    $("rarityGuide").showModal();
-  }
 
   // The dictionary popup for a word in cell i: both of its compounds.
   // Definitions come from outside, so they are only ever inserted as plain text.
@@ -4156,7 +4182,6 @@ var OverlapDictionary = (function () {
         const [withRow, withCol] = game.compounds(i, word);
         return `<li class="${isKey ? "is-key" : ""}"><span class="pw">${word}</span>` +
           `<span class="pc">${withRow} · ${withCol}</span>` +
-          rarityBadge(game.rarityOf(i, word)) +
           (!isKey && neededAt >= 0 ? badge("trap", "needed in " + game.cellName(neededAt)) : "") + "</li>";
       }).join("") + "</ul>";
     $("peek").hidden = false;
@@ -4220,7 +4245,14 @@ var OverlapDictionary = (function () {
   // The typing
   $("form").addEventListener("submit", (e) => { e.preventDefault(); guess(); });
   $("hintBtn").onclick = useHint;
-  $("input").addEventListener("input", () => { setMessage("", ""); renderEntry(); });
+  $("input").addEventListener("input", () => {
+    if (selected !== null && !game.cell(selected).word) {
+      const text = $("input").value;
+      if (text) drafts[selected] = text; else delete drafts[selected];
+      saveDrafts();
+    }
+    setMessage("", ""); renderEntry();
+  });
   $("input").addEventListener("keydown", (e) => {
     // Up and down always move between cells. Left and right only do when nothing is typed.
     const steps = { ArrowUp: [-1, 0], ArrowDown: [1, 0] };
@@ -4259,7 +4291,7 @@ var OverlapDictionary = (function () {
   $("menuArchive").onclick = menuThen(openArchive);
   $("menuStats").onclick = menuThen(openStats);
   $("menuHelp").onclick = menuThen(() => $("helpBtn").click());
-  $("menuMaker").onclick = () => setTimeout(() => setMenu(false), 0);   // a link to rdchong.com in a new tab; close the menu after the tab opens
+  $("menuMaker").onclick = menuThen(() => $("maker").showModal());   // a card with links to rdchong.com and LinkedIn
   $("archiveBody").addEventListener("click", (e) => {
     const day = e.target.closest("[data-day]");
     if (!day) return;
@@ -4267,8 +4299,6 @@ var OverlapDictionary = (function () {
     goToDate(day.dataset.day);
   });
   $("helpBtn").onclick = () => $("help").showModal();
-  // About the maker
-  $("helpRarity").onclick = (e) => { e.preventDefault(); $("help").close(); openRarityGuide(); };
   document.querySelectorAll("[data-close]").forEach((button) => {
     button.onclick = () => button.closest("dialog").close();
   });

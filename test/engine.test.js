@@ -34,12 +34,6 @@ test("candidates are the words that fit both headers", () => {
   assert.deepEqual(plain(E.candidates(pre("FIRE"), pre("ZZZ"))), []);
 });
 
-test("rarity: the intended answer is always common", () => {
-  assert.equal(E.rarity(pre("FIRE"), pre("SUN"), "LIGHT", "LIGHT"), "common");
-  const ids = plain(E.rarityTiers.map((t) => t.id));
-  assert.deepEqual(ids, ["common", "uncommon", "rare", "ultra"]);
-});
-
 test("analyse flags a broken answer key", () => {
   const broken = { rows: [pre("FIRE")], cols: [pre("SUN")], answers: [["ZZZ"]] };
   const a = E.analyse(broken, 100);
