@@ -175,6 +175,20 @@ h1 .join { color: var(--pink); font-size: 0.3em; margin: 0 0.08em; top: -0.9em; 
 @keyframes pop { 50% { transform: scale(1.06) } }
 .pop { animation: pop .25s; }
 
+/* End of a game. Lost: the missed answers flip in one by one. Won: the solved cells hop in a wave.
+   Then the results card rises in. (--i is the cell's number, for the stagger.) */
+@keyframes reveal { from { opacity: 0; transform: perspective(300px) rotateX(80deg); } to { opacity: 1; transform: none; } }
+.grid.ending .cell.revealed { opacity: 0; }
+.grid.lost .cell.revealed { animation: reveal .45s both; animation-delay: calc(var(--i) * 80ms); }
+@keyframes hop { 40% { transform: translateY(-8px) scale(1.04); } 70% { transform: translateY(1px); } }
+.grid.won .cell.solved { animation: hop .5s both; animation-delay: calc(var(--i) * 60ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.results.enter { animation: rise .5s .35s both; }
+.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 50; }
+@media (prefers-reduced-motion: reduce) {
+  .grid.lost .cell.revealed, .grid.won .cell.solved, .results.enter { animation: none; }
+}
+
 /* 4×4 grid: less room, so smaller headers and no compounds under the word */
 .grid.n4 .hdr { --max: 12px; --room: 14cqw; }
 .grid.n4 .hdr.long { --max: 10.5px; }

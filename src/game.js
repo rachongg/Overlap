@@ -183,7 +183,7 @@
 
     saveProgress();
     clearInput();
-    if (outcome.over) return showGameOver();
+    if (outcome.over) return showGameOver(at);
 
     renderStatus();
     if (outcome.type === "hit") {
@@ -216,10 +216,65 @@
     setMessage(`${word} taken out. You can use it somewhere else.`, "info");
   }
 
-  function showGameOver() {
+  // The end of a game, in three beats: the last move lands (heart empties, the cell shakes or pops),
+  // then the board reacts (missed answers flip in one by one, or solved cells hop and confetti bursts),
+  // then the results card rises in and the page scrolls to it. Reduced motion: straight to the results.
+  // Sends an event to Google Analytics (the tag is in index.html). Does nothing if it's blocked.
+  const track = (name, params) => { try { window.gtag && window.gtag("event", name, params); } catch (e) {} };
+
+  function showGameOver(at) {
+    const won = game.isWon();
+    track("game_end", { result: won ? "won" : "lost", puzzle_date: game.puzzle.date });
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     selected = null;
-    renderAll();
-    $("results").scrollIntoView({ behavior: "smooth", block: "start" });
+    $("input").blur();
+    $("grid").classList.toggle("ending", !won && !calm);   // keeps the missed answers hidden until they flip in
+    renderStatus(); renderEntry(); renderGrid();
+    animate(at, won ? "pop" : "shake");
+
+    setTimeout(() => {
+      const grid = $("grid"), results = $("results");
+      grid.classList.remove("ending");
+      grid.classList.add(won ? "won" : "lost");
+      results.classList.add("enter");
+      renderAll();
+      if (won && !calm) confetti();
+      setTimeout(() => results.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" }), calm ? 0 : won ? 1000 : 1300);
+      setTimeout(() => { grid.classList.remove("won", "lost"); results.classList.remove("enter"); }, 3000);
+    }, calm ? 0 : won ? 400 : 750);
+  }
+
+  // A burst of confetti in the game's colors, drawn on a canvas over the page, gone after a few seconds.
+  function confetti() {
+    const canvas = document.createElement("canvas");
+    canvas.className = "confetti";
+    document.body.append(canvas);
+    const ctx = canvas.getContext("2d"), dpr = window.devicePixelRatio || 1;
+    const w = canvas.width = innerWidth * dpr, h = canvas.height = innerHeight * dpr;
+    const css = getComputedStyle(document.documentElement);
+    const colors = ["--pink", "--rc-bd", "--rx-bd", "--typed", "--ink"].map((v) => css.getPropertyValue(v).trim() || "#E784A8");
+    const boardBox = $("grid").getBoundingClientRect();
+    const fromX = (boardBox.left + boardBox.width / 2) * dpr, fromY = (boardBox.top + boardBox.height / 3) * dpr;
+    const bits = Array.from({ length: 160 }, () => {
+      const angle = -Math.PI / 2 + (Math.random() - .5) * Math.PI * 1.1, speed = (6 + Math.random() * 10) * dpr;
+      return { x: fromX, y: fromY, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, spin: Math.random() * 6,
+        turn: (Math.random() - .5) * .3, size: (5 + Math.random() * 6) * dpr, color: colors[Math.floor(Math.random() * colors.length)],
+        round: Math.random() < .3 };
+    });
+    const start = performance.now();
+    (function frame(now) {
+      const t = now - start;
+      ctx.clearRect(0, 0, w, h);
+      ctx.globalAlpha = Math.max(0, Math.min(1, (3200 - t) / 800));
+      bits.forEach((b) => {
+        b.vy += .32 * dpr; b.vx *= .985; b.vy *= .985; b.x += b.vx; b.y += b.vy; b.spin += b.turn;
+        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.spin); ctx.fillStyle = b.color;
+        if (b.round) { ctx.beginPath(); ctx.arc(0, 0, b.size / 2.4, 0, Math.PI * 2); ctx.fill(); }
+        else ctx.fillRect(-b.size / 2, -b.size / 4, b.size, b.size / 2 * Math.abs(Math.cos(b.spin)) + 1);
+        ctx.restore();
+      });
+      if (t < 3200) requestAnimationFrame(frame); else canvas.remove();
+    })(start);
   }
 
   function resetPuzzle() {
@@ -346,7 +401,7 @@
 
     const label = game.cellName(i) + (cell.word ? `, solved: ${cell.word}${game.usedHint(i) ? ", with a hint" : ""}`
       : drafts[i] ? `, typed ${Engine.norm(drafts[i])}, not guessed` : ", empty");
-    return `<button class="${classes.join(" ")}" data-i="${i}" role="gridcell" aria-label="${label}"` +
+    return `<button class="${classes.join(" ")}" data-i="${i}" style="--i:${i}" role="gridcell" aria-label="${label}"` +
       `${over ? " disabled" : ""}>${inner}</button>`;
   }
 
@@ -474,7 +529,7 @@
       (isPreview() ? "" : `<div class="stats-block"><h3>Your stats</h3>${statsHTML()}</div>`) +
       reviewHTML();
 
-    $("copyBtn").onclick = copyShareText;
+    $("copyBtn").onclick = () => { track("copy_result", { puzzle_date: game.puzzle.date }); copyShareText(); };
     box.onclick = (e) => {
       const btn = e.target.closest("[data-def]");
       if (btn) showDefinitions(+btn.dataset.def, btn.dataset.word);
@@ -888,7 +943,8 @@
   $("menuArchive").onclick = menuThen(openArchive);
   $("menuStats").onclick = menuThen(openStats);
   $("menuHelp").onclick = menuThen(() => $("helpBtn").click());
-  $("menuMaker").onclick = menuThen(() => $("maker").showModal());   // a card with links to rdchong.com and LinkedIn
+  $("menuMaker").onclick = menuThen(() => { track("maker_open"); $("maker").showModal(); });
+  document.querySelectorAll(".maker-link").forEach((a) => a.addEventListener("click", () => track("maker_link", { link: a.classList.contains("li") ? "linkedin" : "website" })));   // a card with links to rdchong.com and LinkedIn
   $("archiveBody").addEventListener("click", (e) => {
     const day = e.target.closest("[data-day]");
     if (!day) return;

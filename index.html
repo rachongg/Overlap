@@ -1,6 +1,17 @@
 <!doctype html>
 <html lang="en">
 <head>
+<!-- Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-FML3ZXWSYW"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FML3ZXWSYW');
+</script>
+<!-- Vercel Web Analytics (only works on the live Vercel site) -->
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
@@ -13,7 +24,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="src/styles.css?v=e6ba6226">
+<link rel="stylesheet" href="src/styles.css?v=7a5a6500">
 </head>
 <body>
 <main class="game">
@@ -210,15 +221,15 @@
 <div class="toast" id="toast"></div>
 
 <!-- Scripts, in the order they depend on each other. Run node tools/bundle.js after changing any of them. -->
-<script src="data/words.js?v=04d974d6"></script>    <!-- data:  the compound list -->
+<script src="data/words.js?v=73794a31"></script>    <!-- data:  the compound list -->
 <script src="data/puzzles.js?v=4ff9f812"></script>  <!-- data:  hand-written puzzles -->
-<script src="data/locked.js?v=dd20e720"></script>   <!-- data:  generated puzzles locked to dates -->
+<script src="data/locked.js?v=8618405a"></script>   <!-- data:  generated puzzles locked to dates -->
 <script src="src/engine.js?v=8fc5272c"></script>   <!-- rules: checking answers, analysing and generating puzzles -->
 <script src="src/dates.js?v=802dafde"></script>        <!-- model: ISO date helpers -->
 <script src="src/state.js?v=07a1dffb"></script>        <!-- model: one game — guesses, hints, attempts -->
 <script src="src/stats.js?v=158f2ba9"></script>        <!-- model: streaks and the words-found chart -->
 <script src="src/storage.js?v=54df2742"></script>      <!-- io:    localStorage -->
 <script src="src/dictionary.js?v=cf265f64"></script>   <!-- io:    Wiktionary lookups -->
-<script src="src/game.js?v=d75f0c5c"></script>         <!-- page:  drawing, clicks and keys -->
+<script src="src/game.js?v=a80d3f1e"></script>         <!-- page:  drawing, clicks and keys -->
 </body>
 </html>
