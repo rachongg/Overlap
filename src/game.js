@@ -254,9 +254,12 @@
     const css = getComputedStyle(document.documentElement);
     const colors = ["--pink", "--rc-bd", "--rx-bd", "--typed", "--ink"].map((v) => css.getPropertyValue(v).trim() || "#E784A8");
     const boardBox = $("grid").getBoundingClientRect();
-    const fromX = (boardBox.left + boardBox.width / 2) * dpr, fromY = (boardBox.top + boardBox.height / 3) * dpr;
-    const bits = Array.from({ length: 160 }, () => {
-      const angle = -Math.PI / 2 + (Math.random() - .5) * Math.PI * 1.1, speed = (6 + Math.random() * 10) * dpr;
+    // Two bursts, one from each side of the board, shooting up and in toward the middle.
+    const fromY = (boardBox.top + boardBox.height * .6) * dpr;
+    const bits = Array.from({ length: 160 }, (_, n) => {
+      const left = n % 2 === 0, side = left ? 1 : -1;
+      const fromX = (left ? boardBox.left : boardBox.right) * dpr;
+      const angle = -Math.PI / 2 + side * (.35 + Math.random() * .5), speed = (8 + Math.random() * 10) * dpr;
       return { x: fromX, y: fromY, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, spin: Math.random() * 6,
         turn: (Math.random() - .5) * .3, size: (5 + Math.random() * 6) * dpr, color: colors[Math.floor(Math.random() * colors.length)],
         round: Math.random() < .3 };
