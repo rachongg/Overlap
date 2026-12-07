@@ -472,7 +472,7 @@
       '<div class="row-btns"><button class="primary" id="copyBtn">Copy result</button></div>' +
       '<div class="countdown" id="countdown"></div>' +
       (isPreview() ? "" : `<div class="stats-block"><h3>Your stats</h3>${statsHTML()}</div>`) +
-      `<div class="review"><h3>Answer review</h3>${game.analysis().cells.map(reviewRowHTML).join("")}</div>`;
+      reviewHTML();
 
     $("copyBtn").onclick = copyShareText;
     box.onclick = (e) => {
@@ -482,39 +482,50 @@
     startCountdown();
   }
 
+  // The answer review: one simple row per cell. Tap the book (or any word) for definitions.
+  const reviewHTML = () =>
+    `<div class="review"><h3>Answer review</h3>${game.analysis().cells.map(reviewRowHTML).join("")}</div>`;
+
   const badge = (kind, text, title) => `<span class="badge ${kind}"${title ? ` title="${title}"` : ""}>${text}</span>`;
 
-  // One line of the answer review: what the player wrote, the key, and what else would have worked.
+  // One row of the answer review: a colored dot (solved, hint, missed), the word and its cell,
+  // then at most two quiet lines: other words that fit, and any trap.
+  const BOOK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M3 6c2.8-1.4 5.8-1.4 9 .8 3.2-2.2 6.2-2.2 9-.8v12.5c-2.8-1.4-5.8-1.4-9 .8-3.2-2.2-6.2-2.2-9-.8z"/><path d="M12 6.8v12.5"/></svg>';
+
+  // The two compounds a word makes in cell i, with the word itself underlined: HORSE<u>SHOE</u> · SNOW<u>SHOE</u>.
+  function compoundsHTML(i, word) {
+    const lower = word.toLowerCase();
+    return [game.rowHeader(i), game.colHeader(i)].map((header) => {
+      const text = Engine.compound(header, word);
+      if (!text) return "";
+      const at = header.dir === "pre" ? text.lastIndexOf(lower) : text.indexOf(lower);
+      return at < 0 ? text : `${text.slice(0, at)}<u>${text.slice(at, at + lower.length)}</u>${text.slice(at + lower.length)}`;
+    }).filter(Boolean).join('<span class="sep"> · </span>');
+  }
+
   function reviewRowHTML(cell, i) {
-    const mine = game.cell(i).word, intended = game.keyAnswer(i);
+    const mine = game.cell(i).word, intended = game.keyAnswer(i), shown = mine || intended;
+    const state = !mine ? "missed" : game.usedHint(i) ? "hinted" : "solved";
     const trapWords = [...new Set(game.analysis().traps.filter((t) => t.r === cell.r && t.c === cell.c).map((t) => t.word))];
     const others = cell.cands.filter((word) => word !== mine && word !== intended && !trapWords.includes(word));
 
-    const badges = (mine ? "" : badge("miss", "unsolved")) +
-      (cell.cands.length === 1 ? badge("only", "only answer") : "") +
-      (trapWords.length ? badge("trap", "trap", "Trap: a word that fits here is needed in another cell") : "");
-    // Unsolved cells show the key answer itself; solved-with-another-word cells note the key.
-    const keyNote = mine && mine !== intended ? ` <span class="key-note">(key: ${intended})</span>` : "";
-
-    // A word chip; tapping it shows that word's two compounds in the dictionary.
-    const SEP = '<span class="sep">,</span>';
-    const chip = (word, note) => `<button class="chip" data-def="${i}" data-word="${word}" title="Definitions">` +
-      `${word}${note ? `<small>(${note})</small>` : ""}</button>`;
-    const chipList = (label, chips) => chips ? `<div class="chips"><span class="chips-label">${label}</span>${chips}</div>` : "";
-
-    // Words that fit here too, but the key needs them in another cell (answers can't repeat).
-    const elsewhere = trapWords.map((word) => {
+    // A word you can tap to see its two compounds in the dictionary.
+    const chip = (word) => `<button class="chip" data-def="${i}" data-word="${word}">${word}</button>`;
+    const lines = [];
+    if (mine && mine !== intended) lines.push(`Key answer: ${chip(intended)}`);
+    if (others.length) lines.push(`Also works: ${others.map(chip).join(", ")}`);
+    trapWords.forEach((word) => {
       const j = game.keyIndexOf(word);
-      return j < 0 ? "" : chip(word, (game.isOnlyAnswer(j) ? "only answer for " : "for ") + game.cellName(j));
-    }).filter(Boolean).join(SEP);
+      if (j >= 0) lines.push(`${chip(word)} fits too, but it's needed for <span class="k">${compoundsHTML(j, word)}</span>`);
+    });
+    const tag = !mine ? '<span class="rv-tag missed">missed</span>'
+      : trapWords.length ? '<span class="rv-tag trap">trap</span>' : "";
 
-    const shown = mine || intended;
-    return `<div class="rv"><div class="rv-head"><div><span class="k">${game.cellName(i)}</span>` +
-      `<span class="ans">${shown}</span>${keyNote}${badges}</div>` +
-      `<button class="defbtn" data-def="${i}" data-word="${shown}">📖 Define</button></div>` +
-      chipList("Also works here:", others.map((w) => chip(w)).join(SEP)) +
-      chipList("Needed elsewhere:", elsewhere) +
-      "</div>";
+    return `<div class="rv ${state}"><span class="rv-dot" aria-hidden="true"></span><div class="rv-main">` +
+      `<div class="rv-top"><span class="ans">${shown}</span><span class="k">${compoundsHTML(i, shown)}</span>${tag}</div>` +
+      lines.map((l) => `<div class="rv-line">${l}</div>`).join("") +
+      `</div><button class="rv-def" data-def="${i}" data-word="${shown}" aria-label="Definitions for ${shown}" title="Definitions">${BOOK_ICON}</button></div>`;
   }
 
   // The share text on screen: same as what gets copied, minus the game's name (it's already
@@ -612,7 +623,10 @@
     const body = $("defBody");
     body.textContent = "";
     $("defTitle").textContent = word;
-    game.compounds(i, word).filter(Boolean).forEach((term) => {
+    [game.rowHeader(i), game.colHeader(i)].forEach((header) => {
+      const term = Engine.compound(header, word);
+      if (!term) return;
+      const last = header.dir === "pre" ? word : header.word;   // the compound's last part, if it has no page
       const text = el("div", "def-text", "Looking it up…");
       const link = el("a", null, "Wiktionary ↗");
       link.href = Dictionary.pageUrl(term); link.target = "_blank"; link.rel = "noopener";
@@ -620,11 +634,13 @@
       block.append(el("h3", null, term), text, link);
       body.append(block);
 
-      Dictionary.lookUp(term).then((entry) => {
+      Dictionary.lookUp(term, last).then((entry) => {
         text.textContent = "";
         if (!entry) { text.textContent = "No dictionary entry found."; return; }
         if (entry.error) { text.textContent = "Couldn't reach the dictionary just now. Close this and try again in a moment."; return; }
         if (entry.via) text.append(el("div", "def-via", `Also written “${entry.via}”`));
+        if (entry.pluralOf) text.append(el("div", "def-via", `Plural of “${entry.pluralOf}”`));
+        if (entry.partOf) text.append(el("div", "def-via", `No entry for “${term}” yet, so here's “${entry.partOf}”`));
         entry.senses.forEach((sense) => {
           const line = el("p");
           if (sense.pos) line.append(el("i", null, sense.pos.toLowerCase() + " "));

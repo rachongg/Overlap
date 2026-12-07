@@ -15,12 +15,12 @@ How the game behaves for players, as currently built. For how the code implement
 - **Answers can't be repeated.** Typing a word that's already placed costs nothing; the message says where it is, and whether a cell needs it as its only answer.
 - **A word only goes where it can.** If a word is the only answer for a cell, it can't be placed anywhere else. More generally, a correct word is refused if placing it would leave any other cell with no possible answer.
   The player is told why (*"FALL works here (snowfall, waterfall), but it can't be used here. It's the only answer for RAIN × FOOT."*) and doesn't use an attempt. So the puzzle can never reach a dead end.
-  The answer review tags "only answer" cells and explains each trap ("FALL also fits here, but it's the only answer for RAIN × FOOT").
+  The answer review lists every cell with a dot (green solved, yellow hint, empty missed), other words that also work, and each trap ("FALL fits too, but RAIN × FOOT needs it").
 - **Any listed answer counts.** Solved cells are green, or yellow if a hint was used there.
 - **Taking a word out.** Select a solved cell and tap the trash icon in its corner to empty it and use that word somewhere else. It's free (no attempt), and it can't strand a cell since it only frees up options.
 - **Hints.** With a cell selected, Hint reveals one more letter of a word that fits there (`F _ _ _`, then `F A _ _`), for 1 attempt each.
   It never shows the whole word and can't spend your last attempt. The hinted word is always one that can legally go there, preferring the intended answer. The share card notes how many hints were used.
-- **Dictionary definitions.** After the game, 📖 Define next to each row in the answer review shows both compounds' definitions from Wiktionary, with a link to the full entry. The other words listed there can be tapped too. Nothing is defined during play, so it can't give answers away.
+- **Dictionary definitions.** After the game, the book icon on each row of the answer review (or tapping any word in it) shows both compounds' definitions from Wiktionary, with a link to the full entry. The other words listed there can be tapped too. Nothing is defined during play, so it can't give answers away.
   Looked up only when tapped (just the compound, e.g. "snowfall", is sent to Wiktionary) and cached for the session. If Wiktionary is busy, it says so and the next tap tries again.
 - **Direction marker:** `SUN·` means the header comes first, and `·BALL` means it comes last.
 - **Stats and streaks:** after each puzzle, and from the chart button in the header: played, win %, current and best streak, and a chart of words found per game (e.g. 9/9, 7/9).

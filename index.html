@@ -13,7 +13,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="src/styles.css?v=58f3dbde">
+<link rel="stylesheet" href="src/styles.css?v=e6ba6226">
 </head>
 <body>
 <main class="game">
@@ -46,9 +46,10 @@
         Theme <span class="menu-val"><span id="themeName">Light</span> <span aria-hidden="true">›</span></span>
       </button>
       <hr>
-      <div class="menu-foot">
-        <button id="menuMaker" type="button">Meet the maker</button>
-      </div>
+      <button class="menu-row menu-maker" id="menuMaker" type="button">
+        <img class="menu-face" src="assets/rachel.jpg" alt="" width="30" height="30">
+        <span><b>Meet the maker</b><small>Made by Rachel Chong</small></span>
+      </button>
     </nav>
   </header>
 
@@ -123,10 +124,10 @@
 <!-- Dialogs -->
 <dialog id="maker" class="maker" aria-labelledby="makerTitle">
   <button class="dialog-x" data-close aria-label="Close">×</button>
-  <div class="maker-photo"><img src="assets/rachel.jpg" alt="Rachel Chong" width="72" height="72"></div>
+  <div class="maker-photo"><img src="assets/rachel.jpg" alt="Rachel Chong" width="108" height="108"></div>
   <h2 id="makerTitle">Rachel Chong</h2>
-  <p class="maker-open"><i aria-hidden="true"></i>Open to UX roles</p>
-  <p class="maker-bio">Hi! I'm a UX designer who loves word games, so I made one.</p>
+  <p class="maker-open"><i aria-hidden="true"></i>Open to UI/UX roles</p>
+  <p class="maker-bio">Hi! I'm a UI/UX designer who loves word games, so I made one.</p>
   <p class="maker-bio maker-hire">Hiring? I'd love to hear about it.</p>
   <div class="maker-links">
     <a class="maker-link work" href="https://rdchong.com" target="_blank" rel="noopener">
@@ -217,7 +218,7 @@
 <script src="src/state.js?v=07a1dffb"></script>        <!-- model: one game — guesses, hints, attempts -->
 <script src="src/stats.js?v=158f2ba9"></script>        <!-- model: streaks and the words-found chart -->
 <script src="src/storage.js?v=54df2742"></script>      <!-- io:    localStorage -->
-<script src="src/dictionary.js?v=32ceed5c"></script>   <!-- io:    Wiktionary lookups -->
-<script src="src/game.js?v=6af0e3f0"></script>         <!-- page:  drawing, clicks and keys -->
+<script src="src/dictionary.js?v=cf265f64"></script>   <!-- io:    Wiktionary lookups -->
+<script src="src/game.js?v=d75f0c5c"></script>         <!-- page:  drawing, clicks and keys -->
 </body>
 </html>

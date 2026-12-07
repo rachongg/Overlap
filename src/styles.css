@@ -241,11 +241,27 @@ h1 .join { color: var(--pink); font-size: 0.3em; margin: 0 0.08em; top: -0.9em; 
 /* Answer review: one .rv line per cell */
 .review { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
 .review h3 { font-size: 11px; margin: 0 0 8px; color: var(--muted); font-weight: 800; text-transform: uppercase; letter-spacing: .1em; }
-.rv { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.rv { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .rv:last-child { border-bottom: 0; }
-.rv .k { display: block; font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .02em; }
-.rv .ans { font-family: var(--font-display); font-weight: 800; font-size: 19px; letter-spacing: .02em; margin-right: 2px; }
-.rv .key-note { color: var(--muted); }
+.rv-dot { flex: none; width: 10px; height: 10px; margin-top: 7px; border-radius: 50%; background: var(--rc-bd); }
+.rv.hinted .rv-dot { background: var(--rx-bd); }
+.rv.missed .rv-dot { background: transparent; box-shadow: inset 0 0 0 2px var(--line); }
+.rv-main { flex: 1; min-width: 0; }
+.rv-top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
+.rv .ans { font-family: var(--font-display); font-weight: 800; font-size: 18px; letter-spacing: .02em; }
+.rv.missed .ans { color: var(--muted); }
+.rv .k { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .02em; }
+.rv .k u { text-decoration-thickness: 1.5px; text-underline-offset: 2px; color: var(--ink); }
+.rv .k .sep { font-weight: 400; }
+.rv-tag { font-size: 11px; font-weight: 800; border-radius: 999px; padding: 1px 8px; }
+.rv-tag.missed { color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--line); }
+.rv-tag.trap { background: var(--yellow-bg); color: var(--yellow); }
+.rv-line { margin-top: 3px; font-size: 13px; color: var(--muted); }
+.rv-def { flex: none; width: 34px; height: 34px; border: 0; border-radius: 10px; background: transparent; color: var(--muted);
+  display: grid; place-items: center; cursor: pointer; }
+.rv-def:hover { background: var(--bg); color: var(--ink); }
+.rv-def svg { width: 18px; height: 18px; }
+
 
 
 /* ---------- 8. Stats ---------- */
@@ -419,17 +435,8 @@ dialog .close-btn { width: 100%; padding: 12px; }
 .def-via { font-size: 12px; color: var(--muted); }
 .def a { font-size: 12px; font-weight: 800; color: var(--accent); }
 /* Define button: a clear pill so it reads as tappable */
-.defbtn { flex: none; border: 1.5px solid var(--accent); background: var(--card); color: var(--accent); border-radius: 999px;
-  padding: 4px 11px; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
-.defbtn:hover { background: var(--accent); color: var(--accent-ink); }
-.rv-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-/* Other answers as word chips (tap one for its definitions) */
-.chips { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 0; margin-top: 4px; }
-.chips-label { font-size: 12px; color: var(--muted); font-weight: 700; margin-right: 6px; }
-.chip { border: 0; background: none; color: var(--ink); padding: 0; font: inherit; font-size: 13px; font-weight: 700; letter-spacing: .02em; cursor: pointer; }
-.chips .sep { color: var(--muted); font-size: 13px; font-weight: 700; margin-right: 6px; }
-.chip:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
-.chip small { font-weight: 600; font-size: 11px; color: var(--muted); margin-left: 4px; letter-spacing: 0; }
+.chip { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; }
+.chip:hover { text-decoration: underline; text-underline-offset: 2px; }
 
 /* How to play: compound word definition under the example */
 .compound-note { font-size: 13px; color: var(--muted); margin: -6px 0 14px; line-height: 1.4; }
@@ -461,9 +468,11 @@ header { position: relative; }
 .menu-ico svg { width: 16px; height: 16px; }
 .menu-theme { justify-content: space-between; padding: 10px 10px !important; }
 .menu-val { color: var(--muted); }
-.menu-big:hover, .menu-row:hover, .menu-foot button:hover { background: var(--bg); }
-.menu-foot { display: flex; justify-content: center; }
-.menu-foot button { border: 0; background: transparent; cursor: pointer; text-decoration: none; padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.menu-big:hover, .menu-row:hover { background: var(--bg); }
+.menu-maker { text-align: left; }
+.menu-maker span { display: flex; flex-direction: column; line-height: 1.2; }
+.menu-maker small { font-size: 12px; font-weight: 600; color: var(--muted); }
+.menu-face { flex: none; width: 30px; height: 30px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--pink); }
 
 /* ---------- Puzzle archive ---------- */
 .dialog-x { position: absolute; top: 10px; right: 12px; width: 32px; height: 32px; border: 0; border-radius: 999px; background: transparent;
@@ -510,7 +519,7 @@ body.kb .msg { order: -1; margin: 0 0 4px; min-height: 0; font-size: 13px; }
 
 /* Meet the maker card: photo in a pink O ring, name, open-to-work pill, one line, one main button */
 .maker { max-width: 340px; padding: 28px 22px 16px; text-align: center; }
-.maker-photo { width: 84px; height: 84px; margin: 0 auto 12px; border-radius: 50%; border: 5px solid var(--pink); padding: 3px;
+.maker-photo { width: 124px; height: 124px; margin: 0 auto 12px; border-radius: 50%; border: 5px solid var(--pink); padding: 3px;
   background: var(--card); background-clip: content-box; display: flex; align-items: center; justify-content: center;
   font-family: var(--font-display); font-weight: 800; font-size: 24px; color: var(--ink); box-shadow: inset 0 0 0 40px var(--bg); }
 .maker-photo img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
@@ -535,3 +544,4 @@ body.kb .msg { order: -1; margin: 0 0 4px; min-height: 0; font-size: 13px; }
 .maker-arrow { color: var(--muted); font-weight: 800; }
 :root { --pink-ink: #B4466E; --li: #0A66C2; }
 :root[data-theme="dark"] { --pink-ink: #F2A6C2; --li: #7FB4EA; }
+
