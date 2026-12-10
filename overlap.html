@@ -292,7 +292,7 @@ h1 .join { color: var(--pink); font-size: 0.3em; margin: 0 0.08em; top: -0.9em; 
 .rv .ans { font-family: var(--font-display); font-weight: 800; font-size: 18px; letter-spacing: .02em; }
 .rv.missed .ans { color: var(--muted); }
 .rv .k { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .02em; }
-.rv .k u { text-decoration-thickness: 1.5px; text-underline-offset: 2px; color: var(--ink); }
+.rv .k u { text-decoration: none; color: var(--ink); }   /* the answer inside each compound: darker, no underline */
 .rv .k .sep { font-weight: 400; }
 .rv-tag { font-size: 11px; font-weight: 800; border-radius: 999px; padding: 1px 8px; }
 .rv-tag.missed { color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--line); }
@@ -3393,7 +3393,7 @@ var OverlapDictionary = (function () {
   const BOOK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     '<path d="M3 6c2.8-1.4 5.8-1.4 9 .8 3.2-2.2 6.2-2.2 9-.8v12.5c-2.8-1.4-5.8-1.4-9 .8-3.2-2.2-6.2-2.2-9-.8z"/><path d="M12 6.8v12.5"/></svg>';
 
-  // The two compounds a word makes in cell i, with the word itself underlined: HORSE<u>SHOE</u> · SNOW<u>SHOE</u>.
+  // The two compounds a word makes in cell i, with the word itself picked out in darker text: HORSE<u>SHOE</u> · SNOW<u>SHOE</u>.
   function compoundsHTML(i, word) {
     const lower = word.toLowerCase();
     return [game.rowHeader(i), game.colHeader(i)].map((header) => {

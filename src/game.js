@@ -634,7 +634,7 @@
   const BOOK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     '<path d="M3 6c2.8-1.4 5.8-1.4 9 .8 3.2-2.2 6.2-2.2 9-.8v12.5c-2.8-1.4-5.8-1.4-9 .8-3.2-2.2-6.2-2.2-9-.8z"/><path d="M12 6.8v12.5"/></svg>';
 
-  // The two compounds a word makes in cell i, with the word itself underlined: HORSE<u>SHOE</u> · SNOW<u>SHOE</u>.
+  // The two compounds a word makes in cell i, with the word itself picked out in darker text: HORSE<u>SHOE</u> · SNOW<u>SHOE</u>.
   function compoundsHTML(i, word) {
     const lower = word.toLowerCase();
     return [game.rowHeader(i), game.colHeader(i)].map((header) => {

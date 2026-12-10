@@ -265,7 +265,7 @@ h1 .join { color: var(--pink); font-size: 0.3em; margin: 0 0.08em; top: -0.9em; 
 .rv .ans { font-family: var(--font-display); font-weight: 800; font-size: 18px; letter-spacing: .02em; }
 .rv.missed .ans { color: var(--muted); }
 .rv .k { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .02em; }
-.rv .k u { text-decoration-thickness: 1.5px; text-underline-offset: 2px; color: var(--ink); }
+.rv .k u { text-decoration: none; color: var(--ink); }   /* the answer inside each compound: darker, no underline */
 .rv .k .sep { font-weight: 400; }
 .rv-tag { font-size: 11px; font-weight: 800; border-radius: 999px; padding: 1px 8px; }
 .rv-tag.missed { color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--line); }
