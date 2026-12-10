@@ -208,7 +208,8 @@
     if (!hint) return;
     saveProgress();
     renderStatus(); renderGrid(); renderEntry();
-    setMessage(`Hint: ${hintPattern(hint)} (${hint.word.length} letters). That used an attempt.`, "info");
+    // Phones and tablets show the hint only in the square (the line of text crowded the space above the keys).
+    if (!touch) setMessage(`Hint: ${hintPattern(hint)} (${hint.word.length} letters). That used an attempt.`, "info");
     focusInput();
   }
 
@@ -515,13 +516,25 @@
       const label = kind === "used" ? `${w}, already on the board` : kind === "tried" ? `${w}, already guessed here` : w;
       return `<button type="button" class="bank-w ${kind}" data-w="${w}" aria-label="${label}"${kind === "used" ? " disabled" : ""}>${w}</button>`;
     });
-    // Touch screens: a 4-across grid like a keyboard, every word in view. ABC (back to the keyboard) starts the
-    // bottom row, bottom left, the same corner as the ▦ key on the keyboard (away from ⌫).
+    // Touch screens: a 5-across grid, every word in view. ABC (back to the keyboard) is bottom left, the same
+    // corner as the ▦ key on the keyboard (away from ⌫). Words left over after the full rows sit centered in
+    // that last row beside it (18 words: ABC, then 3 words in the middle columns).
     if (place === "inline") {
-      const at = Math.floor(chips.length / 4) * 4;
-      chips.splice(at, 0, '<button type="button" class="bank-w to-keys" aria-label="Back to the keyboard">ABC</button>');
+      const full = Math.floor(chips.length / 5) * 5, left = chips.length - full, row = full / 5 + 1;
+      const start = Math.max(2, Math.floor((5 - left) / 2) + 1);
+      for (let k = 0; k < left; k++) chips[full + k] = chips[full + k].replace("<button ", `<button style="grid-row:${row};grid-column:${start + k}" `);
+      chips.push(`<button type="button" class="bank-w to-keys" style="grid-row:${row};grid-column:1" aria-label="Back to the keyboard">ABC</button>`);
     }
     $("bankWords").innerHTML = chips.join("");
+    fitBankWords();
+  }
+  // Long words (FASHION, BREAKFAST) shrink their text a step at a time until they fit their box, down to 9px.
+  function fitBankWords() {
+    if (bankPlace() === "sheet") return;   // the sheet's pills grow to fit their word
+    $("bankWords").querySelectorAll(".bank-w").forEach((b) => {
+      let size = parseFloat(getComputedStyle(b).fontSize);
+      while (b.scrollWidth > b.clientWidth && size > 9) b.style.fontSize = (size -= 0.5) + "px";
+    });
   }
   function setBank(open) {
     bankOpen = open;
@@ -1013,6 +1026,9 @@
   $("bankShade").onclick = () => setBank(false);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && bankOpen) setBank(false); });
   bankSide.addEventListener("change", renderBank);
+  // Re-fit long words once the game's font has loaded, and when the window changes size.
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!$("bank").hidden) renderBank(); });
+  window.addEventListener("resize", () => { if (!$("bank").hidden) renderBank(); });
   $("bankWords").addEventListener("pointerdown", (e) => e.preventDefault());   // keep focus on the board
   $("bank").addEventListener("click", (e) => {
     if (e.target.closest(".to-keys")) return setBankMode("keys");

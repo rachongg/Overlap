@@ -222,6 +222,7 @@ h1 .join { color: var(--pink); font-size: 0.3em; margin: 0 0.08em; top: -0.9em; 
 /* On a short phone, squares get shorter so the board, buttons and keyboard all fit on one screen */
 .touch body { padding-bottom: 16px; }
 .touch .cell { max-height: max(48px, calc((100dvh - 510px) / 3)); }
+.touch .game:has(.entry.show-bank) .cell { max-height: max(44px, calc((100dvh - 540px) / 3)); }   /* the word bank is taller than the keyboard */
 .entry form button { flex: 1; min-height: 48px; justify-content: center; }
 
 /* The line of feedback under the buttons */
@@ -413,9 +414,9 @@ dialog .close-btn { width: 100%; padding: 12px; }
 
   /* While playing on a computer: the word bank in a column to the right of the board,
      with an empty column of the same width on the left so the board stays centered */
-  :root:not(.touch) .layout:has(.bank:not([hidden])) { grid-template-columns: 220px var(--board) 220px; column-gap: 32px;
+  :root:not(.touch) .layout:has(.bank:not([hidden])) { grid-template-columns: 240px var(--board) 240px; column-gap: 32px;
     grid-template-areas: ". info ." ". board bank" ". panel ."; }
-  :root:not(.touch) .game:has(.bank:not([hidden])) { --board: min(820px, calc((100dvh - var(--around)) * 1.15), calc(100vw - 560px)); }
+  :root:not(.touch) .game:has(.bank:not([hidden])) { --board: min(820px, calc((100dvh - var(--around)) * 1.15), calc(100vw - 600px)); }
   :root:not(.touch) .bank { grid-area: bank; align-self: start; }
   :root:not(.touch) .bank-close { display: none; }
   :root:not(.touch) .bank-fold { display: grid; }
@@ -473,13 +474,14 @@ dialog .close-btn { width: 100%; padding: 12px; }
 /* Touch screens: the bank takes the keyboard's place, about the same height so the page doesn't jump.
    The ▦ key on the keyboard opens it; the ABC chip at its end goes back. */
 .key.bank-key svg { width: 20px; height: 20px; transform: none; color: var(--pink); }
-.bank.inline .bank-words { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.bank.inline .bank-w { height: 42px; padding: 0 4px; border-radius: 10px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bank.inline .bank-words { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.bank.inline .bank-w { height: 38px; padding: 0 2px; border-radius: 10px; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* ABC: a pink-outlined pill, so it reads as a control and not one of the (squarer) word buttons */
 .bank.inline .bank-w.to-keys { border-radius: 999px; background: transparent; border: 2px solid var(--pink); color: var(--pink); letter-spacing: .06em; }
 .touch .entry.show-bank .keys { display: none; }
 .bank.inline { min-height: 150px; }
 .bank.inline .bank-head { display: none; }
+@media (max-height: 700px) { .bank.inline .bank-words { gap: 4px; } .bank.inline .bank-w { height: 32px; } }   /* short phones */
 .bank.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; max-width: 520px; margin: 0 auto;
   background: var(--card); border-radius: 20px 20px 0 0; box-shadow: 0 -6px 24px rgba(0, 0, 0, .14);
   padding: 14px max(18px, env(safe-area-inset-left, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-right, 0px));

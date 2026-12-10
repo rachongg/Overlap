@@ -249,6 +249,7 @@ h1 .join { color: var(--pink); font-size: 0.3em; margin: 0 0.08em; top: -0.9em; 
 /* On a short phone, squares get shorter so the board, buttons and keyboard all fit on one screen */
 .touch body { padding-bottom: 16px; }
 .touch .cell { max-height: max(48px, calc((100dvh - 510px) / 3)); }
+.touch .game:has(.entry.show-bank) .cell { max-height: max(44px, calc((100dvh - 540px) / 3)); }   /* the word bank is taller than the keyboard */
 .entry form button { flex: 1; min-height: 48px; justify-content: center; }
 
 /* The line of feedback under the buttons */
@@ -440,9 +441,9 @@ dialog .close-btn { width: 100%; padding: 12px; }
 
   /* While playing on a computer: the word bank in a column to the right of the board,
      with an empty column of the same width on the left so the board stays centered */
-  :root:not(.touch) .layout:has(.bank:not([hidden])) { grid-template-columns: 220px var(--board) 220px; column-gap: 32px;
+  :root:not(.touch) .layout:has(.bank:not([hidden])) { grid-template-columns: 240px var(--board) 240px; column-gap: 32px;
     grid-template-areas: ". info ." ". board bank" ". panel ."; }
-  :root:not(.touch) .game:has(.bank:not([hidden])) { --board: min(820px, calc((100dvh - var(--around)) * 1.15), calc(100vw - 560px)); }
+  :root:not(.touch) .game:has(.bank:not([hidden])) { --board: min(820px, calc((100dvh - var(--around)) * 1.15), calc(100vw - 600px)); }
   :root:not(.touch) .bank { grid-area: bank; align-self: start; }
   :root:not(.touch) .bank-close { display: none; }
   :root:not(.touch) .bank-fold { display: grid; }
@@ -500,13 +501,14 @@ dialog .close-btn { width: 100%; padding: 12px; }
 /* Touch screens: the bank takes the keyboard's place, about the same height so the page doesn't jump.
    The ▦ key on the keyboard opens it; the ABC chip at its end goes back. */
 .key.bank-key svg { width: 20px; height: 20px; transform: none; color: var(--pink); }
-.bank.inline .bank-words { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.bank.inline .bank-w { height: 42px; padding: 0 4px; border-radius: 10px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bank.inline .bank-words { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.bank.inline .bank-w { height: 38px; padding: 0 2px; border-radius: 10px; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* ABC: a pink-outlined pill, so it reads as a control and not one of the (squarer) word buttons */
 .bank.inline .bank-w.to-keys { border-radius: 999px; background: transparent; border: 2px solid var(--pink); color: var(--pink); letter-spacing: .06em; }
 .touch .entry.show-bank .keys { display: none; }
 .bank.inline { min-height: 150px; }
 .bank.inline .bank-head { display: none; }
+@media (max-height: 700px) { .bank.inline .bank-words { gap: 4px; } .bank.inline .bank-w { height: 32px; } }   /* short phones */
 .bank.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; max-width: 520px; margin: 0 auto;
   background: var(--card); border-radius: 20px 20px 0 0; box-shadow: 0 -6px 24px rgba(0, 0, 0, .14);
   padding: 14px max(18px, env(safe-area-inset-left, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-right, 0px));
@@ -2051,6 +2053,9 @@ var OverlapEngine = (function () {
 
   // The word bank: a puzzle's answer key plus one near-miss per header (a word that makes an
   // everyday compound with that header, but isn't accepted in any cell). Shuffled the same way for everyone.
+  // 9 answers + 9 decoys = 18 words: 6 even rows of 3 on a computer; on a phone, 3 rows of 5 and then
+  // ABC plus 3 centered words. Every header gets one decoy, then the first headers get a second until there are 9.
+  const BANK_DECOYS = 9;
   function wordBank(puzzle) {
     const rows = puzzle.rows, cols = puzzle.cols, headers = rows.concat(cols);
     const answers = puzzle.answers.flat().map(norm);
@@ -2059,13 +2064,15 @@ var OverlapEngine = (function () {
     headers.forEach((h) => { skip[h.word] = true; });
     const rand = seededRandom("bank|" + headers.map((h) => h.word).join(","));
     const bank = answers.slice(), inBank = new Set(bank);
-    headers.forEach((h) => {
-      const options = Array.from(partnerSet(h, "common")).sort()
+    // Rounds: common pairings first; less common ones only if a board still has too few decoys.
+    ["common", "common", "all"].forEach((which) => headers.forEach((h) => {
+      if (bank.length - answers.length >= BANK_DECOYS) return;
+      const options = Array.from(partnerSet(h, which)).sort()
         .filter((w) => !accepted.has(w) && !inBank.has(w) && !skip[w] && !FILLER_WORDS[w]);
       if (!options.length) return;
       const pick = options[Math.floor(rand() * options.length)];
       bank.push(pick); inBank.add(pick);
-    });
+    }));
     for (let i = bank.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [bank[i], bank[j]] = [bank[j], bank[i]]; }
     return bank;
   }
@@ -2980,7 +2987,8 @@ var OverlapDictionary = (function () {
     if (!hint) return;
     saveProgress();
     renderStatus(); renderGrid(); renderEntry();
-    setMessage(`Hint: ${hintPattern(hint)} (${hint.word.length} letters). That used an attempt.`, "info");
+    // Phones and tablets show the hint only in the square (the line of text crowded the space above the keys).
+    if (!touch) setMessage(`Hint: ${hintPattern(hint)} (${hint.word.length} letters). That used an attempt.`, "info");
     focusInput();
   }
 
@@ -3287,13 +3295,25 @@ var OverlapDictionary = (function () {
       const label = kind === "used" ? `${w}, already on the board` : kind === "tried" ? `${w}, already guessed here` : w;
       return `<button type="button" class="bank-w ${kind}" data-w="${w}" aria-label="${label}"${kind === "used" ? " disabled" : ""}>${w}</button>`;
     });
-    // Touch screens: a 4-across grid like a keyboard, every word in view. ABC (back to the keyboard) starts the
-    // bottom row, bottom left, the same corner as the ▦ key on the keyboard (away from ⌫).
+    // Touch screens: a 5-across grid, every word in view. ABC (back to the keyboard) is bottom left, the same
+    // corner as the ▦ key on the keyboard (away from ⌫). Words left over after the full rows sit centered in
+    // that last row beside it (18 words: ABC, then 3 words in the middle columns).
     if (place === "inline") {
-      const at = Math.floor(chips.length / 4) * 4;
-      chips.splice(at, 0, '<button type="button" class="bank-w to-keys" aria-label="Back to the keyboard">ABC</button>');
+      const full = Math.floor(chips.length / 5) * 5, left = chips.length - full, row = full / 5 + 1;
+      const start = Math.max(2, Math.floor((5 - left) / 2) + 1);
+      for (let k = 0; k < left; k++) chips[full + k] = chips[full + k].replace("<button ", `<button style="grid-row:${row};grid-column:${start + k}" `);
+      chips.push(`<button type="button" class="bank-w to-keys" style="grid-row:${row};grid-column:1" aria-label="Back to the keyboard">ABC</button>`);
     }
     $("bankWords").innerHTML = chips.join("");
+    fitBankWords();
+  }
+  // Long words (FASHION, BREAKFAST) shrink their text a step at a time until they fit their box, down to 9px.
+  function fitBankWords() {
+    if (bankPlace() === "sheet") return;   // the sheet's pills grow to fit their word
+    $("bankWords").querySelectorAll(".bank-w").forEach((b) => {
+      let size = parseFloat(getComputedStyle(b).fontSize);
+      while (b.scrollWidth > b.clientWidth && size > 9) b.style.fontSize = (size -= 0.5) + "px";
+    });
   }
   function setBank(open) {
     bankOpen = open;
@@ -3785,6 +3805,9 @@ var OverlapDictionary = (function () {
   $("bankShade").onclick = () => setBank(false);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && bankOpen) setBank(false); });
   bankSide.addEventListener("change", renderBank);
+  // Re-fit long words once the game's font has loaded, and when the window changes size.
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!$("bank").hidden) renderBank(); });
+  window.addEventListener("resize", () => { if (!$("bank").hidden) renderBank(); });
   $("bankWords").addEventListener("pointerdown", (e) => e.preventDefault());   // keep focus on the board
   $("bank").addEventListener("click", (e) => {
     if (e.target.closest(".to-keys")) return setBankMode("keys");

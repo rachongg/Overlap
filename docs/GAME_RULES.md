@@ -23,10 +23,10 @@ How the game behaves for players, as currently built. For how the code implement
 - **Easy and Hard.** A "Hard mode" on/off switch in the menu switches between Easy (the default: word bank shown) and Hard
   (no word bank, no ▦ key). The choice is remembered. The share card says which mode was played; a game counts
   as Hard only if every guess was made in Hard, so switching to Hard mid-game keeps that game Easy (a toast says so).
-- **Word bank (Easy mode).** Today's 9 answers mixed with one near-miss per header (a word that makes an everyday compound
+- **Word bank (Easy mode).** Today's 9 answers mixed with 9 near-misses, at least one per header (18 words: 6 even rows of 3 on a computer; on a phone 3 rows of 5, then ABC bottom left with the last 3 words centered) (a word that makes an everyday compound
   with that header but fits no cell). Free. On a computer it's a column beside the board; its header collapses and
   opens it, and the choice is remembered. On a phone, a ▦ key at the left end of the keyboard's bottom row swaps the
-  keyboard for the bank in the same spot, shown as a 4-across grid with an ABC key in the bottom-left corner to swap back, matching the ▦ key's corner and away from ⌫ (also remembered). In a small computer window, a Words button by the timer
+  keyboard for the bank in the same spot, shown as a 5-across grid with an ABC key in the bottom-left corner to swap back, matching the ▦ key's corner and away from ⌫ (also remembered). In a small computer window, a Words button by the timer
   opens it as a sheet from the bottom; picking a word closes it.
   Tapping a word types it into the selected square. Words already on the board are crossed out and can't be tapped;
   words already guessed in the selected square are crossed out with a dashed border.

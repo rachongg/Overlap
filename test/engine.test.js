@@ -80,7 +80,7 @@ test("the word bank holds the answers plus near-misses that fit no cell, the sam
     assert.deepEqual(bank, again);
     assert.equal(new Set(bank).size, bank.length, p.date + " bank repeats a word");
     answers.forEach((w) => assert.ok(bank.includes(w), p.date + " bank is missing " + w));
-    assert.ok(bank.length > answers.length && bank.length <= answers.length + 6, p.date + " bank size " + bank.length);
+    assert.ok(bank.length > answers.length && bank.length <= answers.length + 9, p.date + " bank size " + bank.length);
     const accepted = new Set();
     p.rows.forEach((r) => p.cols.forEach((c) => E.candidates(r, c).forEach((w) => accepted.add(w))));
     bank.filter((w) => !answers.includes(w)).forEach((w) => assert.ok(!accepted.has(w), p.date + " decoy " + w + " is a real answer"));

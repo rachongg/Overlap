@@ -191,6 +191,9 @@ var OverlapEngine = (function () {
 
   // The word bank: a puzzle's answer key plus one near-miss per header (a word that makes an
   // everyday compound with that header, but isn't accepted in any cell). Shuffled the same way for everyone.
+  // 9 answers + 9 decoys = 18 words: 6 even rows of 3 on a computer; on a phone, 3 rows of 5 and then
+  // ABC plus 3 centered words. Every header gets one decoy, then the first headers get a second until there are 9.
+  const BANK_DECOYS = 9;
   function wordBank(puzzle) {
     const rows = puzzle.rows, cols = puzzle.cols, headers = rows.concat(cols);
     const answers = puzzle.answers.flat().map(norm);
@@ -199,13 +202,15 @@ var OverlapEngine = (function () {
     headers.forEach((h) => { skip[h.word] = true; });
     const rand = seededRandom("bank|" + headers.map((h) => h.word).join(","));
     const bank = answers.slice(), inBank = new Set(bank);
-    headers.forEach((h) => {
-      const options = Array.from(partnerSet(h, "common")).sort()
+    // Rounds: common pairings first; less common ones only if a board still has too few decoys.
+    ["common", "common", "all"].forEach((which) => headers.forEach((h) => {
+      if (bank.length - answers.length >= BANK_DECOYS) return;
+      const options = Array.from(partnerSet(h, which)).sort()
         .filter((w) => !accepted.has(w) && !inBank.has(w) && !skip[w] && !FILLER_WORDS[w]);
       if (!options.length) return;
       const pick = options[Math.floor(rand() * options.length)];
       bank.push(pick); inBank.add(pick);
-    });
+    }));
     for (let i = bank.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [bank[i], bank[j]] = [bank[j], bank[i]]; }
     return bank;
   }
