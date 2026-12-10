@@ -125,6 +125,12 @@ test("share text: grid of solved / unsolved and the misses", () => {
   ].join("\n"));
 });
 
+test("share text shows the mode after the date when given", () => {
+  const g = newGame();
+  g.guess(0, "man");
+  assert.equal(g.shareText("Nov 10", "Hard").split("\n")[0], "Ooverlapp · Nov 10 · Hard — 1/9, 0 misses");
+});
+
 test("progress saved by older versions is upgraded", () => {
   const old = S.freshProgress(PUZZLE);
   delete old.history; delete old.hintsUsed;

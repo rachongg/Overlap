@@ -24,7 +24,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="src/styles.css?v=f8b0b4f4">
+<link rel="stylesheet" href="src/styles.css?v=ea1b6abd">
 </head>
 <body>
 <main class="game">
@@ -53,6 +53,9 @@
       </button>
       <button class="menu-row" id="menuHelp" type="button"><span class="menu-ico">?</span>How to play</button>
       <hr>
+      <button class="menu-row menu-theme" id="modeBtn" type="button" role="switch" aria-checked="false">
+        <span class="menu-mode">Hard mode<small>No word bank</small></span> <span class="switch" aria-hidden="true"></span>
+      </button>
       <button class="menu-row menu-theme" id="themeBtn" type="button" aria-label="Switch to dark mode">
         Theme <span class="menu-val"><span id="themeName">Light</span> <span aria-hidden="true">›</span></span>
       </button>
@@ -237,8 +240,8 @@
         <div><b>Stuck?</b>
         <p>Hint shows one letter. It costs one attempt.</p></div></li>
       <li><span class="tip-pic tip-bank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="6" rx="2"/><rect x="13" y="4" width="8" height="6" rx="2"/><rect x="3" y="14" width="8" height="6" rx="2"/><rect x="13" y="14" width="8" height="6" rx="2"/></svg></span>
-        <div><b>Word bank</b>
-        <p>On a phone, tap <svg class="tip-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="the word bank button"><rect x="3" y="4" width="8" height="6" rx="2"/><rect x="13" y="4" width="8" height="6" rx="2"/><rect x="3" y="14" width="8" height="6" rx="2"/><rect x="13" y="14" width="8" height="6" rx="2"/></svg> at the bottom left of the keyboard to pick from a list of words. ABC brings the keyboard back. On a computer, the list is beside the board. It's free.</p></div></li>
+        <div><b>Word bank (Easy mode)</b>
+        <p>Tap <svg class="tip-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="the word bank button"><rect x="3" y="4" width="8" height="6" rx="2"/><rect x="13" y="4" width="8" height="6" rx="2"/><rect x="3" y="14" width="8" height="6" rx="2"/><rect x="13" y="14" width="8" height="6" rx="2"/></svg> at the bottom left of the keyboard to see a list of words (on a computer, it's beside the board). It has one answer for every square, mixed with a few decoys. It doesn't have every answer: any word that works still counts. Want a challenge? Switch to Hard in the menu to hide it.</p></div></li>
     </ul>
   </details>
 
@@ -253,10 +256,10 @@
 <script src="data/locked.js?v=bd999d3b"></script>   <!-- data:  generated puzzles locked to dates -->
 <script src="src/engine.js?v=1cf5a651"></script>   <!-- rules: checking answers, analysing and generating puzzles -->
 <script src="src/dates.js?v=802dafde"></script>        <!-- model: ISO date helpers -->
-<script src="src/state.js?v=07a1dffb"></script>        <!-- model: one game — guesses, hints, attempts -->
+<script src="src/state.js?v=91517cf7"></script>        <!-- model: one game — guesses, hints, attempts -->
 <script src="src/stats.js?v=158f2ba9"></script>        <!-- model: streaks and the words-found chart -->
-<script src="src/storage.js?v=c6de0967"></script>      <!-- io:    localStorage -->
+<script src="src/storage.js?v=3f878108"></script>      <!-- io:    localStorage -->
 <script src="src/dictionary.js?v=cf265f64"></script>   <!-- io:    Wiktionary lookups -->
-<script src="src/game.js?v=a3b3f77d"></script>         <!-- page:  drawing, clicks and keys -->
+<script src="src/game.js?v=3a8b84f4"></script>         <!-- page:  drawing, clicks and keys -->
 </body>
 </html>

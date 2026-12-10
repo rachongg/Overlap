@@ -228,10 +228,11 @@ var OverlapState = (function () {
     // --- sharing ---
 
     // The text players paste to friends: 🟩 solved, 🟨 solved with a hint, ⬜ unsolved.
-    function shareText(dayLabel) {
+    // modeLabel ("Easy" / "Hard") is optional; when given it follows the date.
+    function shareText(dayLabel, modeLabel) {
       const misses = plural(progress.missCount, "miss", "misses");
       const hints = progress.hintsUsed ? ` · ${plural(progress.hintsUsed, "hint")}` : "";
-      const lines = [`Ooverlapp · ${dayLabel} — ${solvedCount()}/${cellCount()}, ${misses}${hints}`];
+      const lines = [`Ooverlapp · ${dayLabel}${modeLabel ? " · " + modeLabel : ""} — ${solvedCount()}/${cellCount()}, ${misses}${hints}`];
       for (let r = 0; r < rowCount; r++) {
         lines.push(progress.cells.slice(r * colCount, (r + 1) * colCount)
           .map((cell) => !cell.word ? "⬜" : cell.hint ? "🟨" : "🟩").join(""));

@@ -144,6 +144,7 @@
     const at = selected;
     const outcome = game.guess(at, $("input").value);
     if (outcome.type !== "empty") Store.save(Store.KEYS.guessedOnce, true);
+    if (outcome.type !== "empty" && mode === "easy" && !playedEasy()) Store.save(easyKey(), true);
     const word = outcome.word;
 
     switch (outcome.type) {
@@ -228,7 +229,7 @@
 
   function showGameOver(at) {
     const won = game.isWon();
-    track("game_end", { result: won ? "won" : "lost", puzzle_date: game.puzzle.date });
+    track("game_end", { result: won ? "won" : "lost", puzzle_date: game.puzzle.date, mode: gameMode() });
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     selected = null;
     $("input").blur();
@@ -481,13 +482,20 @@
   //   touch screens   under the buttons, in the keyboard's place; a switch flips between keyboard and bank
   //   big screens     a column beside the board, which can be collapsed
   //   small windows   the Words button by the timer opens it as a sheet from the bottom
+  // Easy (the default) shows the word bank; Hard hides it. Switched in the menu and remembered.
+  // A game counts as Hard only if every guess was made in Hard: one guess in Easy makes it an Easy game.
+  let mode = Store.load(Store.KEYS.mode, "easy") === "hard" ? "hard" : "easy";
+  const easyKey = () => progressKey() + ":easy";
+  const playedEasy = () => !!Store.load(easyKey(), false);
+  const gameMode = () => (mode === "easy" || playedEasy() ? "easy" : "hard");
   let bankWords = [], bankOpen = false;
   let bankMode = Store.load(Store.KEYS.bankMode, "keys") === "bank" ? "bank" : "keys";
   let bankFolded = !!Store.load(Store.KEYS.bankFolded, false);
   const bankSide = window.matchMedia("(min-width: 880px) and (min-height: 640px)");
   const bankPlace = () => (touch ? "inline" : bankSide.matches ? "side" : "sheet");
   function renderBank() {
-    const box = $("bank"), over = game.isOver(), place = bankPlace();
+    const box = $("bank"), over = game.isOver() || mode === "hard", place = bankPlace();
+    document.documentElement.classList.toggle("hard", mode === "hard");   // hides the ▦ key
     $("bankBtn").hidden = over || place !== "sheet";
     $("bankBtn").setAttribute("aria-expanded", String(bankOpen));
     box.hidden = over || (place === "sheet" && !bankOpen) || (place === "inline" && bankMode !== "bank");
@@ -496,7 +504,7 @@
     $("bankFold").setAttribute("aria-expanded", String(!bankFolded));
     $("bankFold").setAttribute("aria-label", bankFolded ? "Open word bank" : "Collapse word bank");
     $("bankShade").hidden = box.hidden || place !== "sheet";
-    $("entry").classList.toggle("show-bank", place === "inline" && bankMode === "bank");
+    $("entry").classList.toggle("show-bank", !over && place === "inline" && bankMode === "bank");
     if (box.hidden) return;
     const placed = new Set();
     for (let i = 0; i < game.puzzle.answers.flat().length; i++) if (game.cell(i).word) placed.add(game.cell(i).word);
@@ -631,8 +639,6 @@
 
   // One row of the answer review: a colored dot (solved, hint, missed), the word and its cell,
   // then at most two quiet lines: other words that fit, and any trap.
-  const BOOK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    '<path d="M3 6c2.8-1.4 5.8-1.4 9 .8 3.2-2.2 6.2-2.2 9-.8v12.5c-2.8-1.4-5.8-1.4-9 .8-3.2-2.2-6.2-2.2-9-.8z"/><path d="M12 6.8v12.5"/></svg>';
 
   // The two compounds a word makes in cell i, with the word itself picked out in darker text: HORSE<u>SHOE</u> · SNOW<u>SHOE</u>.
   function compoundsHTML(i, word) {
@@ -664,9 +670,9 @@
       : trapWords.length ? '<span class="rv-tag trap">trap</span>' : "";
 
     return `<div class="rv ${state}"><span class="rv-dot" aria-hidden="true"></span><div class="rv-main">` +
-      `<div class="rv-top"><span class="ans">${shown}</span><span class="k">${compoundsHTML(i, shown)}</span>${tag}</div>` +
+      `<div class="rv-top"><button class="ans" data-def="${i}" data-word="${shown}" aria-label="Definitions for ${shown}" title="See definitions">${shown}</button><span class="k">${compoundsHTML(i, shown)}</span>${tag}</div>` +
       lines.map((l) => `<div class="rv-line">${l}</div>`).join("") +
-      `</div><button class="rv-def" data-def="${i}" data-word="${shown}" aria-label="Definitions for ${shown}" title="Definitions">${BOOK_ICON}</button></div>`;
+      `</div></div>`;
   }
 
   // The share text on screen: same as what gets copied, minus the game's name (it's already
@@ -678,7 +684,8 @@
   }
 
   function shareText() {
-    return game.shareText(Dates.fromIso(shownIso).toLocaleDateString("en-US", { month: "short", day: "numeric" }));
+    return game.shareText(Dates.fromIso(shownIso).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+      gameMode() === "hard" ? "Hard" : "Easy");
   }
 
   function copyShareText() {
@@ -791,6 +798,21 @@
       });
     });
     $("defDialog").showModal();
+  }
+
+  // Easy / Hard, in the menu. Switching to Hard mid-game hides the bank right away, but the game still shares as Easy
+  // if a guess was already made in Easy.
+  function syncModeLabel() {
+    $("modeBtn").setAttribute("aria-checked", String(mode === "hard"));   // the switch: on = Hard
+  }
+  function toggleMode() {
+    mode = mode === "hard" ? "easy" : "hard";
+    Store.save(Store.KEYS.mode, mode);
+    if (mode === "hard") { bankOpen = false; if (bankMode === "bank") { bankMode = "keys"; Store.save(Store.KEYS.bankMode, "keys"); } }
+    track("mode_change", { mode });
+    syncModeLabel();
+    renderBank();
+    if (mode === "hard" && playedEasy() && !game.isOver()) toast("Hard mode starts with your next puzzle. This one stays Easy.");
   }
 
   // Light is the default. A small script in index.html applies the saved theme before the page first shows.
@@ -1038,6 +1060,8 @@
   });
 
   // Header buttons, dialogs, footer
+  $("modeBtn").onclick = toggleMode;   // in the menu, like the theme
+  syncModeLabel();
   $("themeBtn").onclick = toggleTheme;   // in the menu; the menu stays open so the change shows
   $("menuBtn").onclick = (e) => { e.stopPropagation(); setMenu($("menu").hidden); };
   document.addEventListener("click", (e) => { if (!$("menu").hidden && !$("menu").contains(e.target)) setMenu(false); });

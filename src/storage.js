@@ -14,7 +14,8 @@ var OverlapStorage = (function () {
     seenHelp: "overlap:seenHelp",
     guessedOnce: "overlap:guessedOnce",  // set after the first guess: the "Type your word" tip stops showing
     bankFolded: "overlap:bankFolded",    // computer: the word bank column is collapsed
-    bankMode: "overlap:bankMode"         // phone: "keys" or "bank", which one shows under the buttons
+    bankMode: "overlap:bankMode",        // phone: "keys" or "bank", which one shows under the buttons
+    mode: "overlap:mode"                 // "easy" (word bank shown, the default) or "hard" (no word bank)
   };
 
   function store() {
