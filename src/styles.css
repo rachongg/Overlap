@@ -106,7 +106,7 @@ h1 .join { color: var(--pink); font-size: 0.3em; margin: 0 0.08em; top: -0.9em; 
 .pips { display: flex; align-items: center; gap: 0; margin-left: -2px; flex: 1; height: 28px; }
 /* Attempts: hearts. Filled = still yours, outline = used on a wrong word or hint. */
 .heart { display: inline-flex; width: 26px; height: 26px; }
-.heart svg { width: 100%; height: 100%; }
+.heart svg { width: 100%; height: 100%; stroke-linejoin: round; }
 .heart.full svg { fill: var(--pink); stroke: var(--pink); stroke-width: 1; }
 .heart.lost svg { fill: none; stroke: var(--frame); stroke-width: 1.6; }
 .heart.just-lost { animation: heart-lost .45s ease-out; }
@@ -334,6 +334,8 @@ dialog .close-btn { width: 100%; padding: 12px; }
 .tip-pic { width: 36px; height: 36px; border-radius: 10px; background: var(--card); display: flex; align-items: center;
   justify-content: center; gap: 3px; color: var(--ink); }
 .tip-pic svg { width: 20px; height: 20px; }
+.tip-bank svg { color: var(--pink); }
+.tip-key { display: inline-block; width: 16px; height: 16px; vertical-align: -3px; padding: 2px; border-radius: 5px; background: var(--reveal-bg); color: var(--pink); }
 .tip-pic > .slot { width: 10px; height: 10px; }
 .sw { width: 11px; height: 11px; border-radius: 3px; border: 1.5px solid; }
 .sw-green { background: var(--rc-bg); border-color: var(--rc-bd); }
@@ -409,7 +411,21 @@ dialog .close-btn { width: 100%; padding: 12px; }
   .info .preview { justify-content: center; margin: 6px 0 12px; }
 
   .panel { grid-area: panel; min-width: 0; }
-  .msg { min-height: 40px; }   /* room for a two-line message, so nothing jumps when one appears */
+  .msg { min-height: 40px; }
+
+  /* While playing on a computer: the word bank in a column to the right of the board,
+     with an empty column of the same width on the left so the board stays centered */
+  :root:not(.touch) .layout:has(.bank:not([hidden])) { grid-template-columns: 220px var(--board) 220px; column-gap: 32px;
+    grid-template-areas: ". info ." ". board bank" ". panel ."; }
+  :root:not(.touch) .game:has(.bank:not([hidden])) { --board: min(820px, calc((100dvh - var(--around)) * 1.15), calc(100vw - 560px)); }
+  :root:not(.touch) .bank { grid-area: bank; align-self: start; }
+  :root:not(.touch) .bank-close { display: none; }
+  :root:not(.touch) .bank-fold { display: grid; }
+  .bank.side .bank-head { margin-bottom: 8px; }
+  .bank.side .bank-head h3 { cursor: pointer; }
+  .bank.side.folded .bank-head { margin-bottom: 0; }   /* room for a two-line message, so nothing jumps when one appears */
+  .bank.side .bank-words { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }   /* 3 columns of words */
+  .bank.side .bank-w { height: 40px; padding: 0 4px; border-radius: 10px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   /* Game over: results beside the board. contain: size = they scroll instead of making the page taller. */
   .layout:has(.results:not([hidden])) { grid-template-columns: var(--board) minmax(320px, 400px); column-gap: 40px;
@@ -438,6 +454,49 @@ dialog .close-btn { width: 100%; padding: 12px; }
 .hint-btn:hover:not(:disabled) { border-color: var(--yellow); }
 .hint-btn:disabled { opacity: .4; cursor: default; }
 .hint-btn[hidden] { display: none; }
+/* Word bank. Phones and small windows: the Words button by the timer opens a sheet from the bottom.
+   Big screens: a column beside the board (see the wide layout above). */
+.bank-icon { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; padding: 4px 10px 4px 8px; border-radius: 999px;
+  border: 1.5px solid var(--line); background: var(--card); color: var(--ink); font: 800 13px var(--font-display); }
+.bank-icon svg { width: 16px; height: 16px; color: var(--pink); }
+.bank-icon[aria-expanded="true"], .bank-icon:hover { border-color: var(--pink); }
+.bank-icon[hidden] { display: none; }
+.bank[hidden], .bank-shade[hidden] { display: none; }
+.bank-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.bank-head h3 { margin: 0; display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-display); font-weight: 800; font-size: 16px; }
+.bank-head h3 svg { width: 18px; height: 18px; color: var(--pink); }
+.bank-close { border: 0; background: none; color: var(--muted); width: 32px; height: 32px; display: grid; place-items: center; border-radius: 999px; }
+.bank-close svg { width: 18px; height: 18px; }
+.bank-words { display: flex; flex-wrap: wrap; gap: 6px; }
+.bank-fold { display: none; border: 0; background: none; color: var(--muted); width: 28px; height: 28px; place-items: center; border-radius: 999px; }
+.bank-fold svg { width: 18px; height: 18px; transition: transform .2s; }
+.bank:not(.folded) .bank-fold svg { transform: rotate(180deg); }   /* open: arrow up to collapse; collapsed: arrow down to open */
+.bank.folded .bank-words { display: none; }
+/* Touch screens: the bank takes the keyboard's place, about the same height so the page doesn't jump.
+   The ▦ key on the keyboard opens it; the ABC chip at its end goes back. */
+.key.bank-key svg { width: 20px; height: 20px; transform: none; color: var(--pink); }
+.bank.inline .bank-words { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.bank.inline .bank-w { height: 42px; padding: 0 4px; border-radius: 10px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* ABC: a pink-outlined pill, so it reads as a control and not one of the (squarer) word buttons */
+.bank.inline .bank-w.to-keys { border-radius: 999px; background: transparent; border: 2px solid var(--pink); color: var(--pink); letter-spacing: .06em; }
+.touch .entry.show-bank .keys { display: none; }
+.bank.inline { min-height: 150px; }
+.bank.inline .bank-head { display: none; }
+.bank.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; max-width: 520px; margin: 0 auto;
+  background: var(--card); border-radius: 20px 20px 0 0; box-shadow: 0 -6px 24px rgba(0, 0, 0, .14);
+  padding: 14px max(18px, env(safe-area-inset-left, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-right, 0px));
+  animation: sheet-up .22s ease-out; }
+.bank.sheet .bank-words { justify-content: center; }
+.bank-shade { position: fixed; inset: 0; z-index: 39; background: rgba(0, 0, 0, .25); }
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .bank.sheet { animation: none; } }
+.bank-w { padding: 7px 13px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink);
+  font: 800 14px var(--font-display); letter-spacing: .03em; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.bank-w:hover { border-color: var(--pink); }
+.bank-w.on { border-color: var(--pink); background: var(--pink); color: #fff; }
+.bank-w.tried { color: var(--muted); border-style: dashed; text-decoration: line-through; }
+.bank-w.used { opacity: .35; text-decoration: line-through; cursor: default; }
+.bank-w.used:hover { border-color: var(--line); }
 .cell .hintpat { font-family: var(--font-display); font-weight: 800; font-size: clamp(11px, 2.6vw, 14px); letter-spacing: .08em; color: var(--yellow); }
 
 /* Dictionary definitions */

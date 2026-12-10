@@ -14,7 +14,7 @@
 // Contents
 //   1. Word index        build() turns words.js into fast lookups
 //   2. Lookups           compound(), candidates()
-//   3. Puzzle analysis   analyse(): solutions, one-answer cells, traps
+//   3. Puzzle analysis   analyse(): solutions, one-answer cells, traps. wordBank(): answers + near-misses
 //   5. Daily generator   generate(): the grid for a date
 var OverlapEngine = (function () {
 
@@ -189,6 +189,27 @@ var OverlapEngine = (function () {
     return { cells, solutions, capped: solutions >= limit, traps, trapCells, forced, problems };
   }
 
+  // The word bank: a puzzle's answer key plus one near-miss per header (a word that makes an
+  // everyday compound with that header, but isn't accepted in any cell). Shuffled the same way for everyone.
+  function wordBank(puzzle) {
+    const rows = puzzle.rows, cols = puzzle.cols, headers = rows.concat(cols);
+    const answers = puzzle.answers.flat().map(norm);
+    const accepted = new Set(), skip = {};
+    rows.forEach((r) => cols.forEach((c) => candidates(r, c).forEach((w) => accepted.add(w))));
+    headers.forEach((h) => { skip[h.word] = true; });
+    const rand = seededRandom("bank|" + headers.map((h) => h.word).join(","));
+    const bank = answers.slice(), inBank = new Set(bank);
+    headers.forEach((h) => {
+      const options = Array.from(partnerSet(h, "common")).sort()
+        .filter((w) => !accepted.has(w) && !inBank.has(w) && !skip[w] && !FILLER_WORDS[w]);
+      if (!options.length) return;
+      const pick = options[Math.floor(rand() * options.length)];
+      bank.push(pick); inBank.add(pick);
+    });
+    for (let i = bank.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [bank[i], bank[j]] = [bank[j], bank[i]]; }
+    return bank;
+  }
+
   // ---------------------------------------------------------------------------
   // 5. Daily generator
   // ---------------------------------------------------------------------------
@@ -358,7 +379,7 @@ var OverlapEngine = (function () {
   return {
     build, norm,
     compound, isCommon, candidates,
-    analyse,
+    analyse, wordBank,
     generate, tiers: TIERS
   };
 })();

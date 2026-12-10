@@ -53,7 +53,9 @@
   // ---------------------------------------------------------------------------
 
   const todayIso = Dates.today();
-  const touch = window.matchMedia("(pointer: coarse)").matches;   // phone or tablet: gets the game's own keyboard
+  // Phone or tablet: gets the game's own keyboard and the ▦ word bank key. An iPad with a trackpad or keyboard
+  // case reports a fine pointer and calls itself a Mac, but a Mac has no touch points, so check for those too.
+  const touch = window.matchMedia("(pointer: coarse)").matches || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
   let shownIso;                                     // the date on screen
   const isPreview = () => shownIso !== todayIso;    // ?date= and admin mode can show another day
 
@@ -91,6 +93,8 @@
     game = State.create(Engine, puzzle, Store.load(State.storageKey(shownIso, puzzle), null));
     selected = null;
     drafts = Store.load(draftsKey(), {}) || {};
+    bankWords = Engine.wordBank(puzzle);
+    bankOpen = false;
     heartsShown = null;
     if (admin.peekCell != null) { admin.peekCell = null; $("peek").hidden = true; }
     renderAll();
@@ -304,7 +308,7 @@
   // --- attempts: 6 hearts ---
   // Filled hearts are attempts left; each wrong word or hint empties one, from the right.
   // The heart that was just lost shrinks away.
-  const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3l-1.3-1.2C6 14.9 3 12.2 3 8.8 3 6.1 5.1 4 7.8 4c1.5 0 3 .7 4.2 1.9C13.2 4.7 14.7 4 16.2 4 18.9 4 21 6.1 21 8.8c0 3.4-3 6.1-7.7 10.3L12 20.3z"/></svg>';
+  const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/></svg>';   // lives are drawn as dots
   let heartsShown = null;
   function renderStatus() {
     const left = game.attemptsLeft();
@@ -435,7 +439,9 @@
     return header.dir === "post" ? `<span>${typed}${header.word}</span>` : `<span>${header.word}${typed}</span>`;
   }
 
-  function renderEntry() {
+  function renderEntry() { renderEntryParts(); renderBank(); }
+
+  function renderEntryParts() {
     const input = $("input"), button = $("go"), hintBtn = $("hintBtn");
     $("preview").hidden = game.isOver();
     if (game.isOver()) { $("entry").hidden = true; input.disabled = true; return; }
@@ -459,12 +465,89 @@
 
     const word = Engine.norm(input.value);
     showTypeTip(word);
+    if (word && game.cell(selected).misses.includes(word)) setMessage(`You already guessed ${word} here.`, "info");
     renderTyped();
     $("preview").innerHTML = previewHTML(game.rowHeader(selected), word) + previewHTML(game.colHeader(selected), word);
     input.disabled = false; button.disabled = !word;
     hintBtn.hidden = false;
     hintBtn.disabled = !game.canHint(selected);
     hintBtn.title = game.attemptsLeft() <= 1 ? "Hints can't use your last attempt" : "Reveal a letter · uses 1 attempt";
+  }
+
+  // --- the word bank ---
+  // Today's nine answers mixed with one near-miss per header (Engine.wordBank). Tap a word to type it.
+  // Words already on the board are crossed out; words already guessed in the selected square are marked.
+  // Where it shows:
+  //   touch screens   under the buttons, in the keyboard's place; a switch flips between keyboard and bank
+  //   big screens     a column beside the board, which can be collapsed
+  //   small windows   the Words button by the timer opens it as a sheet from the bottom
+  let bankWords = [], bankOpen = false;
+  let bankMode = Store.load(Store.KEYS.bankMode, "keys") === "bank" ? "bank" : "keys";
+  let bankFolded = !!Store.load(Store.KEYS.bankFolded, false);
+  const bankSide = window.matchMedia("(min-width: 880px) and (min-height: 640px)");
+  const bankPlace = () => (touch ? "inline" : bankSide.matches ? "side" : "sheet");
+  function renderBank() {
+    const box = $("bank"), over = game.isOver(), place = bankPlace();
+    $("bankBtn").hidden = over || place !== "sheet";
+    $("bankBtn").setAttribute("aria-expanded", String(bankOpen));
+    box.hidden = over || (place === "sheet" && !bankOpen) || (place === "inline" && bankMode !== "bank");
+    ["inline", "side", "sheet"].forEach((p) => box.classList.toggle(p, p === place));
+    box.classList.toggle("folded", place === "side" && bankFolded);
+    $("bankFold").setAttribute("aria-expanded", String(!bankFolded));
+    $("bankFold").setAttribute("aria-label", bankFolded ? "Open word bank" : "Collapse word bank");
+    $("bankShade").hidden = box.hidden || place !== "sheet";
+    $("entry").classList.toggle("show-bank", place === "inline" && bankMode === "bank");
+    if (box.hidden) return;
+    const placed = new Set();
+    for (let i = 0; i < game.puzzle.answers.flat().length; i++) if (game.cell(i).word) placed.add(game.cell(i).word);
+    const tried = selected === null ? [] : game.cell(selected).misses;
+    const typed = Engine.norm($("input").value);
+    const chips = bankWords.map((w) => {
+      const kind = placed.has(w) ? "used" : tried.includes(w) ? "tried" : typed === w ? "on" : "";
+      const label = kind === "used" ? `${w}, already on the board` : kind === "tried" ? `${w}, already guessed here` : w;
+      return `<button type="button" class="bank-w ${kind}" data-w="${w}" aria-label="${label}"${kind === "used" ? " disabled" : ""}>${w}</button>`;
+    });
+    // Touch screens: a 4-across grid like a keyboard, every word in view. ABC (back to the keyboard) starts the
+    // bottom row, bottom left, the same corner as the ▦ key on the keyboard (away from ⌫).
+    if (place === "inline") {
+      const at = Math.floor(chips.length / 4) * 4;
+      chips.splice(at, 0, '<button type="button" class="bank-w to-keys" aria-label="Back to the keyboard">ABC</button>');
+    }
+    $("bankWords").innerHTML = chips.join("");
+  }
+  function setBank(open) {
+    bankOpen = open;
+    if (open) track("word_bank_open", { puzzle_date: game.puzzle.date });
+    renderBank();
+    if (!open && selected !== null && !game.cell(selected).word) focusInput();
+  }
+  function setBankMode(mode) {
+    if (mode === bankMode) return;
+    bankMode = mode;
+    Store.save(Store.KEYS.bankMode, mode);
+    if (mode === "bank") track("word_bank_open", { puzzle_date: game.puzzle.date });
+    renderBank();
+  }
+  function setBankFolded(folded) {
+    bankFolded = folded;
+    Store.save(Store.KEYS.bankFolded, folded);
+    if (!folded) track("word_bank_open", { puzzle_date: game.puzzle.date });
+    renderBank();
+  }
+  function pickFromBank(word) {
+    if (game.isOver()) return;
+    if (selected === null || game.cell(selected).word) selectFirstOpen(selected === null ? 0 : selected);
+    if (selected === null) return;
+    if (game.cell(selected).misses.includes(word)) {
+      setMessage(`You already guessed ${word} here.`, "info");
+      animate(selected, "shake");
+      return;
+    }
+    track("word_bank_pick", { puzzle_date: game.puzzle.date });
+    $("input").value = word;
+    $("input").dispatchEvent(new Event("input"));
+    if (bankOpen && bankPlace() === "sheet") setBank(false);
+    focusInput();
   }
 
   // --- small feedback ---
@@ -900,6 +983,20 @@
   // The typing
   $("form").addEventListener("submit", (e) => { e.preventDefault(); guess(); });
   $("hintBtn").onclick = useHint;
+  $("bankBtn").onclick = () => setBank(!bankOpen);
+  $("bankClose").onclick = () => setBank(false);
+  $("bankFold").onclick = () => setBankFolded(!bankFolded);
+  $("bank").querySelector(".bank-head h3").onclick = () => { if (bankPlace() === "side") setBankFolded(!bankFolded); };
+  if (touch) $("entry").insertBefore($("bank"), $("keys"));   // on a touch screen the bank lives where the keyboard is
+  $("bankShade").onclick = () => setBank(false);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && bankOpen) setBank(false); });
+  bankSide.addEventListener("change", renderBank);
+  $("bankWords").addEventListener("pointerdown", (e) => e.preventDefault());   // keep focus on the board
+  $("bank").addEventListener("click", (e) => {
+    if (e.target.closest(".to-keys")) return setBankMode("keys");
+    const chip = e.target.closest("[data-w]");
+    if (chip && !chip.disabled) pickFromBank(chip.dataset.w);
+  });
   $("input").addEventListener("input", () => {
     if (selected !== null && !game.cell(selected).word) {
       const text = $("input").value;
@@ -922,7 +1019,9 @@
   document.documentElement.classList.toggle("touch", touch);
   if (touch) $("input").setAttribute("inputmode", "none");
   document.querySelectorAll(".key-row").forEach((row) => {
-    row.innerHTML = row.textContent.trim().split(" ").map((k) => k === "⌫"
+    row.innerHTML = row.textContent.trim().split(" ").map((k) => k === "▦"
+      ? '<button type="button" class="key wide bank-key" data-key="bank" aria-label="Word bank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="6" rx="2"/><rect x="13" y="4" width="8" height="6" rx="2"/><rect x="3" y="14" width="8" height="6" rx="2"/><rect x="13" y="14" width="8" height="6" rx="2"/></svg></button>'
+      : k === "⌫"
       ? '<button type="button" class="key wide" data-key="back" aria-label="Delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7z"/><path d="m12 9 5 6M17 9l-5 6"/></svg></button>'
       : `<button type="button" class="key" data-key="${k}">${k}</button>`).join("");
   });
@@ -930,6 +1029,7 @@
   $("keys").addEventListener("click", (e) => {
     const key = e.target.closest("[data-key]");
     const input = $("input");
+    if (key && key.dataset.key === "bank") return setBankMode("bank");
     if (!key || input.disabled) return;
     if (key.dataset.key === "back") input.value = input.value.slice(0, -1);
     else if (input.value.length < input.maxLength) input.value += key.dataset.key;

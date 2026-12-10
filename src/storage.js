@@ -12,7 +12,9 @@ var OverlapStorage = (function () {
     stats: "overlap:stats",
     admin: "overlap:admin",
     seenHelp: "overlap:seenHelp",
-    guessedOnce: "overlap:guessedOnce"   // set after the first guess: the "Type your word" tip stops showing
+    guessedOnce: "overlap:guessedOnce",  // set after the first guess: the "Type your word" tip stops showing
+    bankFolded: "overlap:bankFolded",    // computer: the word bank column is collapsed
+    bankMode: "overlap:bankMode"         // phone: "keys" or "bank", which one shows under the buttons
   };
 
   function store() {

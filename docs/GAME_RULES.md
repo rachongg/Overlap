@@ -11,7 +11,7 @@ How the game behaves for players, as currently built. For how the code implement
 
 - **Attempts:** 6. Only a wrong word or a hint uses one; right answers are free. The game ends when every cell is solved or the attempts run out.
 - **A miss uses an attempt.** The cell stays open, and the player is told which header failed.
-- **Attempts indicator:** 6 hearts. Each miss or hint empties one, from the right. Right answers don't cost a heart.
+- **Attempts indicator:** 6 pink dots. Each miss or hint empties one, from the right. Right answers don't cost one.
 - **Answers can't be repeated.** Typing a word that's already placed costs nothing; the message says where it is, and whether a cell needs it as its only answer.
 - **A word only goes where it can.** If a word is the only answer for a cell, it can't be placed anywhere else. More generally, a correct word is refused if placing it would leave any other cell with no possible answer.
   The player is told why (*"FALL works here (snowfall, waterfall), but it can't be used here. It's the only answer for RAIN × FOOT."*) and doesn't use an attempt. So the puzzle can never reach a dead end.
@@ -20,6 +20,15 @@ How the game behaves for players, as currently built. For how the code implement
 - **Taking a word out.** Select a solved cell and tap the trash icon in its corner to empty it and use that word somewhere else. It's free (no attempt), and it can't strand a cell since it only frees up options.
 - **Hints.** With a cell selected, Hint reveals one more letter of a word that fits there (`F _ _ _`, then `F A _ _`), for 1 attempt each.
   It never shows the whole word and can't spend your last attempt. The hinted word is always one that can legally go there, preferring the intended answer. The share card notes how many hints were used.
+- **Word bank.** Today's 9 answers mixed with one near-miss per header (a word that makes an everyday compound
+  with that header but fits no cell). Free. On a computer it's a column beside the board; its header collapses and
+  opens it, and the choice is remembered. On a phone, a ▦ key at the left end of the keyboard's bottom row swaps the
+  keyboard for the bank in the same spot, shown as a 4-across grid with an ABC key in the bottom-left corner to swap back, matching the ▦ key's corner and away from ⌫ (also remembered). In a small computer window, a Words button by the timer
+  opens it as a sheet from the bottom; picking a word closes it.
+  Tapping a word types it into the selected square. Words already on the board are crossed out and can't be tapped;
+  words already guessed in the selected square are crossed out with a dashed border.
+- **Already guessed.** Typing a word you already missed in that square shows "You already guessed WORD here." before you press Guess.
+  Guessing it again is free.
 - **Dictionary definitions.** After the game, the book icon on each row of the answer review (or tapping any word in it) shows both compounds' definitions from Wiktionary, with a link to the full entry. The other words listed there can be tapped too. Nothing is defined during play, so it can't give answers away.
   Looked up only when tapped (just the compound, e.g. "snowfall", is sent to Wiktionary) and cached for the session. If Wiktionary is busy, it says so and the next tap tries again.
 - **Direction marker:** `SUN·` means the header comes first, and `·BALL` means it comes last.
