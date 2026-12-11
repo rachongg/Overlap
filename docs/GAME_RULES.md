@@ -18,7 +18,7 @@ How the game behaves for players, as currently built. For how the code implement
   The answer review lists every cell with a dot (green solved, yellow hint, empty missed), other words that also work, and each trap ("FALL fits too, but RAIN × FOOT needs it").
 - **Any listed answer counts.** Solved cells are green, or yellow if a hint was used there.
 - **Solved words stay put.** Once a word is placed, it stays in its square for the rest of the game.
-- **Hints.** With a cell selected, Hint reveals one more letter of a word that fits there (`F _ _ _`, then `F A _ _`), for 1 attempt each.
+- **Hints (Hard mode only).** Easy has the word bank instead, so the Hint button only shows in Hard. With a cell selected, Hint reveals one more letter of a word that fits there (`F _ _ _`, then `F A _ _`), for 1 attempt each.
   It never shows the whole word and can't spend your last attempt. The hinted word is always one that can legally go there, preferring the intended answer. The share card notes how many hints were used.
 - **Easy and Hard.** A "Hard mode" on/off switch in the menu switches between Easy (the default: word bank shown) and Hard
   (no word bank, no ▦ key). The choice is remembered. The share card says which mode was played; a game counts

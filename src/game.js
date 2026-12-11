@@ -463,7 +463,7 @@
     renderTyped();
     $("preview").innerHTML = previewHTML(game.rowHeader(selected), word) + previewHTML(game.colHeader(selected), word);
     input.disabled = false; button.disabled = !word;
-    hintBtn.hidden = false;
+    hintBtn.hidden = mode !== "hard";   // Easy has the word bank instead; Hint is Hard only
     hintBtn.disabled = !game.canHint(selected);
     hintBtn.title = game.attemptsLeft() <= 1 ? "Hints can't use your last attempt" : "Reveal a letter · uses 1 attempt";
   }
@@ -839,7 +839,7 @@
     if (mode === "hard") { bankOpen = false; if (bankMode === "bank") { bankMode = "keys"; Store.save(Store.KEYS.bankMode, "keys"); } }
     track("mode_change", { mode });
     syncModeLabel();
-    renderBank();
+    renderEntry();   // shows or hides Hint and the word bank
     if (mode === "hard" && playedEasy() && !game.isOver()) toast("Hard mode starts with your next puzzle. This one stays Easy.");
   }
 
