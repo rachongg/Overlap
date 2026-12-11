@@ -90,3 +90,16 @@ test("titles: generated days get a title that gives nothing away", () => {
     title.toUpperCase().split(/[^A-Z]+/).forEach((w) => assert.ok(!used.has(w), `${iso}: "${title}" uses ${w}`));
   }
 });
+
+test("stats can be split by mode; days saved before modes count as easy", () => {
+  const nine = () => 9;
+  const s = Stats.empty();
+  Stats.record(s, "2026-11-01", { won: true, misses: 0, found: 9, total: 9 });
+  Stats.record(s, "2026-11-02", { won: true, misses: 1, found: 9, total: 9, mode: "hard" });
+  Stats.record(s, "2026-11-03", { won: false, misses: 6, found: 4, total: 9, mode: "hard" });
+  assert.equal(Stats.summarize(s, "2026-11-03", nine).played, 3);
+  assert.equal(Stats.summarize(s, "2026-11-03", nine, "easy").played, 1);
+  const hard = Stats.summarize(s, "2026-11-03", nine, "hard");
+  assert.equal(hard.played, 2);
+  assert.equal(hard.winPercent, 50);
+});

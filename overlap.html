@@ -18,6 +18,18 @@
 <title>Ooverlapp</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1030 800'%3E%3Cdefs%3E%3CclipPath id='b'%3E%3Crect x='300' y='395' width='450' height='420'/%3E%3C/clipPath%3E%3C/defs%3E%3Cg transform='translate%2820 760%29 scale%281 -1%29'%3E%3Cpath d='M541.0 365.0Q541 600 373.0 600.0Q205 600 205.0 365.0Q205 130 373.0 130.0Q541 130 541.0 365.0ZM623.0 89.5Q531 -10 373.0 -10.0Q215 -10 123.0 89.5Q31 189 31.0 365.0Q31 541 123.0 640.5Q215 740 373.0 740.0Q531 740 623.0 640.5Q715 541 715.0 365.0Q715 189 623.0 89.5Z' fill='%232B2826' /%3E%3C/g%3E%3Cg transform='translate%28275 760%29 scale%281 -1%29'%3E%3Cpath d='M541.0 365.0Q541 600 373.0 600.0Q205 600 205.0 365.0Q205 130 373.0 130.0Q541 130 541.0 365.0ZM623.0 89.5Q531 -10 373.0 -10.0Q215 -10 123.0 89.5Q31 189 31.0 365.0Q31 541 123.0 640.5Q215 740 373.0 740.0Q531 740 623.0 640.5Q715 541 715.0 365.0Q715 189 623.0 89.5Z' fill='%23E784A8' stroke='%23F9F6F1' stroke-width='30' paint-order='stroke'/%3E%3C/g%3E%3Cg clip-path='url%28%23b%29'%3E%3Cg transform='translate%2820 760%29 scale%281 -1%29'%3E%3Cpath d='M541.0 365.0Q541 600 373.0 600.0Q205 600 205.0 365.0Q205 130 373.0 130.0Q541 130 541.0 365.0ZM623.0 89.5Q531 -10 373.0 -10.0Q215 -10 123.0 89.5Q31 189 31.0 365.0Q31 541 123.0 640.5Q215 740 373.0 740.0Q531 740 623.0 640.5Q715 541 715.0 365.0Q715 189 623.0 89.5Z' fill='%232B2826' stroke='%23F9F6F1' stroke-width='30' paint-order='stroke'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E">
 <meta name="theme-color" content="#F9F6F1">
+<!-- Home screen icon, installable app, and the preview card shown when the link is shared -->
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="description" content="A daily compound word puzzle. Find one word that joins both headers.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Ooverlapp">
+<meta property="og:description" content="A daily compound word puzzle. Find one word that joins both headers.">
+<meta property="og:image" content="/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="apple-mobile-web-app-title" content="Ooverlapp">
 <script>
   // Apply the saved theme before first paint. Light is the default.
   try { if (localStorage.getItem("overlap:theme") === "dark") document.documentElement.setAttribute("data-theme", "dark"); } catch (e) {}
@@ -167,10 +179,15 @@ h1 .join { color: var(--pink); font-size: 0.3em; margin: 0 0.08em; top: -0.9em; 
 .cell:hover:not(:disabled) { border-color: var(--muted); }
 .cell:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .cell:disabled { cursor: default; }
+.cell.lookup { cursor: pointer; }   /* after the game: tap a square for its definitions */
+.cell.lookup:hover .w { text-decoration: underline; text-underline-offset: 3px; }
 /* inside a cell: .w the word, .c the two compounds, .tries one × per miss */
 .cell .w { font-family: var(--font-display); font-weight: 800; letter-spacing: .02em; overflow-wrap: anywhere; line-height: 1.2; max-width: 100%;
   font-size: clamp(10px, 92cqw / (var(--n, 5) * .74), 17px); }   /* --n = letters: longer words get smaller */
 .cell .c { font-size: clamp(9px, 2.4vw, 11px); color: var(--muted); margin-top: 2px; line-height: 1.25; }
+/* The two compounds under a solved word: a little lower, and tappable for definitions (underlined on hover) */
+.cell .c.cmp { margin-top: 7px; cursor: pointer; border-radius: 6px; padding: 1px 3px; }
+.cell .c.cmp:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
 .cell .tries { font-size: 12px; color: var(--red); font-weight: 800; }
 
 /* Cell states. Order matters: a cell can be several of these at once and the later rule wins
@@ -199,8 +216,15 @@ h1 .join { color: var(--pink); font-size: 0.3em; margin: 0 0.08em; top: -0.9em; 
 /* Cell animations. Order matters: pop wins if a cell has both. */
 @keyframes shake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-5px) } 75% { transform: translateX(5px) } }
 .shake { animation: shake .25s 2; }
-@keyframes pop { 50% { transform: scale(1.06) } }
-.pop { animation: pop .25s; }
+@keyframes pop { 0% { transform: scale(.94) } 45% { transform: scale(1.1) } 75% { transform: scale(.98) } 100% { transform: none } }
+.pop { animation: pop .4s cubic-bezier(.3, 1.4, .5, 1); }
+/* A solved square also sends out a soft green ring */
+@keyframes ring { from { opacity: .7; transform: scale(1); } to { opacity: 0; transform: scale(1.35); } }
+.cell.solved.pop { position: relative; }
+.cell.solved.pop::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; border: 3px solid var(--rc-bd);
+  pointer-events: none; animation: ring .55s ease-out both; }
+.cell.hinted.pop::after { border-color: var(--rx-bd); }
+@media (prefers-reduced-motion: reduce) { .pop, .cell.solved.pop::after { animation: none; } .cell.solved.pop::after { display: none; } }
 
 /* End of a game. Lost: the missed answers flip in one by one. Won: the solved cells hop in a wave.
    Then the results card rises in. (--i is the cell's number, for the stagger.) */
@@ -301,6 +325,10 @@ h1 .join { color: var(--pink); font-size: 0.3em; margin: 0 0.08em; top: -0.9em; 
 .rv-tag.missed { color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--line); }
 .rv-tag.trap { background: var(--yellow-bg); color: var(--yellow); }
 .rv-line { margin-top: 3px; font-size: 13px; color: var(--muted); }
+.rv-def { flex: none; width: 34px; height: 34px; border: 0; border-radius: 10px; background: transparent; color: var(--muted);
+  display: grid; place-items: center; cursor: pointer; }
+.rv-def:hover { background: var(--bg); color: var(--ink); }
+.rv-def svg { width: 18px; height: 18px; }
 
 
 
@@ -319,6 +347,12 @@ h1 .join { color: var(--pink); font-size: 0.3em; margin: 0 0.08em; top: -0.9em; 
   display: flex; align-items: center; justify-content: flex-end; padding: 0 7px; }
 .dist-bar.today { background: var(--accent); color: var(--accent-ink); }
 .stats-note { font-size: 12px; color: var(--muted); margin-top: 10px; }
+/* All / Easy / Hard tabs above the stats */
+.stats-tabs { display: inline-flex; gap: 2px; padding: 3px; margin-top: 10px; border-radius: 999px; background: var(--bg); }
+.stats-tabs button { border: 0; background: none; padding: 5px 14px; border-radius: 999px; font: 800 13px var(--font-display); color: var(--muted); cursor: pointer; }
+.stats-tabs button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+/* Streak under the score in the results panel */
+.streak-line { margin-top: 6px; font-weight: 800; font-size: 15px; color: var(--ink); }
 
 
 /* ---------- 9. Dialogs ---------- */
@@ -410,7 +444,7 @@ dialog .close-btn { width: 100%; padding: 12px; }
 
 
 /* The small message that pops up at the top ("Copied") */
-.toast { position: fixed; left: 50%; top: 20px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px;
+.toast { position: fixed; left: 50%; top: 20px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; width: max-content; max-width: calc(100vw - 32px); text-align: center;   /* full width before wrapping */
   border-radius: 999px; font-size: 14px; font-weight: 800; opacity: 0; transition: opacity .2s; pointer-events: none; }
 .toast.show { opacity: 1; }
 
@@ -540,6 +574,10 @@ dialog .close-btn { width: 100%; padding: 12px; }
 
 /* How to play: compound word definition under the example */
 .compound-note { font-size: 13px; color: var(--muted); margin: -6px 0 14px; line-height: 1.4; }
+.help-short { font-size: 16px; margin: 0 0 16px; }
+.tips .compound-note { margin: 8px 0 12px; font-size: 14px; }
+.tips .steps { display: flex; margin: 0 0 6px; }
+.tips .steps li { font-size: 14px; align-items: flex-start; }
 .tips .badge { margin-left: 2px; }
 .cell-trash { position: absolute; top: 5px; right: 5px; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center;
   color: var(--muted); background: var(--card); box-shadow: 0 1px 3px rgba(43,40,38,.18); cursor: pointer; }
@@ -837,23 +875,23 @@ body.kb .msg { order: -1; margin: 0 0 4px; min-height: 0; font-size: 13px; }
 
 <dialog id="help">
   <h2>How to play</h2>
-  <p class="lead">Ooverlapp is a <b>compound word</b> puzzle. Find one word that joins <b>both</b> headers to make two compound words.</p>
+  <p class="lead">Find one word that joins <b>both</b> headers to make two compound words.</p>
 
   <div class="demo" aria-label="Example: SNOW and FOOT both join BALL">
     <div class="demo-row"><span class="demo-h">SNOW<span class="slot">·</span></span><span class="demo-plus">+</span><span class="demo-h">FOOT<span class="slot">·</span></span></div>
     <div class="demo-arrow">↓</div>
     <div class="demo-cell"><b>BALL</b><span>snowball · football</span></div>
   </div>
-  <p class="compound-note">A compound word is two words joined together, like <i>snowball</i>, or a familiar two-word phrase, like <i>bus stop</i>.</p>
+  <p class="help-short">Fill every square.<br>You get <b><span id="helpGuesses">6</span> wrong attempts</b>.</p>
 
-  <ol class="steps">
-    <li><span><b>Tap a square</b> and type a word.</span></li>
-    <li><span><b>Answers can't be repeated.</b> If a word is the only answer for a cell, it can only go there.</span></li>
-    <li><span><b>Only <span id="helpGuesses">6</span> wrong attempts.</b></span></li>
-  </ol>
-
+  <!-- Everything else waits here, so the first screen stays short -->
   <details class="tips">
-    <summary>More tips</summary>
+    <summary>Rules and tips</summary>
+    <p class="compound-note">A compound word is two words joined together, like <i>snowball</i>, or a familiar two-word phrase, like <i>bus stop</i>.</p>
+    <ol class="steps">
+      <li><span><b>Tap a square</b> and type a word.</span></li>
+      <li><span><b>Answers can't be repeated.</b> If a word is the only answer for a cell, it can only go there.</span></li>
+    </ol>
     <ul class="tip-list">
       <li><span class="tip-pic"><span class="slot"></span></span>
         <div><b>The dot is where your word goes</b>
@@ -2583,7 +2621,7 @@ if (typeof module !== "undefined") module.exports = OverlapState;
 // Overlap — stats and streaks.
 //
 // Only the real day's puzzle counts (not previews of other dates). Saved as
-//   { days: { "2026-11-21": { won, misses, found, total } } }
+//   { days: { "2026-11-21": { won, misses, found, total, mode } } }   mode: "easy" | "hard" (older days have none: easy)
 // Pure: the page loads and saves the object; this file only reads and updates it.
 // Defines the global OverlapStats (and module.exports in node). Needs OverlapDates.
 
@@ -2598,6 +2636,7 @@ var OverlapStats = (function () {
   function record(stats, iso, result) {
     if (stats.days[iso]) return false;
     stats.days[iso] = { won: result.won, misses: result.misses, found: result.found, total: result.total };
+    if (result.mode) stats.days[iso].mode = result.mode;
     return true;
   }
 
@@ -2610,9 +2649,14 @@ var OverlapStats = (function () {
     return total + "/" + total;
   }
 
+  const modeOf = (day) => day.mode || "easy";
+
   // Everything the stats panel shows. gridSize(iso) -> number of cells in that day's puzzle.
-  function summarize(stats, todayIso, gridSize) {
-    const days = stats.days, dates = Object.keys(days).sort();
+  // mode "easy" or "hard" counts only the days played in that mode; leave it out for all days.
+  function summarize(stats, todayIso, gridSize, mode) {
+    const days = {};
+    Object.keys(stats.days).forEach((iso) => { if (!mode || modeOf(stats.days[iso]) === mode) days[iso] = stats.days[iso]; });
+    const dates = Object.keys(days).sort();
     const bars = {};
     let wins = 0, bestStreak = 0, streak = 0, previous = null;
     dates.forEach((iso) => {
@@ -2671,7 +2715,8 @@ var OverlapStorage = (function () {
     guessedOnce: "overlap:guessedOnce",  // set after the first guess: the "Type your word" tip stops showing
     bankFolded: "overlap:bankFolded",    // computer: the word bank column is collapsed
     bankMode: "overlap:bankMode",        // phone: "keys" or "bank", which one shows under the buttons
-    mode: "overlap:mode"                 // "easy" (word bank shown, the default) or "hard" (no word bank)
+    mode: "overlap:mode",                // "easy" (word bank shown, the default) or "hard" (no word bank)
+    nudged: "overlap:nudged"             // the date the "keep your streak going" toast last showed
   };
 
   function store() {
@@ -3044,7 +3089,10 @@ var OverlapDictionary = (function () {
     const bits = Array.from({ length: 160 }, (_, n) => {
       const left = n % 2 === 0, out = left ? -1 : 1;
       const fromX = (left ? boardBox.left : boardBox.right) * dpr;
-      const angle = -Math.PI / 2 + out * (.3 + Math.random() * .8), speed = (7 + Math.random() * 10) * dpr;
+      // Narrow screens (phones): the board almost touches the edges, so aim mostly up and a little inward,
+      // or the confetti flies straight off-screen.
+      const spread = innerWidth < 600 ? -.35 + Math.random() * .7 : .3 + Math.random() * .8;
+      const angle = -Math.PI / 2 + out * spread, speed = (7 + Math.random() * 10) * dpr;
       return { x: fromX, y: fromY, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, spin: Math.random() * 6,
         turn: (Math.random() - .5) * .3, size: (5 + Math.random() * 6) * dpr, color: colors[Math.floor(Math.random() * colors.length)],
         round: Math.random() < .3 };
@@ -3145,10 +3193,11 @@ var OverlapDictionary = (function () {
     placeInput();
   }
 
-  // A word with both of its compounds underneath.
+  // A word with both of its compounds underneath. Tapping the compounds opens their definitions, even mid-game.
   function wordHTML(i, word, extraClass) {
     const [withRow, withCol] = game.compounds(i, word);
-    return `<div class="w${extraClass || ""}" style="--n:${word.length}">${word}</div><div class="c">${withRow}<br>${withCol}</div>`;
+    return `<div class="w${extraClass || ""}" style="--n:${word.length}">${word}</div>` +
+      `<div class="c cmp" data-def="${i}" data-word="${word}" role="button" aria-label="Definitions for ${withRow} and ${withCol}" title="See definitions">${withRow}<br>${withCol}</div>`;
   }
 
   const TRASH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -3187,10 +3236,14 @@ var OverlapDictionary = (function () {
       inner += `<span class="cell-trash" data-takeout="${i}" role="button" aria-label="Take out ${cell.word}" title="Take out ${cell.word}">${TRASH_ICON}</span>`;
     }
 
+    // After the game, every square opens the definitions for its word (yours, or the answer you missed).
+    const shownWord = cell.word || (over ? game.keyAnswer(i) : "");
+    if (over) classes.push("lookup");
     const label = game.cellName(i) + (cell.word ? `, solved: ${cell.word}${game.usedHint(i) ? ", with a hint" : ""}`
-      : drafts[i] ? `, typed ${Engine.norm(drafts[i])}, not guessed` : ", empty");
+      : over ? `, answer: ${shownWord}` : drafts[i] ? `, typed ${Engine.norm(drafts[i])}, not guessed` : ", empty") +
+      (over ? ". Tap for definitions" : "");
     return `<button class="${classes.join(" ")}" data-i="${i}" style="--i:${i}" role="gridcell" aria-label="${label}"` +
-      `${over ? " disabled" : ""}>${inner}</button>`;
+      `${over ? ` data-def="${i}" data-word="${shownWord}" title="See definitions"` : ""}>${inner}</button>`;
   }
 
   // --- typing in the selected cell ---
@@ -3409,10 +3462,11 @@ var OverlapDictionary = (function () {
     box.innerHTML =
       `<h2>${headline}</h2>` +
       `<div class="sub">${solved} of ${total} solved · ${plural(misses, "miss", "misses")}</div>` +
+      (!isPreview() && currentStreak() > 0 ? `<div class="streak-line">🔥 ${currentStreak()}-day streak</div>` : "") +
       `<div class="share" id="shareText">${shareHTML()}</div>` +
       '<div class="row-btns"><button class="primary" id="copyBtn">Copy result</button></div>' +
       '<div class="countdown" id="countdown"></div>' +
-      (isPreview() ? "" : `<div class="stats-block"><h3>Your stats</h3>${statsHTML()}</div>`) +
+      (isPreview() ? "" : `<div class="stats-block"><h3>Your stats</h3><div class="stats-wrap">${statsHTML()}</div></div>`) +
       reviewHTML();
 
     $("copyBtn").onclick = () => { track("copy_result", { puzzle_date: game.puzzle.date }); copyShareText(); };
@@ -3431,6 +3485,9 @@ var OverlapDictionary = (function () {
 
   // One row of the answer review: a colored dot (solved, hint, missed), the word and its cell,
   // then at most two quiet lines: other words that fit, and any trap.
+
+  const BOOK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M3 6c2.8-1.4 5.8-1.4 9 .8 3.2-2.2 6.2-2.2 9-.8v12.5c-2.8-1.4-5.8-1.4-9 .8-3.2-2.2-6.2-2.2-9-.8z"/><path d="M12 6.8v12.5"/></svg>';
 
   // The two compounds a word makes in cell i, with the word itself picked out in darker text: HORSE<u>SHOE</u> · SNOW<u>SHOE</u>.
   function compoundsHTML(i, word) {
@@ -3464,20 +3521,28 @@ var OverlapDictionary = (function () {
     return `<div class="rv ${state}"><span class="rv-dot" aria-hidden="true"></span><div class="rv-main">` +
       `<div class="rv-top"><button class="ans" data-def="${i}" data-word="${shown}" aria-label="Definitions for ${shown}" title="See definitions">${shown}</button><span class="k">${compoundsHTML(i, shown)}</span>${tag}</div>` +
       lines.map((l) => `<div class="rv-line">${l}</div>`).join("") +
-      `</div></div>`;
+      `</div><button class="rv-def" data-def="${i}" data-word="${shown}" aria-label="Definitions for ${shown}" title="Definitions">${BOOK_ICON}</button></div>`;
   }
 
   // The share text on screen: same as what gets copied, minus the game's name (it's already
   // at the top of the page), and each square sits in its own box so there's a gap between squares and their edges are easy to see.
   function shareHTML() {
-    const [title, ...rows] = shareText().split("\n");
+    const [title, ...rows] = gridShareText().split("\n");
     const row = (line) => `<div class="sq-row">${[...line].map((sq) => `<span>${sq}</span>`).join("")}</div>`;
     return `<div>${title.replace(/^Ooverlapp · /, "")}</div><div class="sq-grid">${rows.map(row).join("")}</div>`;
   }
 
-  function shareText() {
+  // The title line and the colored squares.
+  function gridShareText() {
     return game.shareText(Dates.fromIso(shownIso).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
       gameMode() === "hard" ? "Hard" : "Easy");
+  }
+  // What gets copied: the squares, then the streak (today's puzzle only) and a link so friends can play.
+  function shareText() {
+    const lines = [gridShareText()];
+    if (!isPreview() && game.isWon() && currentStreak() > 1) lines.push(`🔥 ${currentStreak()}-day streak`);
+    if (/^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) lines.push(location.host);
+    return lines.join("\n");
   }
 
   function copyShareText() {
@@ -3525,18 +3590,25 @@ var OverlapDictionary = (function () {
   function recordResult() {
     if (isPreview()) return;
     const stats = loadStats();
-    if (!Stats.record(stats, shownIso, game.result())) return;
+    if (!Stats.record(stats, shownIso, Object.assign(game.result(), { mode: gameMode() }))) return;
     statsInMemory = stats;
     Store.save(Store.KEYS.stats, stats);
   }
 
-  function statsHTML() {
-    const gridSize = (iso) => { const p = puzzleFor(iso); return p.rows.length * p.cols.length; };
-    const s = Stats.summarize(loadStats(), todayIso, gridSize);
+  const statsGridSize = (iso) => { const p = puzzleFor(iso); return p.rows.length * p.cols.length; };
+  // Current streak across both modes (for the results panel, the share text and the nudge).
+  const currentStreak = () => Stats.summarize(loadStats(), todayIso, statsGridSize).currentStreak;
+
+  // The stats, with All / Easy / Hard tabs. Tapping a tab redraws just this block (see the click handler below).
+  function statsHTML(filter) {
+    filter = filter || "all";
+    const s = Stats.summarize(loadStats(), todayIso, statsGridSize, filter === "all" ? null : filter);
+    const tab = (value, label) => `<button type="button" data-stats-filter="${value}" aria-pressed="${filter === value}">${label}</button>`;
     const number = (value, label) => `<div><b>${value}</b><span>${label}</span></div>`;
     const tallest = Math.max(1, ...s.bars.map((bar) => bar.count));
 
-    return '<div class="stats-nums">' +
+    return `<div class="stats-tabs" role="group" aria-label="Show stats for">${tab("all", "All")}${tab("easy", "Easy")}${tab("hard", "Hard")}</div>` +
+      '<div class="stats-nums">' +
         number(s.played, "Played") + number(s.winPercent, "Win %") +
         number(s.currentStreak, "Current streak") + number(s.bestStreak, "Best streak") +
       "</div>" +
@@ -3547,14 +3619,18 @@ var OverlapDictionary = (function () {
             `<div><div class="dist-bar${bar.label === s.todayLabel ? " today" : ""}" style="width:${width}%">${bar.count}</div></div></div>`;
         }).join("") +
       "</div>" +
-      (s.played ? "" : '<p class="stats-note">Finish today\'s puzzle to start your streak.</p>');
+      (s.played ? "" : `<p class="stats-note">${filter === "all" ? "Finish today's puzzle to start your streak." : `No ${filter === "hard" ? "Hard" : "Easy"} games yet.`}</p>`);
   }
 
   // ---------------------------------------------------------------------------
   // 8. Dialogs and theme
   // ---------------------------------------------------------------------------
 
-  function openStats() { $("statsBody").innerHTML = statsHTML(); $("statsDialog").showModal(); }
+  function openStats() { $("statsBody").innerHTML = `<div class="stats-wrap">${statsHTML()}</div>`; $("statsDialog").showModal(); }
+  document.addEventListener("click", (e) => {
+    const tab = e.target.closest("[data-stats-filter]");
+    if (tab) tab.closest(".stats-wrap").innerHTML = statsHTML(tab.dataset.statsFilter);
+  });
 
 
   // The dictionary popup for a word in cell i: both of its compounds.
@@ -3752,7 +3828,10 @@ var OverlapDictionary = (function () {
     if (peekLink) { e.stopPropagation(); togglePeek(+peekLink.dataset.peek); return; }
     const trash = e.target.closest("[data-takeout]");
     if (trash) { e.stopPropagation(); takeOut(+trash.dataset.takeout); return; }
+    const compounds = e.target.closest(".cmp[data-def]");
+    if (compounds) { e.stopPropagation(); return showDefinitions(+compounds.dataset.def, compounds.dataset.word); }
     const cell = e.target.closest(".cell");
+    if (cell && cell.dataset.def != null) return showDefinitions(+cell.dataset.def, cell.dataset.word);   // game over
     if (cell && !cell.disabled) select(+cell.dataset.i);
   });
 
@@ -3909,6 +3988,11 @@ var OverlapDictionary = (function () {
 
   // First visit: show how to play.
   if (!admin.on && !Store.load(Store.KEYS.seenHelp, false)) { $("help").showModal(); Store.save(Store.KEYS.seenHelp, true); }
+  // A gentle nudge, once a day: you have a streak going and haven't finished today's puzzle yet.
+  else if (!isPreview() && !game.isOver() && currentStreak() > 0 && Store.load(Store.KEYS.nudged, null) !== todayIso) {
+    Store.save(Store.KEYS.nudged, todayIso);
+    setTimeout(() => toast(`🔥 Keep your ${currentStreak()}-day streak going`), 600);
+  }
 })();
 
 </script>         <!-- page:  drawing, clicks and keys -->

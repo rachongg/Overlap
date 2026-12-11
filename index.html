@@ -18,13 +18,25 @@
 <title>Ooverlapp</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1030 800'%3E%3Cdefs%3E%3CclipPath id='b'%3E%3Crect x='300' y='395' width='450' height='420'/%3E%3C/clipPath%3E%3C/defs%3E%3Cg transform='translate%2820 760%29 scale%281 -1%29'%3E%3Cpath d='M541.0 365.0Q541 600 373.0 600.0Q205 600 205.0 365.0Q205 130 373.0 130.0Q541 130 541.0 365.0ZM623.0 89.5Q531 -10 373.0 -10.0Q215 -10 123.0 89.5Q31 189 31.0 365.0Q31 541 123.0 640.5Q215 740 373.0 740.0Q531 740 623.0 640.5Q715 541 715.0 365.0Q715 189 623.0 89.5Z' fill='%232B2826' /%3E%3C/g%3E%3Cg transform='translate%28275 760%29 scale%281 -1%29'%3E%3Cpath d='M541.0 365.0Q541 600 373.0 600.0Q205 600 205.0 365.0Q205 130 373.0 130.0Q541 130 541.0 365.0ZM623.0 89.5Q531 -10 373.0 -10.0Q215 -10 123.0 89.5Q31 189 31.0 365.0Q31 541 123.0 640.5Q215 740 373.0 740.0Q531 740 623.0 640.5Q715 541 715.0 365.0Q715 189 623.0 89.5Z' fill='%23E784A8' stroke='%23F9F6F1' stroke-width='30' paint-order='stroke'/%3E%3C/g%3E%3Cg clip-path='url%28%23b%29'%3E%3Cg transform='translate%2820 760%29 scale%281 -1%29'%3E%3Cpath d='M541.0 365.0Q541 600 373.0 600.0Q205 600 205.0 365.0Q205 130 373.0 130.0Q541 130 541.0 365.0ZM623.0 89.5Q531 -10 373.0 -10.0Q215 -10 123.0 89.5Q31 189 31.0 365.0Q31 541 123.0 640.5Q215 740 373.0 740.0Q531 740 623.0 640.5Q715 541 715.0 365.0Q715 189 623.0 89.5Z' fill='%232B2826' stroke='%23F9F6F1' stroke-width='30' paint-order='stroke'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E">
 <meta name="theme-color" content="#F9F6F1">
+<!-- Home screen icon, installable app, and the preview card shown when the link is shared -->
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="description" content="A daily compound word puzzle. Find one word that joins both headers.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Ooverlapp">
+<meta property="og:description" content="A daily compound word puzzle. Find one word that joins both headers.">
+<meta property="og:image" content="/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="apple-mobile-web-app-title" content="Ooverlapp">
 <script>
   // Apply the saved theme before first paint. Light is the default.
   try { if (localStorage.getItem("overlap:theme") === "dark") document.documentElement.setAttribute("data-theme", "dark"); } catch (e) {}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="src/styles.css?v=3cea0ea7">
+<link rel="stylesheet" href="src/styles.css?v=73dc9f21">
 </head>
 <body>
 <main class="game">
@@ -206,23 +218,23 @@
 
 <dialog id="help">
   <h2>How to play</h2>
-  <p class="lead">Ooverlapp is a <b>compound word</b> puzzle. Find one word that joins <b>both</b> headers to make two compound words.</p>
+  <p class="lead">Find one word that joins <b>both</b> headers to make two compound words.</p>
 
   <div class="demo" aria-label="Example: SNOW and FOOT both join BALL">
     <div class="demo-row"><span class="demo-h">SNOW<span class="slot">·</span></span><span class="demo-plus">+</span><span class="demo-h">FOOT<span class="slot">·</span></span></div>
     <div class="demo-arrow">↓</div>
     <div class="demo-cell"><b>BALL</b><span>snowball · football</span></div>
   </div>
-  <p class="compound-note">A compound word is two words joined together, like <i>snowball</i>, or a familiar two-word phrase, like <i>bus stop</i>.</p>
+  <p class="help-short">Fill every square.<br>You get <b><span id="helpGuesses">6</span> wrong attempts</b>.</p>
 
-  <ol class="steps">
-    <li><span><b>Tap a square</b> and type a word.</span></li>
-    <li><span><b>Answers can't be repeated.</b> If a word is the only answer for a cell, it can only go there.</span></li>
-    <li><span><b>Only <span id="helpGuesses">6</span> wrong attempts.</b></span></li>
-  </ol>
-
+  <!-- Everything else waits here, so the first screen stays short -->
   <details class="tips">
-    <summary>More tips</summary>
+    <summary>Rules and tips</summary>
+    <p class="compound-note">A compound word is two words joined together, like <i>snowball</i>, or a familiar two-word phrase, like <i>bus stop</i>.</p>
+    <ol class="steps">
+      <li><span><b>Tap a square</b> and type a word.</span></li>
+      <li><span><b>Answers can't be repeated.</b> If a word is the only answer for a cell, it can only go there.</span></li>
+    </ol>
     <ul class="tip-list">
       <li><span class="tip-pic"><span class="slot"></span></span>
         <div><b>The dot is where your word goes</b>
@@ -257,9 +269,9 @@
 <script src="src/engine.js?v=0fff99bf"></script>   <!-- rules: checking answers, analysing and generating puzzles -->
 <script src="src/dates.js?v=802dafde"></script>        <!-- model: ISO date helpers -->
 <script src="src/state.js?v=91517cf7"></script>        <!-- model: one game — guesses, hints, attempts -->
-<script src="src/stats.js?v=158f2ba9"></script>        <!-- model: streaks and the words-found chart -->
-<script src="src/storage.js?v=3f878108"></script>      <!-- io:    localStorage -->
+<script src="src/stats.js?v=5f8b2e2f"></script>        <!-- model: streaks and the words-found chart -->
+<script src="src/storage.js?v=d78d7fd2"></script>      <!-- io:    localStorage -->
 <script src="src/dictionary.js?v=cf265f64"></script>   <!-- io:    Wiktionary lookups -->
-<script src="src/game.js?v=3ac58d3d"></script>         <!-- page:  drawing, clicks and keys -->
+<script src="src/game.js?v=3be417e5"></script>         <!-- page:  drawing, clicks and keys -->
 </body>
 </html>

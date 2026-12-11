@@ -265,7 +265,10 @@
     const bits = Array.from({ length: 160 }, (_, n) => {
       const left = n % 2 === 0, out = left ? -1 : 1;
       const fromX = (left ? boardBox.left : boardBox.right) * dpr;
-      const angle = -Math.PI / 2 + out * (.3 + Math.random() * .8), speed = (7 + Math.random() * 10) * dpr;
+      // Narrow screens (phones): the board almost touches the edges, so aim mostly up and a little inward,
+      // or the confetti flies straight off-screen.
+      const spread = innerWidth < 600 ? -.35 + Math.random() * .7 : .3 + Math.random() * .8;
+      const angle = -Math.PI / 2 + out * spread, speed = (7 + Math.random() * 10) * dpr;
       return { x: fromX, y: fromY, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, spin: Math.random() * 6,
         turn: (Math.random() - .5) * .3, size: (5 + Math.random() * 6) * dpr, color: colors[Math.floor(Math.random() * colors.length)],
         round: Math.random() < .3 };
@@ -366,10 +369,11 @@
     placeInput();
   }
 
-  // A word with both of its compounds underneath.
+  // A word with both of its compounds underneath. Tapping the compounds opens their definitions, even mid-game.
   function wordHTML(i, word, extraClass) {
     const [withRow, withCol] = game.compounds(i, word);
-    return `<div class="w${extraClass || ""}" style="--n:${word.length}">${word}</div><div class="c">${withRow}<br>${withCol}</div>`;
+    return `<div class="w${extraClass || ""}" style="--n:${word.length}">${word}</div>` +
+      `<div class="c cmp" data-def="${i}" data-word="${word}" role="button" aria-label="Definitions for ${withRow} and ${withCol}" title="See definitions">${withRow}<br>${withCol}</div>`;
   }
 
   const TRASH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -408,10 +412,14 @@
       inner += `<span class="cell-trash" data-takeout="${i}" role="button" aria-label="Take out ${cell.word}" title="Take out ${cell.word}">${TRASH_ICON}</span>`;
     }
 
+    // After the game, every square opens the definitions for its word (yours, or the answer you missed).
+    const shownWord = cell.word || (over ? game.keyAnswer(i) : "");
+    if (over) classes.push("lookup");
     const label = game.cellName(i) + (cell.word ? `, solved: ${cell.word}${game.usedHint(i) ? ", with a hint" : ""}`
-      : drafts[i] ? `, typed ${Engine.norm(drafts[i])}, not guessed` : ", empty");
+      : over ? `, answer: ${shownWord}` : drafts[i] ? `, typed ${Engine.norm(drafts[i])}, not guessed` : ", empty") +
+      (over ? ". Tap for definitions" : "");
     return `<button class="${classes.join(" ")}" data-i="${i}" style="--i:${i}" role="gridcell" aria-label="${label}"` +
-      `${over ? " disabled" : ""}>${inner}</button>`;
+      `${over ? ` data-def="${i}" data-word="${shownWord}" title="See definitions"` : ""}>${inner}</button>`;
   }
 
   // --- typing in the selected cell ---
@@ -630,10 +638,11 @@
     box.innerHTML =
       `<h2>${headline}</h2>` +
       `<div class="sub">${solved} of ${total} solved · ${plural(misses, "miss", "misses")}</div>` +
+      (!isPreview() && currentStreak() > 0 ? `<div class="streak-line">🔥 ${currentStreak()}-day streak</div>` : "") +
       `<div class="share" id="shareText">${shareHTML()}</div>` +
       '<div class="row-btns"><button class="primary" id="copyBtn">Copy result</button></div>' +
       '<div class="countdown" id="countdown"></div>' +
-      (isPreview() ? "" : `<div class="stats-block"><h3>Your stats</h3>${statsHTML()}</div>`) +
+      (isPreview() ? "" : `<div class="stats-block"><h3>Your stats</h3><div class="stats-wrap">${statsHTML()}</div></div>`) +
       reviewHTML();
 
     $("copyBtn").onclick = () => { track("copy_result", { puzzle_date: game.puzzle.date }); copyShareText(); };
@@ -652,6 +661,9 @@
 
   // One row of the answer review: a colored dot (solved, hint, missed), the word and its cell,
   // then at most two quiet lines: other words that fit, and any trap.
+
+  const BOOK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M3 6c2.8-1.4 5.8-1.4 9 .8 3.2-2.2 6.2-2.2 9-.8v12.5c-2.8-1.4-5.8-1.4-9 .8-3.2-2.2-6.2-2.2-9-.8z"/><path d="M12 6.8v12.5"/></svg>';
 
   // The two compounds a word makes in cell i, with the word itself picked out in darker text: HORSE<u>SHOE</u> · SNOW<u>SHOE</u>.
   function compoundsHTML(i, word) {
@@ -685,20 +697,28 @@
     return `<div class="rv ${state}"><span class="rv-dot" aria-hidden="true"></span><div class="rv-main">` +
       `<div class="rv-top"><button class="ans" data-def="${i}" data-word="${shown}" aria-label="Definitions for ${shown}" title="See definitions">${shown}</button><span class="k">${compoundsHTML(i, shown)}</span>${tag}</div>` +
       lines.map((l) => `<div class="rv-line">${l}</div>`).join("") +
-      `</div></div>`;
+      `</div><button class="rv-def" data-def="${i}" data-word="${shown}" aria-label="Definitions for ${shown}" title="Definitions">${BOOK_ICON}</button></div>`;
   }
 
   // The share text on screen: same as what gets copied, minus the game's name (it's already
   // at the top of the page), and each square sits in its own box so there's a gap between squares and their edges are easy to see.
   function shareHTML() {
-    const [title, ...rows] = shareText().split("\n");
+    const [title, ...rows] = gridShareText().split("\n");
     const row = (line) => `<div class="sq-row">${[...line].map((sq) => `<span>${sq}</span>`).join("")}</div>`;
     return `<div>${title.replace(/^Ooverlapp · /, "")}</div><div class="sq-grid">${rows.map(row).join("")}</div>`;
   }
 
-  function shareText() {
+  // The title line and the colored squares.
+  function gridShareText() {
     return game.shareText(Dates.fromIso(shownIso).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
       gameMode() === "hard" ? "Hard" : "Easy");
+  }
+  // What gets copied: the squares, then the streak (today's puzzle only) and a link so friends can play.
+  function shareText() {
+    const lines = [gridShareText()];
+    if (!isPreview() && game.isWon() && currentStreak() > 1) lines.push(`🔥 ${currentStreak()}-day streak`);
+    if (/^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) lines.push(location.host);
+    return lines.join("\n");
   }
 
   function copyShareText() {
@@ -746,18 +766,25 @@
   function recordResult() {
     if (isPreview()) return;
     const stats = loadStats();
-    if (!Stats.record(stats, shownIso, game.result())) return;
+    if (!Stats.record(stats, shownIso, Object.assign(game.result(), { mode: gameMode() }))) return;
     statsInMemory = stats;
     Store.save(Store.KEYS.stats, stats);
   }
 
-  function statsHTML() {
-    const gridSize = (iso) => { const p = puzzleFor(iso); return p.rows.length * p.cols.length; };
-    const s = Stats.summarize(loadStats(), todayIso, gridSize);
+  const statsGridSize = (iso) => { const p = puzzleFor(iso); return p.rows.length * p.cols.length; };
+  // Current streak across both modes (for the results panel, the share text and the nudge).
+  const currentStreak = () => Stats.summarize(loadStats(), todayIso, statsGridSize).currentStreak;
+
+  // The stats, with All / Easy / Hard tabs. Tapping a tab redraws just this block (see the click handler below).
+  function statsHTML(filter) {
+    filter = filter || "all";
+    const s = Stats.summarize(loadStats(), todayIso, statsGridSize, filter === "all" ? null : filter);
+    const tab = (value, label) => `<button type="button" data-stats-filter="${value}" aria-pressed="${filter === value}">${label}</button>`;
     const number = (value, label) => `<div><b>${value}</b><span>${label}</span></div>`;
     const tallest = Math.max(1, ...s.bars.map((bar) => bar.count));
 
-    return '<div class="stats-nums">' +
+    return `<div class="stats-tabs" role="group" aria-label="Show stats for">${tab("all", "All")}${tab("easy", "Easy")}${tab("hard", "Hard")}</div>` +
+      '<div class="stats-nums">' +
         number(s.played, "Played") + number(s.winPercent, "Win %") +
         number(s.currentStreak, "Current streak") + number(s.bestStreak, "Best streak") +
       "</div>" +
@@ -768,14 +795,18 @@
             `<div><div class="dist-bar${bar.label === s.todayLabel ? " today" : ""}" style="width:${width}%">${bar.count}</div></div></div>`;
         }).join("") +
       "</div>" +
-      (s.played ? "" : '<p class="stats-note">Finish today\'s puzzle to start your streak.</p>');
+      (s.played ? "" : `<p class="stats-note">${filter === "all" ? "Finish today's puzzle to start your streak." : `No ${filter === "hard" ? "Hard" : "Easy"} games yet.`}</p>`);
   }
 
   // ---------------------------------------------------------------------------
   // 8. Dialogs and theme
   // ---------------------------------------------------------------------------
 
-  function openStats() { $("statsBody").innerHTML = statsHTML(); $("statsDialog").showModal(); }
+  function openStats() { $("statsBody").innerHTML = `<div class="stats-wrap">${statsHTML()}</div>`; $("statsDialog").showModal(); }
+  document.addEventListener("click", (e) => {
+    const tab = e.target.closest("[data-stats-filter]");
+    if (tab) tab.closest(".stats-wrap").innerHTML = statsHTML(tab.dataset.statsFilter);
+  });
 
 
   // The dictionary popup for a word in cell i: both of its compounds.
@@ -973,7 +1004,10 @@
     if (peekLink) { e.stopPropagation(); togglePeek(+peekLink.dataset.peek); return; }
     const trash = e.target.closest("[data-takeout]");
     if (trash) { e.stopPropagation(); takeOut(+trash.dataset.takeout); return; }
+    const compounds = e.target.closest(".cmp[data-def]");
+    if (compounds) { e.stopPropagation(); return showDefinitions(+compounds.dataset.def, compounds.dataset.word); }
     const cell = e.target.closest(".cell");
+    if (cell && cell.dataset.def != null) return showDefinitions(+cell.dataset.def, cell.dataset.word);   // game over
     if (cell && !cell.disabled) select(+cell.dataset.i);
   });
 
@@ -1130,4 +1164,9 @@
 
   // First visit: show how to play.
   if (!admin.on && !Store.load(Store.KEYS.seenHelp, false)) { $("help").showModal(); Store.save(Store.KEYS.seenHelp, true); }
+  // A gentle nudge, once a day: you have a streak going and haven't finished today's puzzle yet.
+  else if (!isPreview() && !game.isOver() && currentStreak() > 0 && Store.load(Store.KEYS.nudged, null) !== todayIso) {
+    Store.save(Store.KEYS.nudged, todayIso);
+    setTimeout(() => toast(`🔥 Keep your ${currentStreak()}-day streak going`), 600);
+  }
 })();

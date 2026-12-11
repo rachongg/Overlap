@@ -1,7 +1,7 @@
 // Overlap — stats and streaks.
 //
 // Only the real day's puzzle counts (not previews of other dates). Saved as
-//   { days: { "2026-11-21": { won, misses, found, total } } }
+//   { days: { "2026-11-21": { won, misses, found, total, mode } } }   mode: "easy" | "hard" (older days have none: easy)
 // Pure: the page loads and saves the object; this file only reads and updates it.
 // Defines the global OverlapStats (and module.exports in node). Needs OverlapDates.
 
@@ -16,6 +16,7 @@ var OverlapStats = (function () {
   function record(stats, iso, result) {
     if (stats.days[iso]) return false;
     stats.days[iso] = { won: result.won, misses: result.misses, found: result.found, total: result.total };
+    if (result.mode) stats.days[iso].mode = result.mode;
     return true;
   }
 
@@ -28,9 +29,14 @@ var OverlapStats = (function () {
     return total + "/" + total;
   }
 
+  const modeOf = (day) => day.mode || "easy";
+
   // Everything the stats panel shows. gridSize(iso) -> number of cells in that day's puzzle.
-  function summarize(stats, todayIso, gridSize) {
-    const days = stats.days, dates = Object.keys(days).sort();
+  // mode "easy" or "hard" counts only the days played in that mode; leave it out for all days.
+  function summarize(stats, todayIso, gridSize, mode) {
+    const days = {};
+    Object.keys(stats.days).forEach((iso) => { if (!mode || modeOf(stats.days[iso]) === mode) days[iso] = stats.days[iso]; });
+    const dates = Object.keys(days).sort();
     const bars = {};
     let wins = 0, bestStreak = 0, streak = 0, previous = null;
     dates.forEach((iso) => {

@@ -31,6 +31,13 @@ How the game behaves for players, as currently built. For how the code implement
   Tapping a word types it into the selected square. Words already on the board are crossed out and can't be tapped;
   words already guessed in the selected square are crossed out with a dashed border.
   The bank doesn't list every answer: any word that works in a square counts, typed or picked.
+- **Streaks.** The results panel shows "🔥 N-day streak" under the score. If you have a streak and haven't finished
+  today's puzzle, a toast reminds you once a day. The copied result adds the streak (when 2+ days) and the site address.
+- **Stats by mode.** The stats panel has All / Easy / Hard tabs. Each day remembers which mode it was played in
+  (days from before modes count as Easy).
+- **Definitions.** While you play, tapping the two small compound words under a solved word opens their definitions
+  (tapping the big word still selects the square). Once a game ends, tapping anywhere on a square opens them, for your
+  answers and the ones you missed, the same as the answer review's words and book icons.
 - **Already guessed.** Typing a word you already missed in that square shows "You already guessed WORD here." before you press Guess.
   Guessing it again is free.
 - **Dictionary definitions.** After the game, the book icon on each row of the answer review (or tapping any word in it) shows both compounds' definitions from Wiktionary, with a link to the full entry. The other words listed there can be tapped too. Nothing is defined during play, so it can't give answers away.
