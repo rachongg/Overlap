@@ -218,13 +218,7 @@ h1 .join { color: var(--pink); font-size: 0.3em; margin: 0 0.08em; top: -0.9em; 
 .shake { animation: shake .25s 2; }
 @keyframes pop { 0% { transform: scale(.94) } 45% { transform: scale(1.1) } 75% { transform: scale(.98) } 100% { transform: none } }
 .pop { animation: pop .4s cubic-bezier(.3, 1.4, .5, 1); }
-/* A solved square also sends out a soft green ring */
-@keyframes ring { from { opacity: .7; transform: scale(1); } to { opacity: 0; transform: scale(1.35); } }
-.cell.solved.pop { position: relative; }
-.cell.solved.pop::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; border: 3px solid var(--rc-bd);
-  pointer-events: none; animation: ring .55s ease-out both; }
-.cell.hinted.pop::after { border-color: var(--rx-bd); }
-@media (prefers-reduced-motion: reduce) { .pop, .cell.solved.pop::after { animation: none; } .cell.solved.pop::after { display: none; } }
+@media (prefers-reduced-motion: reduce) { .pop { animation: none; } }
 
 /* End of a game. Lost: the missed answers flip in one by one. Won: the solved cells hop in a wave.
    Then the results card rises in. (--i is the cell's number, for the stagger.) */
