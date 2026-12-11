@@ -144,8 +144,8 @@ h1 .join { color: var(--pink); font-size: 0.3em; margin: 0 0.08em; top: -0.9em; 
 .cell.lookup:hover .w { text-decoration: underline; text-underline-offset: 3px; }
 /* inside a cell: .w the word, .c the two compounds, .tries one × per miss */
 .cell .w { font-family: var(--font-display); font-weight: 800; letter-spacing: .02em; overflow-wrap: anywhere; line-height: 1.2; max-width: 100%;
-  font-size: clamp(10px, 92cqw / (var(--n, 5) * .74), 17px); }   /* --n = letters: longer words get smaller */
-.cell .c { font-size: clamp(9px, 2.4vw, 11px); color: var(--muted); margin-top: 2px; line-height: 1.25; }
+  font-size: clamp(10px, 82cqw / (var(--n, 5) * .74), 15px); }   /* --n = letters: longer words get smaller */
+.cell .c { font-size: clamp(10px, 2.7vw, 12.5px); color: var(--muted); margin-top: 2px; line-height: 1.25; }
 /* The two compounds under a solved word: a little lower, and tappable for definitions (underlined on hover) */
 .cell .c.cmp { margin-top: 7px; cursor: pointer; border-radius: 6px; padding: 1px 3px; }
 .cell .c.cmp:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
@@ -463,8 +463,8 @@ dialog .close-btn { width: 100%; padding: 12px; }
   .hdr { --max: clamp(14px, 2.7cqw, 22px); }
   .hdr.long { --max: clamp(12px, 2.4cqw, 19px); }
   .corner { font-size: clamp(11px, 1.8cqw, 15px); }
-  .cell .w { font-size: clamp(10px, 92cqw / (var(--n, 5) * .74), 24px); }
-  .cell .c { font-size: clamp(9px, 7.5cqw, 14px); }
+  .cell .w { font-size: clamp(10px, 82cqw / (var(--n, 5) * .74), 21px); }
+  .cell .c { font-size: clamp(12px, 10cqw, 15px); }
 }
 
 /* Hints */
