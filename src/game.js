@@ -14,7 +14,7 @@
 //    1. Setup              modules, small DOM helpers
 //    2. Which day          the date on screen, finding its puzzle
 //    3. Page state         the game on screen, the selected cell, admin mode
-//    4. Moves              select, guess, hint, take out, reset
+//    4. Moves              select, guess, hint, reset
 //    5. Drawing the page   hearts, timer, grid, typing, feedback
 //    6. Results            end-of-game panel, answer review, sharing, countdown
 //    7. Stats
@@ -213,14 +213,6 @@
     focusInput();
   }
 
-  // Take a placed word back out so it can go somewhere else. Free: no attempt is used.
-  function takeOut(i) {
-    const word = game.takeOut(i);
-    if (!word) return;
-    saveProgress();
-    select(i); // redraws the grid and the typing box for this now-empty cell
-    setMessage(`${word} taken out. You can use it somewhere else.`, "info");
-  }
 
   // The end of a game, in three beats: the last move lands (heart empties, the cell shakes or pops),
   // then the board reacts (missed answers flip in one by one, or solved cells hop and confetti bursts),
@@ -369,15 +361,11 @@
     placeInput();
   }
 
-  // A word with both of its compounds underneath. Tapping the compounds opens their definitions, even mid-game.
+  // A word with both of its compounds underneath.
   function wordHTML(i, word, extraClass) {
     const [withRow, withCol] = game.compounds(i, word);
-    return `<div class="w${extraClass || ""}" style="--n:${word.length}">${word}</div>` +
-      `<div class="c cmp" data-def="${i}" data-word="${word}" role="button" aria-label="Definitions for ${withRow} and ${withCol}" title="See definitions">${withRow}<br>${withCol}</div>`;
+    return `<div class="w${extraClass || ""}" style="--n:${word.length}">${word}</div><div class="c cmp">${withRow}<br>${withCol}</div>`;
   }
-
-  const TRASH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    '<path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h8a1.5 1.5 0 0 0 1.5-1.5L18.5 7M9 7V4.5h6V7"/></svg>';
 
   function cellHTML(i) {
     const cell = game.cell(i), over = game.isOver();
@@ -407,19 +395,15 @@
     if (selected === i) classes.push("sel");
     if (selected === i && !cell.word && !over) { classes.push("typing"); inner += typedHTML(); }
 
-    // A selected solved cell gets a small trash icon in its corner to take the word out.
-    if (cell.word && selected === i && !over) {
-      inner += `<span class="cell-trash" data-takeout="${i}" role="button" aria-label="Take out ${cell.word}" title="Take out ${cell.word}">${TRASH_ICON}</span>`;
-    }
-
-    // After the game, every square opens the definitions for its word (yours, or the answer you missed).
+    // A solved square, or any square after the game, opens one card: the definitions for its word
+    // (yours, or the answer you missed).
     const shownWord = cell.word || (over ? game.keyAnswer(i) : "");
-    if (over) classes.push("lookup");
+    if (shownWord) classes.push("lookup");
     const label = game.cellName(i) + (cell.word ? `, solved: ${cell.word}${game.usedHint(i) ? ", with a hint" : ""}`
       : over ? `, answer: ${shownWord}` : drafts[i] ? `, typed ${Engine.norm(drafts[i])}, not guessed` : ", empty") +
-      (over ? ". Tap for definitions" : "");
+      (shownWord ? ". Tap for definitions" : "");
     return `<button class="${classes.join(" ")}" data-i="${i}" style="--i:${i}" role="gridcell" aria-label="${label}"` +
-      `${over ? ` data-def="${i}" data-word="${shownWord}" title="See definitions"` : ""}>${inner}</button>`;
+      `${shownWord ? ` data-def="${i}" data-word="${shownWord}" title="See definitions"` : ""}>${inner}</button>`;
   }
 
   // --- typing in the selected cell ---
@@ -464,7 +448,7 @@
       return;
     }
 
-    // A solved cell: just show its word. The trash icon on the cell takes it out.
+    // A solved cell (rare: tapping one opens its card instead of selecting it): just show its word.
     const placed = game.cell(selected).word;
     $("form").hidden = !!placed;
     if (placed) {
@@ -1002,12 +986,9 @@
   $("grid").addEventListener("click", (e) => {
     const peekLink = e.target.closest("[data-peek]");
     if (peekLink) { e.stopPropagation(); togglePeek(+peekLink.dataset.peek); return; }
-    const trash = e.target.closest("[data-takeout]");
-    if (trash) { e.stopPropagation(); takeOut(+trash.dataset.takeout); return; }
-    const compounds = e.target.closest(".cmp[data-def]");
-    if (compounds) { e.stopPropagation(); return showDefinitions(+compounds.dataset.def, compounds.dataset.word); }
     const cell = e.target.closest(".cell");
-    if (cell && cell.dataset.def != null) return showDefinitions(+cell.dataset.def, cell.dataset.word);   // game over
+    // A solved square (or any square once the game is over): its definitions card
+    if (cell && cell.dataset.def != null) return showDefinitions(+cell.dataset.def, cell.dataset.word);
     if (cell && !cell.disabled) select(+cell.dataset.i);
   });
 

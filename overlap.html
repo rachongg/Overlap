@@ -179,15 +179,14 @@ h1 .join { color: var(--pink); font-size: 0.3em; margin: 0 0.08em; top: -0.9em; 
 .cell:hover:not(:disabled) { border-color: var(--muted); }
 .cell:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .cell:disabled { cursor: default; }
-.cell.lookup { cursor: pointer; }   /* after the game: tap a square for its definitions */
+.cell.lookup { cursor: pointer; }   /* a solved square (or any after the game): tap for definitions */
 .cell.lookup:hover .w { text-decoration: underline; text-underline-offset: 3px; }
 /* inside a cell: .w the word, .c the two compounds, .tries one × per miss */
 .cell .w { font-family: var(--font-display); font-weight: 800; letter-spacing: .02em; overflow-wrap: anywhere; line-height: 1.2; max-width: 100%;
   font-size: clamp(10px, 82cqw / (var(--n, 5) * .74), 15px); }   /* --n = letters: longer words get smaller */
 .cell .c { font-size: clamp(10px, 2.7vw, 12.5px); color: var(--muted); margin-top: 2px; line-height: 1.25; }
-/* The two compounds under a solved word: a little lower, and tappable for definitions (underlined on hover) */
-.cell .c.cmp { margin-top: 7px; cursor: pointer; border-radius: 6px; padding: 1px 3px; }
-.cell .c.cmp:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+/* The two compounds under a solved word, a little lower */
+.cell .c.cmp { margin-top: 7px; }
 .cell .tries { font-size: 12px; color: var(--red); font-weight: 800; }
 
 /* Cell states. Order matters: a cell can be several of these at once and the later rule wins
@@ -534,6 +533,8 @@ dialog .close-btn { width: 100%; padding: 12px; }
 /* ABC: a pink-outlined pill, so it reads as a control and not one of the (squarer) word buttons */
 .bank.inline .bank-w.to-keys { border-radius: 999px; background: transparent; border: 2px solid var(--pink); color: var(--pink); letter-spacing: .06em; }
 .touch .entry.show-bank .keys { display: none; }
+/* Text meant for phones only, or computers only (How to play) */
+.touch .on-desk, html:not(.touch) .on-touch { display: none; }
 .bank.inline { min-height: 150px; }
 .bank.inline .bank-head { display: none; }
 @media (max-height: 700px) { .bank.inline .bank-words { gap: 4px; } .bank.inline .bank-w { height: 32px; } }   /* short phones */
@@ -556,6 +557,8 @@ dialog .close-btn { width: 100%; padding: 12px; }
 
 /* Dictionary definitions */
 #defDialog { max-width: 400px; }
+.def-actions { display: flex; gap: 10px; margin-top: 6px; }
+.def-actions button { flex: 1; padding: 12px; font-size: 16px; }
 .def { padding: 10px 0; border-top: 1px solid var(--line); }
 .def h3 { margin: 0 0 4px; font-family: var(--font-display); font-weight: 800; font-size: 17px; }
 .def-text p { margin: 4px 0; font-size: 14px; line-height: 1.45; }
@@ -570,13 +573,7 @@ dialog .close-btn { width: 100%; padding: 12px; }
 .compound-note { font-size: 13px; color: var(--muted); margin: -6px 0 14px; line-height: 1.4; }
 .help-short { font-size: 16px; margin: 0 0 16px; }
 .tips .compound-note { margin: 8px 0 12px; font-size: 14px; }
-.tips .steps { display: flex; margin: 0 0 6px; }
-.tips .steps li { font-size: 14px; align-items: flex-start; }
 .tips .badge { margin-left: 2px; }
-.cell-trash { position: absolute; top: 5px; right: 5px; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center;
-  color: var(--muted); background: var(--card); box-shadow: 0 1px 3px rgba(43,40,38,.18); cursor: pointer; }
-.cell-trash svg { width: 15px; height: 15px; }
-.cell-trash:hover { color: var(--red); }
 
 /* A toast placed over the middle of the board (e.g. "You already guessed this word") */
 .toast.on-board { transform: translate(-50%, -50%); font-size: 16px; padding: 12px 20px; z-index: 20; white-space: nowrap; }
@@ -858,7 +855,9 @@ body.kb .msg { order: -1; margin: 0 0 4px; min-height: 0; font-size: 13px; }
   <h2 id="defTitle"></h2>
   <div id="defBody"></div>
   <p class="fine">Definitions from Wiktionary, the free dictionary.</p>
-  <button class="primary" style="width:100%;padding:12px;margin-top:6px" onclick="this.closest('dialog').close()">Close</button>
+  <div class="def-actions">
+    <button class="primary" onclick="this.closest('dialog').close()">Close</button>
+  </div>
 </dialog>
 
 <dialog id="statsDialog">
@@ -882,11 +881,10 @@ body.kb .msg { order: -1; margin: 0 0 4px; min-height: 0; font-size: 13px; }
   <details class="tips">
     <summary>Rules and tips</summary>
     <p class="compound-note">A compound word is two words joined together, like <i>snowball</i>, or a familiar two-word phrase, like <i>bus stop</i>.</p>
-    <ol class="steps">
-      <li><span><b>Tap a square</b> and type a word.</span></li>
-      <li><span><b>Answers can't be repeated.</b> If a word is the only answer for a cell, it can only go there.</span></li>
-    </ol>
     <ul class="tip-list">
+      <li><span class="tip-pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/><path d="M3 21 21 3"/></svg></span>
+        <div><b>Answers can't be repeated</b>
+        <p>If a word is the only answer for a square, it can only go there.</p></div></li>
       <li><span class="tip-pic"><span class="slot"></span></span>
         <div><b>The dot is where your word goes</b>
         <p><b class="with-dot">TEA<span class="slot">·</span></b> = TEA first (teacup).<br><b class="with-dot"><span class="slot">·</span>TEA</b> = your word first (green tea).</p></div></li>
@@ -895,16 +893,13 @@ body.kb .msg { order: -1; margin: 0 0 4px; min-height: 0; font-size: 13px; }
         <p>Green is solved. Yellow means you used a hint.</p></div></li>
       <li><span class="tip-pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v8.5M12 19h.01"/></svg></span>
         <div><b>Watch for traps</b>
-        <p>A word fits here, but another square needs it more.</p></div></li>
-      <li><span class="tip-pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h8a1.5 1.5 0 0 0 1.5-1.5L18.5 7M9 7V4.5h6V7"/></svg></span>
-        <div><b>Free up a space</b>
-        <p>Tap a solved square, then the trash icon. It doesn't use an attempt.</p></div></li>
+        <p>A word could fit somewhere, but a different square might need it more.</p></div></li>
       <li><span class="tip-pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17h6M10 20.5h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V17h5.2v-1.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg></span>
         <div><b>Stuck?</b>
         <p>Hint shows one letter. It costs one attempt.</p></div></li>
       <li><span class="tip-pic tip-bank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="6" rx="2"/><rect x="13" y="4" width="8" height="6" rx="2"/><rect x="3" y="14" width="8" height="6" rx="2"/><rect x="13" y="14" width="8" height="6" rx="2"/></svg></span>
         <div><b>Word bank (Easy mode)</b>
-        <p>Tap <svg class="tip-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="the word bank button"><rect x="3" y="4" width="8" height="6" rx="2"/><rect x="13" y="4" width="8" height="6" rx="2"/><rect x="3" y="14" width="8" height="6" rx="2"/><rect x="13" y="14" width="8" height="6" rx="2"/></svg> at the bottom left of the keyboard to see a list of words (on a computer, it's beside the board). It has one answer for every square, mixed with a few decoys. It doesn't have every answer: any word that works still counts. Want a challenge? Switch to Hard in the menu to hide it.</p></div></li>
+        <p class="on-touch">Tap <svg class="tip-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="the word bank button"><rect x="3" y="4" width="8" height="6" rx="2"/><rect x="13" y="4" width="8" height="6" rx="2"/><rect x="3" y="14" width="8" height="6" rx="2"/><rect x="13" y="14" width="8" height="6" rx="2"/></svg> on the keyboard to see words that might fit.</p><p class="on-desk">The list of words beside the board shows words that might fit.</p></div></li>
     </ul>
   </details>
 
@@ -2832,7 +2827,7 @@ var OverlapDictionary = (function () {
 //    1. Setup              modules, small DOM helpers
 //    2. Which day          the date on screen, finding its puzzle
 //    3. Page state         the game on screen, the selected cell, admin mode
-//    4. Moves              select, guess, hint, take out, reset
+//    4. Moves              select, guess, hint, reset
 //    5. Drawing the page   hearts, timer, grid, typing, feedback
 //    6. Results            end-of-game panel, answer review, sharing, countdown
 //    7. Stats
@@ -3031,14 +3026,6 @@ var OverlapDictionary = (function () {
     focusInput();
   }
 
-  // Take a placed word back out so it can go somewhere else. Free: no attempt is used.
-  function takeOut(i) {
-    const word = game.takeOut(i);
-    if (!word) return;
-    saveProgress();
-    select(i); // redraws the grid and the typing box for this now-empty cell
-    setMessage(`${word} taken out. You can use it somewhere else.`, "info");
-  }
 
   // The end of a game, in three beats: the last move lands (heart empties, the cell shakes or pops),
   // then the board reacts (missed answers flip in one by one, or solved cells hop and confetti bursts),
@@ -3187,15 +3174,11 @@ var OverlapDictionary = (function () {
     placeInput();
   }
 
-  // A word with both of its compounds underneath. Tapping the compounds opens their definitions, even mid-game.
+  // A word with both of its compounds underneath.
   function wordHTML(i, word, extraClass) {
     const [withRow, withCol] = game.compounds(i, word);
-    return `<div class="w${extraClass || ""}" style="--n:${word.length}">${word}</div>` +
-      `<div class="c cmp" data-def="${i}" data-word="${word}" role="button" aria-label="Definitions for ${withRow} and ${withCol}" title="See definitions">${withRow}<br>${withCol}</div>`;
+    return `<div class="w${extraClass || ""}" style="--n:${word.length}">${word}</div><div class="c cmp">${withRow}<br>${withCol}</div>`;
   }
-
-  const TRASH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    '<path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h8a1.5 1.5 0 0 0 1.5-1.5L18.5 7M9 7V4.5h6V7"/></svg>';
 
   function cellHTML(i) {
     const cell = game.cell(i), over = game.isOver();
@@ -3225,19 +3208,15 @@ var OverlapDictionary = (function () {
     if (selected === i) classes.push("sel");
     if (selected === i && !cell.word && !over) { classes.push("typing"); inner += typedHTML(); }
 
-    // A selected solved cell gets a small trash icon in its corner to take the word out.
-    if (cell.word && selected === i && !over) {
-      inner += `<span class="cell-trash" data-takeout="${i}" role="button" aria-label="Take out ${cell.word}" title="Take out ${cell.word}">${TRASH_ICON}</span>`;
-    }
-
-    // After the game, every square opens the definitions for its word (yours, or the answer you missed).
+    // A solved square, or any square after the game, opens one card: the definitions for its word
+    // (yours, or the answer you missed).
     const shownWord = cell.word || (over ? game.keyAnswer(i) : "");
-    if (over) classes.push("lookup");
+    if (shownWord) classes.push("lookup");
     const label = game.cellName(i) + (cell.word ? `, solved: ${cell.word}${game.usedHint(i) ? ", with a hint" : ""}`
       : over ? `, answer: ${shownWord}` : drafts[i] ? `, typed ${Engine.norm(drafts[i])}, not guessed` : ", empty") +
-      (over ? ". Tap for definitions" : "");
+      (shownWord ? ". Tap for definitions" : "");
     return `<button class="${classes.join(" ")}" data-i="${i}" style="--i:${i}" role="gridcell" aria-label="${label}"` +
-      `${over ? ` data-def="${i}" data-word="${shownWord}" title="See definitions"` : ""}>${inner}</button>`;
+      `${shownWord ? ` data-def="${i}" data-word="${shownWord}" title="See definitions"` : ""}>${inner}</button>`;
   }
 
   // --- typing in the selected cell ---
@@ -3282,7 +3261,7 @@ var OverlapDictionary = (function () {
       return;
     }
 
-    // A solved cell: just show its word. The trash icon on the cell takes it out.
+    // A solved cell (rare: tapping one opens its card instead of selecting it): just show its word.
     const placed = game.cell(selected).word;
     $("form").hidden = !!placed;
     if (placed) {
@@ -3820,12 +3799,9 @@ var OverlapDictionary = (function () {
   $("grid").addEventListener("click", (e) => {
     const peekLink = e.target.closest("[data-peek]");
     if (peekLink) { e.stopPropagation(); togglePeek(+peekLink.dataset.peek); return; }
-    const trash = e.target.closest("[data-takeout]");
-    if (trash) { e.stopPropagation(); takeOut(+trash.dataset.takeout); return; }
-    const compounds = e.target.closest(".cmp[data-def]");
-    if (compounds) { e.stopPropagation(); return showDefinitions(+compounds.dataset.def, compounds.dataset.word); }
     const cell = e.target.closest(".cell");
-    if (cell && cell.dataset.def != null) return showDefinitions(+cell.dataset.def, cell.dataset.word);   // game over
+    // A solved square (or any square once the game is over): its definitions card
+    if (cell && cell.dataset.def != null) return showDefinitions(+cell.dataset.def, cell.dataset.word);
     if (cell && !cell.disabled) select(+cell.dataset.i);
   });
 

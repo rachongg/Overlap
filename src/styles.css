@@ -140,15 +140,14 @@ h1 .join { color: var(--pink); font-size: 0.3em; margin: 0 0.08em; top: -0.9em; 
 .cell:hover:not(:disabled) { border-color: var(--muted); }
 .cell:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .cell:disabled { cursor: default; }
-.cell.lookup { cursor: pointer; }   /* after the game: tap a square for its definitions */
+.cell.lookup { cursor: pointer; }   /* a solved square (or any after the game): tap for definitions */
 .cell.lookup:hover .w { text-decoration: underline; text-underline-offset: 3px; }
 /* inside a cell: .w the word, .c the two compounds, .tries one × per miss */
 .cell .w { font-family: var(--font-display); font-weight: 800; letter-spacing: .02em; overflow-wrap: anywhere; line-height: 1.2; max-width: 100%;
   font-size: clamp(10px, 82cqw / (var(--n, 5) * .74), 15px); }   /* --n = letters: longer words get smaller */
 .cell .c { font-size: clamp(10px, 2.7vw, 12.5px); color: var(--muted); margin-top: 2px; line-height: 1.25; }
-/* The two compounds under a solved word: a little lower, and tappable for definitions (underlined on hover) */
-.cell .c.cmp { margin-top: 7px; cursor: pointer; border-radius: 6px; padding: 1px 3px; }
-.cell .c.cmp:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+/* The two compounds under a solved word, a little lower */
+.cell .c.cmp { margin-top: 7px; }
 .cell .tries { font-size: 12px; color: var(--red); font-weight: 800; }
 
 /* Cell states. Order matters: a cell can be several of these at once and the later rule wins
@@ -495,6 +494,8 @@ dialog .close-btn { width: 100%; padding: 12px; }
 /* ABC: a pink-outlined pill, so it reads as a control and not one of the (squarer) word buttons */
 .bank.inline .bank-w.to-keys { border-radius: 999px; background: transparent; border: 2px solid var(--pink); color: var(--pink); letter-spacing: .06em; }
 .touch .entry.show-bank .keys { display: none; }
+/* Text meant for phones only, or computers only (How to play) */
+.touch .on-desk, html:not(.touch) .on-touch { display: none; }
 .bank.inline { min-height: 150px; }
 .bank.inline .bank-head { display: none; }
 @media (max-height: 700px) { .bank.inline .bank-words { gap: 4px; } .bank.inline .bank-w { height: 32px; } }   /* short phones */
@@ -517,6 +518,8 @@ dialog .close-btn { width: 100%; padding: 12px; }
 
 /* Dictionary definitions */
 #defDialog { max-width: 400px; }
+.def-actions { display: flex; gap: 10px; margin-top: 6px; }
+.def-actions button { flex: 1; padding: 12px; font-size: 16px; }
 .def { padding: 10px 0; border-top: 1px solid var(--line); }
 .def h3 { margin: 0 0 4px; font-family: var(--font-display); font-weight: 800; font-size: 17px; }
 .def-text p { margin: 4px 0; font-size: 14px; line-height: 1.45; }
@@ -531,13 +534,7 @@ dialog .close-btn { width: 100%; padding: 12px; }
 .compound-note { font-size: 13px; color: var(--muted); margin: -6px 0 14px; line-height: 1.4; }
 .help-short { font-size: 16px; margin: 0 0 16px; }
 .tips .compound-note { margin: 8px 0 12px; font-size: 14px; }
-.tips .steps { display: flex; margin: 0 0 6px; }
-.tips .steps li { font-size: 14px; align-items: flex-start; }
 .tips .badge { margin-left: 2px; }
-.cell-trash { position: absolute; top: 5px; right: 5px; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center;
-  color: var(--muted); background: var(--card); box-shadow: 0 1px 3px rgba(43,40,38,.18); cursor: pointer; }
-.cell-trash svg { width: 15px; height: 15px; }
-.cell-trash:hover { color: var(--red); }
 
 /* A toast placed over the middle of the board (e.g. "You already guessed this word") */
 .toast.on-board { transform: translate(-50%, -50%); font-size: 16px; padding: 12px 20px; z-index: 20; white-space: nowrap; }

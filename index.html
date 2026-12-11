@@ -36,7 +36,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="src/styles.css?v=cc5cf1d8">
+<link rel="stylesheet" href="src/styles.css?v=4348339f">
 </head>
 <body>
 <main class="game">
@@ -207,7 +207,9 @@
   <h2 id="defTitle"></h2>
   <div id="defBody"></div>
   <p class="fine">Definitions from Wiktionary, the free dictionary.</p>
-  <button class="primary" style="width:100%;padding:12px;margin-top:6px" onclick="this.closest('dialog').close()">Close</button>
+  <div class="def-actions">
+    <button class="primary" onclick="this.closest('dialog').close()">Close</button>
+  </div>
 </dialog>
 
 <dialog id="statsDialog">
@@ -231,11 +233,10 @@
   <details class="tips">
     <summary>Rules and tips</summary>
     <p class="compound-note">A compound word is two words joined together, like <i>snowball</i>, or a familiar two-word phrase, like <i>bus stop</i>.</p>
-    <ol class="steps">
-      <li><span><b>Tap a square</b> and type a word.</span></li>
-      <li><span><b>Answers can't be repeated.</b> If a word is the only answer for a cell, it can only go there.</span></li>
-    </ol>
     <ul class="tip-list">
+      <li><span class="tip-pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/><path d="M3 21 21 3"/></svg></span>
+        <div><b>Answers can't be repeated</b>
+        <p>If a word is the only answer for a square, it can only go there.</p></div></li>
       <li><span class="tip-pic"><span class="slot"></span></span>
         <div><b>The dot is where your word goes</b>
         <p><b class="with-dot">TEA<span class="slot">·</span></b> = TEA first (teacup).<br><b class="with-dot"><span class="slot">·</span>TEA</b> = your word first (green tea).</p></div></li>
@@ -244,16 +245,13 @@
         <p>Green is solved. Yellow means you used a hint.</p></div></li>
       <li><span class="tip-pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v8.5M12 19h.01"/></svg></span>
         <div><b>Watch for traps</b>
-        <p>A word fits here, but another square needs it more.</p></div></li>
-      <li><span class="tip-pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h8a1.5 1.5 0 0 0 1.5-1.5L18.5 7M9 7V4.5h6V7"/></svg></span>
-        <div><b>Free up a space</b>
-        <p>Tap a solved square, then the trash icon. It doesn't use an attempt.</p></div></li>
+        <p>A word could fit somewhere, but a different square might need it more.</p></div></li>
       <li><span class="tip-pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17h6M10 20.5h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V17h5.2v-1.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg></span>
         <div><b>Stuck?</b>
         <p>Hint shows one letter. It costs one attempt.</p></div></li>
       <li><span class="tip-pic tip-bank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="6" rx="2"/><rect x="13" y="4" width="8" height="6" rx="2"/><rect x="3" y="14" width="8" height="6" rx="2"/><rect x="13" y="14" width="8" height="6" rx="2"/></svg></span>
         <div><b>Word bank (Easy mode)</b>
-        <p>Tap <svg class="tip-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="the word bank button"><rect x="3" y="4" width="8" height="6" rx="2"/><rect x="13" y="4" width="8" height="6" rx="2"/><rect x="3" y="14" width="8" height="6" rx="2"/><rect x="13" y="14" width="8" height="6" rx="2"/></svg> at the bottom left of the keyboard to see a list of words (on a computer, it's beside the board). It has one answer for every square, mixed with a few decoys. It doesn't have every answer: any word that works still counts. Want a challenge? Switch to Hard in the menu to hide it.</p></div></li>
+        <p class="on-touch">Tap <svg class="tip-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="the word bank button"><rect x="3" y="4" width="8" height="6" rx="2"/><rect x="13" y="4" width="8" height="6" rx="2"/><rect x="3" y="14" width="8" height="6" rx="2"/><rect x="13" y="14" width="8" height="6" rx="2"/></svg> on the keyboard to see words that might fit.</p><p class="on-desk">The list of words beside the board shows words that might fit.</p></div></li>
     </ul>
   </details>
 
@@ -272,6 +270,6 @@
 <script src="src/stats.js?v=5f8b2e2f"></script>        <!-- model: streaks and the words-found chart -->
 <script src="src/storage.js?v=d78d7fd2"></script>      <!-- io:    localStorage -->
 <script src="src/dictionary.js?v=cf265f64"></script>   <!-- io:    Wiktionary lookups -->
-<script src="src/game.js?v=3be417e5"></script>         <!-- page:  drawing, clicks and keys -->
+<script src="src/game.js?v=af03ba7d"></script>         <!-- page:  drawing, clicks and keys -->
 </body>
 </html>

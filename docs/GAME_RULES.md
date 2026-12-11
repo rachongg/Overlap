@@ -17,7 +17,7 @@ How the game behaves for players, as currently built. For how the code implement
   The player is told why (*"FALL works here (snowfall, waterfall), but it can't be used here. It's the only answer for RAIN × FOOT."*) and doesn't use an attempt. So the puzzle can never reach a dead end.
   The answer review lists every cell with a dot (green solved, yellow hint, empty missed), other words that also work, and each trap ("FALL fits too, but RAIN × FOOT needs it").
 - **Any listed answer counts.** Solved cells are green, or yellow if a hint was used there.
-- **Taking a word out.** Select a solved cell and tap the trash icon in its corner to empty it and use that word somewhere else. It's free (no attempt), and it can't strand a cell since it only frees up options.
+- **Solved words stay put.** Once a word is placed, it stays in its square for the rest of the game.
 - **Hints.** With a cell selected, Hint reveals one more letter of a word that fits there (`F _ _ _`, then `F A _ _`), for 1 attempt each.
   It never shows the whole word and can't spend your last attempt. The hinted word is always one that can legally go there, preferring the intended answer. The share card notes how many hints were used.
 - **Easy and Hard.** A "Hard mode" on/off switch in the menu switches between Easy (the default: word bank shown) and Hard
@@ -35,12 +35,11 @@ How the game behaves for players, as currently built. For how the code implement
   today's puzzle, a toast reminds you once a day. The copied result adds the streak (when 2+ days) and the site address.
 - **Stats by mode.** The stats panel has All / Easy / Hard tabs. Each day remembers which mode it was played in
   (days from before modes count as Easy).
-- **Definitions.** While you play, tapping the two small compound words under a solved word opens their definitions
-  (tapping the big word still selects the square). Once a game ends, tapping anywhere on a square opens them, for your
-  answers and the ones you missed, the same as the answer review's words and book icons.
+- **Definitions.** Tapping a solved square opens a card with both compounds' definitions. Once a game ends, every square
+  opens its card, including the answers you missed.
 - **Already guessed.** Typing a word you already missed in that square shows "You already guessed WORD here." before you press Guess.
   Guessing it again is free.
-- **Dictionary definitions.** After the game, the book icon on each row of the answer review (or tapping any word in it) shows both compounds' definitions from Wiktionary, with a link to the full entry. The other words listed there can be tapped too. Nothing is defined during play, so it can't give answers away.
+- **Dictionary definitions.** After the game, the book icon on each row of the answer review (or tapping any word in it) shows both compounds' definitions from Wiktionary, with a link to the full entry. The other words listed there can be tapped too. During play only words you've already solved can be looked up, so it can't give answers away.
   Looked up only when tapped (just the compound, e.g. "snowfall", is sent to Wiktionary) and cached for the session. If Wiktionary is busy, it says so and the next tap tries again.
 - **Direction marker:** `SUN·` means the header comes first, and `·BALL` means it comes last.
 - **Stats and streaks:** after each puzzle, and from the chart button in the header: played, win %, current and best streak, and a chart of words found per game (e.g. 9/9, 7/9).
