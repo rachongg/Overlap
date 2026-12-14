@@ -266,7 +266,7 @@ h1 .join { color: var(--pink); font-size: 0.3em; margin: 0 0.08em; top: -0.9em; 
 /* On a short phone, squares get shorter so the board, buttons and keyboard all fit on one screen */
 .touch body { padding-bottom: 16px; }
 .touch .cell { max-height: max(48px, calc((100dvh - 510px) / 3)); }
-.touch .game:has(.entry.show-bank) .cell { max-height: max(44px, calc((100dvh - 540px) / 3)); }   /* the word bank is taller than the keyboard */
+.touch .game:has(.entry.show-bank) .cell { max-height: max(40px, calc((100dvh - 620px) / 3)); }   /* the word bank (6 rows) is taller than the keyboard */
 .entry form button { flex: 1; min-height: 48px; justify-content: center; }
 
 /* The line of feedback under the buttons */
@@ -388,6 +388,7 @@ dialog .close-btn { width: 100%; padding: 12px; }
   justify-content: center; gap: 3px; color: var(--ink); }
 .tip-pic svg { width: 20px; height: 20px; }
 .tip-bank svg { color: var(--pink); }
+.tip-bonus svg { color: var(--rx-bd); }
 .tip-key { display: inline-block; width: 16px; height: 16px; vertical-align: -3px; padding: 2px; border-radius: 5px; background: var(--reveal-bg); color: var(--pink); }
 .tip-pic > .slot { width: 10px; height: 10px; }
 .sw { width: 11px; height: 11px; border-radius: 3px; border: 1.5px solid; }
@@ -440,6 +441,25 @@ dialog .close-btn { width: 100%; padding: 12px; }
 .toast { position: fixed; left: 50%; top: 20px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; width: max-content; max-width: calc(100vw - 32px); text-align: center;   /* full width before wrapping */
   border-radius: 999px; font-size: 14px; font-weight: 800; opacity: 0; transition: opacity .2s; pointer-events: none; }
 .toast.show { opacity: 1; }
+
+/* Bonus word card: gold, at the top of the screen, with a close button in the corner */
+.bonus-card { position: fixed; left: 50%; top: calc(16px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 45;
+  width: min(360px, calc(100vw - 32px)); padding: 14px 44px 14px 18px; border-radius: 18px;
+  background: var(--rx-bg); border: 2px solid var(--rx-bd); color: var(--ink); box-shadow: 0 6px 18px rgba(43,40,38,.18);
+  display: grid; gap: 4px; animation: bonus-in .25s ease-out; }
+.bonus-card[hidden] { display: none; }
+.bonus-title { font-family: var(--font-body); font-weight: 800; font-size: 18px; }
+.bonus-compounds { font-size: 14px; }
+.bonus-card p { margin: 0; font-size: 12px; color: var(--muted); }
+.bonus-close { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; display: grid; place-items: center;
+  border: 0; border-radius: 999px; background: none; color: var(--muted); }
+.bonus-close:hover { background: rgba(0, 0, 0, .06); color: var(--ink); }
+.bonus-close svg { width: 16px; height: 16px; }
+@keyframes bonus-in { from { opacity: 0; transform: translate(-50%, -8px); } }
+@media (prefers-reduced-motion: reduce) { .bonus-card { animation: none; } }
+/* Results: the bonus words found, as a gold pill under the score */
+.bonus-chip { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; padding: 6px 14px;
+  border-radius: 999px; background: var(--rx-bg); border: 1.5px solid var(--rx-bd); font-size: 14px; }
 
 
 /* ---------- 12. Desktop layout ---------- */
@@ -525,19 +545,15 @@ dialog .close-btn { width: 100%; padding: 12px; }
 .bank-fold svg { width: 18px; height: 18px; transition: transform .2s; }
 .bank:not(.folded) .bank-fold svg { transform: rotate(180deg); }   /* open: arrow up to collapse; collapsed: arrow down to open */
 .bank.folded .bank-words { display: none; }
-/* Touch screens: the bank takes the keyboard's place, about the same height so the page doesn't jump.
-   The ▦ key on the keyboard opens it; the ABC chip at its end goes back. */
-.key.bank-key svg { width: 20px; height: 20px; transform: none; color: var(--pink); }
-.bank.inline .bank-words { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
-.bank.inline .bank-w { height: 38px; padding: 0 2px; border-radius: 10px; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* ABC: a pink-outlined pill, so it reads as a control and not one of the (squarer) word buttons */
-.bank.inline .bank-w.to-keys { border-radius: 999px; background: transparent; border: 2px solid var(--pink); color: var(--pink); letter-spacing: .06em; }
+/* Touch screens in Easy mode: the bank takes the keyboard's place (no keyboard). 24 words, 4 across. */
+.bank.inline .bank-words { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.bank.inline .bank-w { height: 36px; padding: 0 2px; border-radius: 10px; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .touch .entry.show-bank .keys { display: none; }
 /* Text meant for phones only, or computers only (How to play) */
 .touch .on-desk, html:not(.touch) .on-touch { display: none; }
 .bank.inline { min-height: 150px; }
 .bank.inline .bank-head { display: none; }
-@media (max-height: 700px) { .bank.inline .bank-words { gap: 4px; } .bank.inline .bank-w { height: 32px; } }   /* short phones */
+@media (max-height: 700px) { .bank.inline .bank-words { gap: 4px; } .bank.inline .bank-w { height: 30px; } }   /* short phones */
 .bank.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; max-width: 520px; margin: 0 auto;
   background: var(--card); border-radius: 20px 20px 0 0; box-shadow: 0 -6px 24px rgba(0, 0, 0, .14);
   padding: 14px max(18px, env(safe-area-inset-left, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-right, 0px));
@@ -606,7 +622,7 @@ header { position: relative; }
 [aria-checked="true"] > .switch { background: var(--pink); }
 [aria-checked="true"] > .switch::after { transform: translateX(16px); }
 @media (prefers-reduced-motion: reduce) { .switch, .switch::after { transition: none; } }
-.hard .key.bank-key { display: none; }   /* Hard mode: no word bank, so no ▦ key */
+.easy .keys { display: none !important; }   /* Easy mode: no keyboard, the word bank instead */
 .menu-big:hover, .menu-row:hover { background: var(--bg); }
 .menu-maker { text-align: left; }
 .menu-maker span { display: flex; flex-direction: column; line-height: 1.2; }
@@ -772,7 +788,7 @@ body.kb .msg { order: -1; margin: 0 0 4px; min-height: 0; font-size: 13px; }
       <input id="input" form="form" maxlength="16" aria-label="Your word" disabled spellcheck="false" autocomplete="off" autocapitalize="characters" autocorrect="off" enterkeyhint="go">
     </div>
 
-    <!-- The word bank: today's answers mixed with a few near-misses. Tap one to type it.
+    <!-- The word bank: today's answers, a few other right answers and some near-misses. Only these words count. Tap one to type it.
          Big screens: a column beside the board. Phones: a sheet that slides up from the bottom. -->
     <aside class="bank" id="bank" hidden aria-label="Word bank">
       <div class="bank-head">
@@ -803,11 +819,11 @@ body.kb .msg { order: -1; margin: 0 0 4px; min-height: 0; font-size: 13px; }
           <button class="primary" id="go" disabled>Guess</button>
         </form>
         <div class="msg" id="msg" aria-live="polite"></div>
-        <!-- The game's own keyboard, on touch screens only (the phone's keyboard stays closed). ▦ (bottom left) swaps it for the word bank. -->
+        <!-- The game's own keyboard, on touch screens in Hard mode only (the phone's keyboard stays closed). Easy shows the word bank here instead. -->
         <div class="keys" id="keys" aria-label="Keyboard">
           <div class="key-row">Q W E R T Y U I O P</div>
           <div class="key-row">A S D F G H J K L</div>
-          <div class="key-row">▦ Z X C V B N M ⌫</div>
+          <div class="key-row">Z X C V B N M ⌫</div>
         </div>
       </section>
 
@@ -899,7 +915,11 @@ body.kb .msg { order: -1; margin: 0 0 4px; min-height: 0; font-size: 13px; }
         <p>In Hard mode, Hint shows one letter. It costs one attempt.</p></div></li>
       <li><span class="tip-pic tip-bank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="6" rx="2"/><rect x="13" y="4" width="8" height="6" rx="2"/><rect x="3" y="14" width="8" height="6" rx="2"/><rect x="13" y="14" width="8" height="6" rx="2"/></svg></span>
         <div><b>Word bank (Easy mode)</b>
-        <p class="on-touch">Tap <svg class="tip-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="the word bank button"><rect x="3" y="4" width="8" height="6" rx="2"/><rect x="13" y="4" width="8" height="6" rx="2"/><rect x="3" y="14" width="8" height="6" rx="2"/><rect x="13" y="14" width="8" height="6" rx="2"/></svg> on the keyboard to see words that might fit.</p><p class="on-desk">The list of words beside the board shows words that might fit.</p></div></li>
+        <p class="on-touch">Tap a word under the board to try it. Some squares have more than one right word.</p><p class="on-desk">Pick a word from the list beside the board, or type it. Some squares have more than one right word.</p>
+        <p>Only words from the bank count for the day, in Easy and Hard.</p></div></li>
+      <li><span class="tip-pic tip-bonus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z"/><path d="M19 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg></span>
+        <div><b>Bonus words</b>
+        <p>A real word that fits but isn't on the list is a bonus word. It doesn't fill the square or use an attempt, but it shows on your results.</p></div></li>
     </ul>
   </details>
 
@@ -907,6 +927,13 @@ body.kb .msg { order: -1; margin: 0 0 4px; min-height: 0; font-size: 13px; }
 </dialog>
 
 <div class="toast" id="toast"></div>
+<!-- Bonus word: a real word that fits a square but isn't in today's word bank. Free; stays until closed. -->
+<div class="bonus-card" id="bonusCard" role="status" hidden>
+  <button class="bonus-close" id="bonusClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <b class="bonus-title" id="bonusTitle"></b>
+  <div class="bonus-compounds" id="bonusCompounds"></div>
+  <p>Not on today's list, so it doesn't fill the square. No attempt used.</p>
+</div>
 
 <!-- Scripts, in the order they depend on each other. Run node tools/bundle.js after changing any of them. -->
 <script>
@@ -1903,7 +1930,7 @@ var OVERLAP_LOCKED = [
 // Contents
 //   1. Word index        build() turns words.js into fast lookups
 //   2. Lookups           compound(), candidates()
-//   3. Puzzle analysis   analyse(): solutions, one-answer cells, traps. wordBank(): answers + near-misses
+//   3. Puzzle analysis   analyse(): solutions, one-answer cells, traps. wordBank(): answers, extra answers, near-misses
 //   5. Daily generator   generate(): the grid for a date
 var OverlapEngine = (function () {
 
@@ -2036,12 +2063,15 @@ var OverlapEngine = (function () {
   //   traps      [{ r, c, word, neededAt }]: the cell accepts a word that the key needs somewhere else
   //   trapCells  how many cells have at least one trap
   //   problems   reasons the puzzle is broken (empty when it is fine)
-  function analyse(puzzle, limit) {
+  // only (optional): a Set of words. Then only those words count as accepted (the game passes the word bank).
+  // The daily generator never passes it, so it doesn't change which puzzles get made.
+  function analyse(puzzle, limit, only) {
     limit = limit || 100000;
     const rows = puzzle.rows, cols = puzzle.cols;
     const cells = [], problems = [];
     for (let r = 0; r < rows.length; r++) for (let c = 0; c < cols.length; c++) {
-      cells.push({ r, c, cands: candidates(rows[r], cols[c]), answer: norm(puzzle.answers[r][c]) });
+      const cands = candidates(rows[r], cols[c]);
+      cells.push({ r, c, cands: only ? cands.filter((w) => only.has(w)) : cands, answer: norm(puzzle.answers[r][c]) });
     }
 
     cells.forEach((cell) => {
@@ -2078,11 +2108,15 @@ var OverlapEngine = (function () {
     return { cells, solutions, capped: solutions >= limit, traps, trapCells, forced, problems };
   }
 
-  // The word bank: a puzzle's answer key plus one near-miss per header (a word that makes an
-  // everyday compound with that header, but isn't accepted in any cell). Shuffled the same way for everyone.
-  // 9 answers + 9 decoys = 18 words: 6 even rows of 3 on a computer; on a phone, 3 rows of 5 and then
-  // ABC plus 3 centered words. Every header gets one decoy, then the first headers get a second until there are 9.
-  const BANK_DECOYS = 9;
+  // The word bank: every word a player can use. It is also the whole list of accepted answers, in Easy
+  // and in Hard (where it's hidden): a word that fits but isn't in the bank doesn't count.
+  //   1. the answer key (9 words)
+  //   2. extra right answers: other everyday words that fit a square (up to BANK_EXTRAS), so a square
+  //      can have more than one right answer in the bank
+  //   3. near-misses: a word that makes an everyday compound with one header but fits no square
+  // 24 words in all: 6 rows of 4 on a phone, 8 rows of 3 beside the board on a computer.
+  // Shuffled the same way for everyone.
+  const BANK_SIZE = 24, BANK_EXTRAS = 6;
   function wordBank(puzzle) {
     const rows = puzzle.rows, cols = puzzle.cols, headers = rows.concat(cols);
     const answers = puzzle.answers.flat().map(norm);
@@ -2091,9 +2125,19 @@ var OverlapEngine = (function () {
     headers.forEach((h) => { skip[h.word] = true; });
     const rand = seededRandom("bank|" + headers.map((h) => h.word).join(","));
     const bank = answers.slice(), inBank = new Set(bank);
-    // Rounds: common pairings first; less common ones only if a board still has too few decoys.
-    ["common", "common", "all"].forEach((which) => headers.forEach((h) => {
-      if (bank.length - answers.length >= BANK_DECOYS) return;
+    // Extra right answers: everyday compounds with both headers, not already the key's word.
+    const extras = [];
+    rows.forEach((r) => cols.forEach((c) => keyCandidates(r, c, skip).forEach((w) => {
+      if (!inBank.has(w) && !extras.includes(w)) extras.push(w);
+    })));
+    extras.sort();
+    while (extras.length && bank.length - answers.length < BANK_EXTRAS) {
+      const pick = extras.splice(Math.floor(rand() * extras.length), 1)[0];
+      bank.push(pick); inBank.add(pick);
+    }
+    // Near-misses, one per header per round: common pairings first; less common ones only if still short.
+    ["common", "common", "common", "common", "all", "all", "all"].forEach((which) => headers.forEach((h) => {
+      if (bank.length >= BANK_SIZE) return;
       const options = Array.from(partnerSet(h, which)).sort()
         .filter((w) => !accepted.has(w) && !inBank.has(w) && !skip[w] && !FILLER_WORDS[w]);
       if (!options.length) return;
@@ -2361,6 +2405,7 @@ var OverlapState = (function () {
     }
     return { cells, guessesUsed: 0, missCount: 0, over: false, hintsUsed: 0,
              seconds: 0,          // time spent playing, for the timer
+             bonus: [],           // bonus words: real words that fit a square but aren't in the word bank
              history: [] };        // one "hit", "miss" or "hint" per guess spent, in order
   }
 
@@ -2373,6 +2418,7 @@ var OverlapState = (function () {
     }
     if (progress.hintsUsed == null) progress.hintsUsed = 0;
     if (progress.seconds == null) progress.seconds = 0;
+    if (!progress.bonus) progress.bonus = [];
     return progress;
   }
 
@@ -2380,6 +2426,13 @@ var OverlapState = (function () {
     const rowCount = puzzle.rows.length, colCount = puzzle.cols.length;
     const progress = saved ? upgrade(saved) : freshProgress(puzzle);
     let cachedAnalysis = null;
+
+    // The word bank is the list of words that count, in Easy and in Hard. A word that fits both
+    // headers but isn't in the bank is a bonus word: it doesn't fill the square and is free (see guess). Words already placed by
+    // older versions of the game stay counted, so saved games still add up.
+    const bank = Engine.wordBank(puzzle);
+    const allowed = new Set(bank);
+    progress.cells.forEach((cell) => { if (cell.word) allowed.add(cell.word); });
 
     // --- questions about a cell ---
     const rowOf = (i) => Math.floor(i / colCount);
@@ -2408,8 +2461,8 @@ var OverlapState = (function () {
     // The number of the cell holding this word, or -1.
     const whereUsed = (word) => progress.cells.findIndex((cell) => cell.word === word);
 
-    // Every accepted word per cell, the traps and the solution count. Slow, so worked out once per puzzle.
-    function analysis() { return cachedAnalysis || (cachedAnalysis = Engine.analyse(puzzle, 20000)); }
+    // Every accepted word per cell (bank words only), the traps and the solution count. Slow, so worked out once per puzzle.
+    function analysis() { return cachedAnalysis || (cachedAnalysis = Engine.analyse(puzzle, 20000, allowed)); }
     const isOnlyAnswer = (i) => analysis().cells[i].cands.length === 1;
 
 
@@ -2456,6 +2509,8 @@ var OverlapState = (function () {
     //   { type: "used", word, cell, onlyAnswer }       already placed in `cell`: free
     //   { type: "retried", word }                      already missed in this cell: free
     //   { type: "stranded", word, only }               right, but another cell needs it: free
+    //   { type: "bonus", word, compounds, isNew }      fits, but isn't in the bank: a bonus word, free.
+    //                                                  It doesn't fill the square or change the score.
     //   { type: "hit", word, compounds, over } placed: free
     //   { type: "miss", word, rowWorks, colWorks, over } wrong: uses an attempt
     function guess(at, rawWord) {
@@ -2469,6 +2524,11 @@ var OverlapState = (function () {
 
       // A real guess. It's right if the word makes a compound with both headers.
       const [withRow, withCol] = compounds(at, word);
+      if (withRow && withCol && !allowed.has(word)) {
+        const isNew = !progress.bonus.includes(word);
+        if (isNew) progress.bonus.push(word);
+        return { type: "bonus", word, compounds: [withRow, withCol], isNew };
+      }
       const correct = !!(withRow && withCol);
 
       // Right word, wrong place. (Skipped if the board was already stuck, e.g. old saved progress.)
@@ -2561,7 +2621,8 @@ var OverlapState = (function () {
     function shareText(dayLabel, modeLabel) {
       const misses = plural(progress.missCount, "miss", "misses");
       const hints = progress.hintsUsed ? ` · ${plural(progress.hintsUsed, "hint")}` : "";
-      const lines = [`Ooverlapp · ${dayLabel}${modeLabel ? " · " + modeLabel : ""} — ${solvedCount()}/${cellCount()}, ${misses}${hints}`];
+      const bonus = progress.bonus.length ? ` · ✨${progress.bonus.length}` : "";
+      const lines = [`Ooverlapp · ${dayLabel}${modeLabel ? " · " + modeLabel : ""} — ${solvedCount()}/${cellCount()}, ${misses}${hints}${bonus}`];
       for (let r = 0; r < rowCount; r++) {
         lines.push(progress.cells.slice(r * colCount, (r + 1) * colCount)
           .map((cell) => !cell.word ? "⬜" : cell.hint ? "🟨" : "🟩").join(""));
@@ -2575,7 +2636,7 @@ var OverlapState = (function () {
     }
 
     return {
-      ATTEMPTS, puzzle, progress, rowCount, colCount,
+      ATTEMPTS, puzzle, progress, rowCount, colCount, bank,
       // cells
       rowHeader, colHeader, keyAnswer, keyIndexOf, cellName, compounds, cell: (i) => progress.cells[i],
       whereUsed, isOnlyAnswer, analysis, wouldStrand,
@@ -2703,7 +2764,6 @@ var OverlapStorage = (function () {
     seenHelp: "overlap:seenHelp",
     guessedOnce: "overlap:guessedOnce",  // set after the first guess: the "Type your word" tip stops showing
     bankFolded: "overlap:bankFolded",    // computer: the word bank column is collapsed
-    bankMode: "overlap:bankMode",        // phone: "keys" or "bank", which one shows under the buttons
     mode: "overlap:mode",                // "easy" (word bank shown, the default) or "hard" (no word bank)
     nudged: "overlap:nudged"             // the date the "keep your streak going" toast last showed
   };
@@ -2866,7 +2926,7 @@ var OverlapDictionary = (function () {
   // ---------------------------------------------------------------------------
 
   const todayIso = Dates.today();
-  // Phone or tablet: gets the game's own keyboard and the ▦ word bank key. An iPad with a trackpad or keyboard
+  // Phone or tablet: gets the game's own keyboard (Hard) or the word bank in its place (Easy). An iPad with a trackpad or keyboard
   // case reports a fine pointer and calls itself a Mac, but a Mac has no touch points, so check for those too.
   const touch = window.matchMedia("(pointer: coarse)").matches || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
   let shownIso;                                     // the date on screen
@@ -2906,7 +2966,7 @@ var OverlapDictionary = (function () {
     game = State.create(Engine, puzzle, Store.load(State.storageKey(shownIso, puzzle), null));
     selected = null;
     drafts = Store.load(draftsKey(), {}) || {};
-    bankWords = Engine.wordBank(puzzle);
+    bankWords = game.bank;
     bankOpen = false;
     heartsShown = null;
     if (admin.peekCell != null) { admin.peekCell = null; $("peek").hidden = true; }
@@ -2956,6 +3016,7 @@ var OverlapDictionary = (function () {
     if (selected === null || game.isOver()) return;
     const at = selected;
     const outcome = game.guess(at, $("input").value);
+    if (outcome.type !== "empty") hideBonus();
     if (outcome.type !== "empty") Store.save(Store.KEYS.guessedOnce, true);
     if (outcome.type !== "empty" && mode === "easy" && !playedEasy()) Store.save(easyKey(), true);
     const word = outcome.word;
@@ -2982,6 +3043,19 @@ var OverlapDictionary = (function () {
           // Don't say which cell needs it: that would give away an answer.
           ? `${word} works here, but it can't be used here. Another cell needs it.`
           : `${word} works here, but it can't be used here. It would leave another cell without an answer.`, "info");
+        clearInput(); renderEntry();
+        return;
+
+      case "bonus": // fits, but isn't in the word bank: a bonus word. Doesn't fill the square, no attempt used
+        saveProgress();
+        if (outcome.isNew) {
+          showBonus(word, outcome.compounds);
+          track("bonus_word", { puzzle_date: game.puzzle.date });
+          setMessage("", "");
+        } else {
+          setMessage(`You already found ${word} as a bonus word. It doesn't fill the square.`, "info");
+        }
+        animate(at, "shake");
         clearInput(); renderEntry();
         return;
 
@@ -3282,10 +3356,11 @@ var OverlapDictionary = (function () {
   }
 
   // --- the word bank ---
-  // Today's nine answers mixed with one near-miss per header (Engine.wordBank). Tap a word to type it.
+  // 24 words: today's nine answers, a few other right answers and near-misses (Engine.wordBank). Tap a word to type it.
+  // Only bank words count as answers, in Easy and in Hard (State.guess turns other words away for free).
   // Words already on the board are crossed out; words already guessed in the selected square are marked.
   // Where it shows:
-  //   touch screens   under the buttons, in the keyboard's place; a switch flips between keyboard and bank
+  //   touch screens   under the buttons. Easy has no keyboard, only the bank; Hard has the keyboard, no bank
   //   big screens     a column beside the board, which can be collapsed
   //   small windows   the Words button by the timer opens it as a sheet from the bottom
   // Easy (the default) shows the word bank; Hard hides it. Switched in the menu and remembered.
@@ -3295,22 +3370,22 @@ var OverlapDictionary = (function () {
   const playedEasy = () => !!Store.load(easyKey(), false);
   const gameMode = () => (mode === "easy" || playedEasy() ? "easy" : "hard");
   let bankWords = [], bankOpen = false;
-  let bankMode = Store.load(Store.KEYS.bankMode, "keys") === "bank" ? "bank" : "keys";
   let bankFolded = !!Store.load(Store.KEYS.bankFolded, false);
   const bankSide = window.matchMedia("(min-width: 880px) and (min-height: 640px)");
   const bankPlace = () => (touch ? "inline" : bankSide.matches ? "side" : "sheet");
   function renderBank() {
     const box = $("bank"), over = game.isOver() || mode === "hard", place = bankPlace();
-    document.documentElement.classList.toggle("hard", mode === "hard");   // hides the ▦ key
+    document.documentElement.classList.toggle("hard", mode === "hard");
+    document.documentElement.classList.toggle("easy", mode !== "hard");   // phones: no keyboard, the bank instead
     $("bankBtn").hidden = over || place !== "sheet";
     $("bankBtn").setAttribute("aria-expanded", String(bankOpen));
-    box.hidden = over || (place === "sheet" && !bankOpen) || (place === "inline" && bankMode !== "bank");
+    box.hidden = over || (place === "sheet" && !bankOpen) || false;
     ["inline", "side", "sheet"].forEach((p) => box.classList.toggle(p, p === place));
     box.classList.toggle("folded", place === "side" && bankFolded);
     $("bankFold").setAttribute("aria-expanded", String(!bankFolded));
     $("bankFold").setAttribute("aria-label", bankFolded ? "Open word bank" : "Collapse word bank");
     $("bankShade").hidden = box.hidden || place !== "sheet";
-    $("entry").classList.toggle("show-bank", !over && place === "inline" && bankMode === "bank");
+    $("entry").classList.toggle("show-bank", !over && place === "inline");
     if (box.hidden) return;
     const placed = new Set();
     for (let i = 0; i < game.puzzle.answers.flat().length; i++) if (game.cell(i).word) placed.add(game.cell(i).word);
@@ -3321,15 +3396,6 @@ var OverlapDictionary = (function () {
       const label = kind === "used" ? `${w}, already on the board` : kind === "tried" ? `${w}, already guessed here` : w;
       return `<button type="button" class="bank-w ${kind}" data-w="${w}" aria-label="${label}"${kind === "used" ? " disabled" : ""}>${w}</button>`;
     });
-    // Touch screens: a 5-across grid, every word in view. ABC (back to the keyboard) is bottom left, the same
-    // corner as the ▦ key on the keyboard (away from ⌫). Words left over after the full rows sit centered in
-    // that last row beside it (18 words: ABC, then 3 words in the middle columns).
-    if (place === "inline") {
-      const full = Math.floor(chips.length / 5) * 5, left = chips.length - full, row = full / 5 + 1;
-      const start = Math.max(2, Math.floor((5 - left) / 2) + 1);
-      for (let k = 0; k < left; k++) chips[full + k] = chips[full + k].replace("<button ", `<button style="grid-row:${row};grid-column:${start + k}" `);
-      chips.push(`<button type="button" class="bank-w to-keys" style="grid-row:${row};grid-column:1" aria-label="Back to the keyboard">ABC</button>`);
-    }
     $("bankWords").innerHTML = chips.join("");
     fitBankWords();
   }
@@ -3346,13 +3412,6 @@ var OverlapDictionary = (function () {
     if (open) track("word_bank_open", { puzzle_date: game.puzzle.date });
     renderBank();
     if (!open && selected !== null && !game.cell(selected).word) focusInput();
-  }
-  function setBankMode(mode) {
-    if (mode === bankMode) return;
-    bankMode = mode;
-    Store.save(Store.KEYS.bankMode, mode);
-    if (mode === "bank") track("word_bank_open", { puzzle_date: game.puzzle.date });
-    renderBank();
   }
   function setBankFolded(folded) {
     bankFolded = folded;
@@ -3391,6 +3450,14 @@ var OverlapDictionary = (function () {
 
   function setMessage(text, kind) { const box = $("msg"); box.textContent = text; box.className = "msg " + (kind || ""); }
 
+  // The bonus word card: a gold card at the top that stays until closed (✕) or the next guess.
+  function showBonus(word, compounds) {
+    $("bonusTitle").textContent = `✨ Bonus word: ${word}`;
+    $("bonusCompounds").textContent = compounds.join(" · ");
+    $("bonusCard").hidden = false;
+  }
+  function hideBonus() { $("bonusCard").hidden = true; }
+
   let toastTimer = null;
   // toast(text) shows at the top of the screen; toast(text, true) shows over the middle of the board.
   function toast(text, onBoard) {
@@ -3421,6 +3488,13 @@ var OverlapDictionary = (function () {
   // 6. Results
   // ---------------------------------------------------------------------------
 
+  // Bonus words found this game, as a gold pill under the score. Nothing when there are none.
+  function bonusChipHTML() {
+    const found = game.progress.bonus;
+    if (!found.length) return "";
+    return `<div class="bonus-chip"><b>✨ ${plural(found.length, "bonus word")}</b> ${found.join(", ")}</div>`;
+  }
+
   function renderResults() {
     const box = $("results");
     box.hidden = !game.isOver();
@@ -3435,6 +3509,7 @@ var OverlapDictionary = (function () {
     box.innerHTML =
       `<h2>${headline}</h2>` +
       `<div class="sub">${solved} of ${total} solved · ${plural(misses, "miss", "misses")}</div>` +
+      bonusChipHTML() +
       (!isPreview() && currentStreak() > 0 ? `<div class="streak-line">🔥 ${currentStreak()}-day streak</div>` : "") +
       `<div class="share" id="shareText">${shareHTML()}</div>` +
       '<div class="row-btns"><button class="primary" id="copyBtn">Copy result</button></div>' +
@@ -3649,7 +3724,7 @@ var OverlapDictionary = (function () {
   function toggleMode() {
     mode = mode === "hard" ? "easy" : "hard";
     Store.save(Store.KEYS.mode, mode);
-    if (mode === "hard") { bankOpen = false; if (bankMode === "bank") { bankMode = "keys"; Store.save(Store.KEYS.bankMode, "keys"); } }
+    if (mode === "hard") bankOpen = false;
     track("mode_change", { mode });
     syncModeLabel();
     renderEntry();   // shows or hides Hint and the word bank
@@ -3846,6 +3921,7 @@ var OverlapDictionary = (function () {
   // The typing
   $("form").addEventListener("submit", (e) => { e.preventDefault(); guess(); });
   $("hintBtn").onclick = useHint;
+  $("bonusClose").onclick = () => { hideBonus(); if (selected !== null && !game.isOver()) focusInput(); };
   $("bankBtn").onclick = () => setBank(!bankOpen);
   $("bankClose").onclick = () => setBank(false);
   $("bankFold").onclick = () => setBankFolded(!bankFolded);
@@ -3859,7 +3935,6 @@ var OverlapDictionary = (function () {
   window.addEventListener("resize", () => { if (!$("bank").hidden) renderBank(); });
   $("bankWords").addEventListener("pointerdown", (e) => e.preventDefault());   // keep focus on the board
   $("bank").addEventListener("click", (e) => {
-    if (e.target.closest(".to-keys")) return setBankMode("keys");
     const chip = e.target.closest("[data-w]");
     if (chip && !chip.disabled) pickFromBank(chip.dataset.w);
   });
@@ -3885,9 +3960,7 @@ var OverlapDictionary = (function () {
   document.documentElement.classList.toggle("touch", touch);
   if (touch) $("input").setAttribute("inputmode", "none");
   document.querySelectorAll(".key-row").forEach((row) => {
-    row.innerHTML = row.textContent.trim().split(" ").map((k) => k === "▦"
-      ? '<button type="button" class="key wide bank-key" data-key="bank" aria-label="Word bank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="6" rx="2"/><rect x="13" y="4" width="8" height="6" rx="2"/><rect x="3" y="14" width="8" height="6" rx="2"/><rect x="13" y="14" width="8" height="6" rx="2"/></svg></button>'
-      : k === "⌫"
+    row.innerHTML = row.textContent.trim().split(" ").map((k) => k === "⌫"
       ? '<button type="button" class="key wide" data-key="back" aria-label="Delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7z"/><path d="m12 9 5 6M17 9l-5 6"/></svg></button>'
       : `<button type="button" class="key" data-key="${k}">${k}</button>`).join("");
   });
@@ -3895,7 +3968,6 @@ var OverlapDictionary = (function () {
   $("keys").addEventListener("click", (e) => {
     const key = e.target.closest("[data-key]");
     const input = $("input");
-    if (key && key.dataset.key === "bank") return setBankMode("bank");
     if (!key || input.disabled) return;
     if (key.dataset.key === "back") input.value = input.value.slice(0, -1);
     else if (input.value.length < input.maxLength) input.value += key.dataset.key;

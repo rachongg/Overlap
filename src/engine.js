@@ -14,7 +14,7 @@
 // Contents
 //   1. Word index        build() turns words.js into fast lookups
 //   2. Lookups           compound(), candidates()
-//   3. Puzzle analysis   analyse(): solutions, one-answer cells, traps. wordBank(): answers + near-misses
+//   3. Puzzle analysis   analyse(): solutions, one-answer cells, traps. wordBank(): answers, extra answers, near-misses
 //   5. Daily generator   generate(): the grid for a date
 var OverlapEngine = (function () {
 
@@ -147,12 +147,15 @@ var OverlapEngine = (function () {
   //   traps      [{ r, c, word, neededAt }]: the cell accepts a word that the key needs somewhere else
   //   trapCells  how many cells have at least one trap
   //   problems   reasons the puzzle is broken (empty when it is fine)
-  function analyse(puzzle, limit) {
+  // only (optional): a Set of words. Then only those words count as accepted (the game passes the word bank).
+  // The daily generator never passes it, so it doesn't change which puzzles get made.
+  function analyse(puzzle, limit, only) {
     limit = limit || 100000;
     const rows = puzzle.rows, cols = puzzle.cols;
     const cells = [], problems = [];
     for (let r = 0; r < rows.length; r++) for (let c = 0; c < cols.length; c++) {
-      cells.push({ r, c, cands: candidates(rows[r], cols[c]), answer: norm(puzzle.answers[r][c]) });
+      const cands = candidates(rows[r], cols[c]);
+      cells.push({ r, c, cands: only ? cands.filter((w) => only.has(w)) : cands, answer: norm(puzzle.answers[r][c]) });
     }
 
     cells.forEach((cell) => {
@@ -189,11 +192,15 @@ var OverlapEngine = (function () {
     return { cells, solutions, capped: solutions >= limit, traps, trapCells, forced, problems };
   }
 
-  // The word bank: a puzzle's answer key plus one near-miss per header (a word that makes an
-  // everyday compound with that header, but isn't accepted in any cell). Shuffled the same way for everyone.
-  // 9 answers + 9 decoys = 18 words: 6 even rows of 3 on a computer; on a phone, 3 rows of 5 and then
-  // ABC plus 3 centered words. Every header gets one decoy, then the first headers get a second until there are 9.
-  const BANK_DECOYS = 9;
+  // The word bank: every word a player can use. It is also the whole list of accepted answers, in Easy
+  // and in Hard (where it's hidden): a word that fits but isn't in the bank doesn't count.
+  //   1. the answer key (9 words)
+  //   2. extra right answers: other everyday words that fit a square (up to BANK_EXTRAS), so a square
+  //      can have more than one right answer in the bank
+  //   3. near-misses: a word that makes an everyday compound with one header but fits no square
+  // 24 words in all: 6 rows of 4 on a phone, 8 rows of 3 beside the board on a computer.
+  // Shuffled the same way for everyone.
+  const BANK_SIZE = 24, BANK_EXTRAS = 6;
   function wordBank(puzzle) {
     const rows = puzzle.rows, cols = puzzle.cols, headers = rows.concat(cols);
     const answers = puzzle.answers.flat().map(norm);
@@ -202,9 +209,19 @@ var OverlapEngine = (function () {
     headers.forEach((h) => { skip[h.word] = true; });
     const rand = seededRandom("bank|" + headers.map((h) => h.word).join(","));
     const bank = answers.slice(), inBank = new Set(bank);
-    // Rounds: common pairings first; less common ones only if a board still has too few decoys.
-    ["common", "common", "all"].forEach((which) => headers.forEach((h) => {
-      if (bank.length - answers.length >= BANK_DECOYS) return;
+    // Extra right answers: everyday compounds with both headers, not already the key's word.
+    const extras = [];
+    rows.forEach((r) => cols.forEach((c) => keyCandidates(r, c, skip).forEach((w) => {
+      if (!inBank.has(w) && !extras.includes(w)) extras.push(w);
+    })));
+    extras.sort();
+    while (extras.length && bank.length - answers.length < BANK_EXTRAS) {
+      const pick = extras.splice(Math.floor(rand() * extras.length), 1)[0];
+      bank.push(pick); inBank.add(pick);
+    }
+    // Near-misses, one per header per round: common pairings first; less common ones only if still short.
+    ["common", "common", "common", "common", "all", "all", "all"].forEach((which) => headers.forEach((h) => {
+      if (bank.length >= BANK_SIZE) return;
       const options = Array.from(partnerSet(h, which)).sort()
         .filter((w) => !accepted.has(w) && !inBank.has(w) && !skip[w] && !FILLER_WORDS[w]);
       if (!options.length) return;

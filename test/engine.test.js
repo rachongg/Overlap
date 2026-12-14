@@ -73,16 +73,19 @@ test("generated grids for the next 30 days are valid 3×3 puzzles", () => {
   }
 });
 
-test("the word bank holds the answers plus near-misses that fit no cell, the same each time", () => {
+test("the word bank holds the answers, extra right answers and near-misses, the same each time", () => {
   for (const p of locked.slice(-10)) {
     const bank = plain(E.wordBank(p)), again = plain(E.wordBank(p));
     const answers = p.answers.flat();
     assert.deepEqual(bank, again);
     assert.equal(new Set(bank).size, bank.length, p.date + " bank repeats a word");
     answers.forEach((w) => assert.ok(bank.includes(w), p.date + " bank is missing " + w));
-    assert.ok(bank.length > answers.length && bank.length <= answers.length + 9, p.date + " bank size " + bank.length);
+    assert.equal(bank.length, 24, p.date + " bank size " + bank.length);
     const accepted = new Set();
     p.rows.forEach((r) => p.cols.forEach((c) => E.candidates(r, c).forEach((w) => accepted.add(w))));
-    bank.filter((w) => !answers.includes(w)).forEach((w) => assert.ok(!accepted.has(w), p.date + " decoy " + w + " is a real answer"));
+    const extras = bank.filter((w) => !answers.includes(w) && accepted.has(w));
+    assert.ok(extras.length <= 6, p.date + " too many extra answers");
+    const decoys = bank.filter((w) => !accepted.has(w));
+    assert.equal(answers.length + extras.length + decoys.length, bank.length);
   }
 });

@@ -16,21 +16,26 @@ How the game behaves for players, as currently built. For how the code implement
 - **A word only goes where it can.** If a word is the only answer for a cell, it can't be placed anywhere else. More generally, a correct word is refused if placing it would leave any other cell with no possible answer.
   The player is told why (*"FALL works here (snowfall, waterfall), but it can't be used here. It's the only answer for RAIN × FOOT."*) and doesn't use an attempt. So the puzzle can never reach a dead end.
   The answer review lists every cell with a dot (green solved, yellow hint, empty missed), other words that also work, and each trap ("FALL fits too, but RAIN × FOOT needs it").
-- **Any listed answer counts.** Solved cells are green, or yellow if a hint was used there.
+- **Only word-bank words count.** This is the same in Easy and Hard (where the bank is hidden). Solved cells are green, or yellow if a hint was used there.
+- **Bonus words.** A word that fits both headers but isn't in the word bank is a bonus word. It doesn't fill the square and
+  doesn't use an attempt. A gold card at the top says "✨ Bonus word: SET" with its two compounds; it stays until its ✕ is
+  tapped or the next guess. Each bonus word counts once per game. The results show a gold "✨ 2 bonus words SET, LINE"
+  pill under the score, and the share card adds "· ✨2" to its first line. Bonus words don't change the score, streak or stats.
 - **Solved words stay put.** Once a word is placed, it stays in its square for the rest of the game.
 - **Hints (Hard mode only).** Easy has the word bank instead, so the Hint button only shows in Hard. With a cell selected, Hint reveals one more letter of a word that fits there (`F _ _ _`, then `F A _ _`), for 1 attempt each.
   It never shows the whole word and can't spend your last attempt. The hinted word is always one that can legally go there, preferring the intended answer. The share card notes how many hints were used.
 - **Easy and Hard.** A "Hard mode" on/off switch in the menu switches between Easy (the default: word bank shown) and Hard
-  (no word bank, no ▦ key). The choice is remembered. The share card says which mode was played; a game counts
+  (no word bank). The choice is remembered. The share card says which mode was played; a game counts
   as Hard only if every guess was made in Hard, so switching to Hard mid-game keeps that game Easy (a toast says so).
-- **Word bank (Easy mode).** Today's 9 answers mixed with 9 near-misses, at least one per header (18 words: 6 even rows of 3 on a computer; on a phone 3 rows of 5, then ABC bottom left with the last 3 words centered) (a word that makes an everyday compound
-  with that header but fits no cell). Free. On a computer it's a column beside the board; its header collapses and
-  opens it, and the choice is remembered. On a phone, a ▦ key at the left end of the keyboard's bottom row swaps the
-  keyboard for the bank in the same spot, shown as a 5-across grid with an ABC key in the bottom-left corner to swap back, matching the ▦ key's corner and away from ⌫ (also remembered). In a small computer window, a Words button by the timer
-  opens it as a sheet from the bottom; picking a word closes it.
+- **Word bank (Easy mode).** 24 words: today's 9 answers, up to 6 other everyday words that also fit a square (so a square
+  can have more than one right word), and near-misses for the rest (a word that makes an everyday compound with one
+  header but fits no square). The bank is the full list of words that count. Free.
+  On a computer it's a column beside the board (8 rows of 3); its header collapses and opens it, and the choice is
+  remembered. Typing still works. On a phone, Easy has no keyboard: the bank sits in the keyboard's place, 6 rows of 4.
+  Hard has the keyboard and no bank. In a small computer window, a Words button by the timer opens it as a sheet
+  from the bottom; picking a word closes it.
   Tapping a word types it into the selected square. Words already on the board are crossed out and can't be tapped;
   words already guessed in the selected square are crossed out with a dashed border.
-  The bank doesn't list every answer: any word that works in a square counts, typed or picked.
 - **Streaks.** The results panel shows "🔥 N-day streak" under the score. If you have a streak and haven't finished
   today's puzzle, a toast reminds you once a day. The copied result adds the streak (when 2+ days) and the site address.
 - **Stats by mode.** The stats panel has All / Easy / Hard tabs. Each day remembers which mode it was played in

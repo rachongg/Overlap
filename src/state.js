@@ -32,6 +32,7 @@ var OverlapState = (function () {
     }
     return { cells, guessesUsed: 0, missCount: 0, over: false, hintsUsed: 0,
              seconds: 0,          // time spent playing, for the timer
+             bonus: [],           // bonus words: real words that fit a square but aren't in the word bank
              history: [] };        // one "hit", "miss" or "hint" per guess spent, in order
   }
 
@@ -44,6 +45,7 @@ var OverlapState = (function () {
     }
     if (progress.hintsUsed == null) progress.hintsUsed = 0;
     if (progress.seconds == null) progress.seconds = 0;
+    if (!progress.bonus) progress.bonus = [];
     return progress;
   }
 
@@ -51,6 +53,13 @@ var OverlapState = (function () {
     const rowCount = puzzle.rows.length, colCount = puzzle.cols.length;
     const progress = saved ? upgrade(saved) : freshProgress(puzzle);
     let cachedAnalysis = null;
+
+    // The word bank is the list of words that count, in Easy and in Hard. A word that fits both
+    // headers but isn't in the bank is a bonus word: it doesn't fill the square and is free (see guess). Words already placed by
+    // older versions of the game stay counted, so saved games still add up.
+    const bank = Engine.wordBank(puzzle);
+    const allowed = new Set(bank);
+    progress.cells.forEach((cell) => { if (cell.word) allowed.add(cell.word); });
 
     // --- questions about a cell ---
     const rowOf = (i) => Math.floor(i / colCount);
@@ -79,8 +88,8 @@ var OverlapState = (function () {
     // The number of the cell holding this word, or -1.
     const whereUsed = (word) => progress.cells.findIndex((cell) => cell.word === word);
 
-    // Every accepted word per cell, the traps and the solution count. Slow, so worked out once per puzzle.
-    function analysis() { return cachedAnalysis || (cachedAnalysis = Engine.analyse(puzzle, 20000)); }
+    // Every accepted word per cell (bank words only), the traps and the solution count. Slow, so worked out once per puzzle.
+    function analysis() { return cachedAnalysis || (cachedAnalysis = Engine.analyse(puzzle, 20000, allowed)); }
     const isOnlyAnswer = (i) => analysis().cells[i].cands.length === 1;
 
 
@@ -127,6 +136,8 @@ var OverlapState = (function () {
     //   { type: "used", word, cell, onlyAnswer }       already placed in `cell`: free
     //   { type: "retried", word }                      already missed in this cell: free
     //   { type: "stranded", word, only }               right, but another cell needs it: free
+    //   { type: "bonus", word, compounds, isNew }      fits, but isn't in the bank: a bonus word, free.
+    //                                                  It doesn't fill the square or change the score.
     //   { type: "hit", word, compounds, over } placed: free
     //   { type: "miss", word, rowWorks, colWorks, over } wrong: uses an attempt
     function guess(at, rawWord) {
@@ -140,6 +151,11 @@ var OverlapState = (function () {
 
       // A real guess. It's right if the word makes a compound with both headers.
       const [withRow, withCol] = compounds(at, word);
+      if (withRow && withCol && !allowed.has(word)) {
+        const isNew = !progress.bonus.includes(word);
+        if (isNew) progress.bonus.push(word);
+        return { type: "bonus", word, compounds: [withRow, withCol], isNew };
+      }
       const correct = !!(withRow && withCol);
 
       // Right word, wrong place. (Skipped if the board was already stuck, e.g. old saved progress.)
@@ -232,7 +248,8 @@ var OverlapState = (function () {
     function shareText(dayLabel, modeLabel) {
       const misses = plural(progress.missCount, "miss", "misses");
       const hints = progress.hintsUsed ? ` · ${plural(progress.hintsUsed, "hint")}` : "";
-      const lines = [`Ooverlapp · ${dayLabel}${modeLabel ? " · " + modeLabel : ""} — ${solvedCount()}/${cellCount()}, ${misses}${hints}`];
+      const bonus = progress.bonus.length ? ` · ✨${progress.bonus.length}` : "";
+      const lines = [`Ooverlapp · ${dayLabel}${modeLabel ? " · " + modeLabel : ""} — ${solvedCount()}/${cellCount()}, ${misses}${hints}${bonus}`];
       for (let r = 0; r < rowCount; r++) {
         lines.push(progress.cells.slice(r * colCount, (r + 1) * colCount)
           .map((cell) => !cell.word ? "⬜" : cell.hint ? "🟨" : "🟩").join(""));
@@ -246,7 +263,7 @@ var OverlapState = (function () {
     }
 
     return {
-      ATTEMPTS, puzzle, progress, rowCount, colCount,
+      ATTEMPTS, puzzle, progress, rowCount, colCount, bank,
       // cells
       rowHeader, colHeader, keyAnswer, keyIndexOf, cellName, compounds, cell: (i) => progress.cells[i],
       whereUsed, isOnlyAnswer, analysis, wouldStrand,

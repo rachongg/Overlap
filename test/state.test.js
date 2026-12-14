@@ -57,11 +57,27 @@ test("free outcomes: blank, repeated miss, word already placed", () => {
 
 test("a right word that would leave another cell with no answer is refused for free", () => {
   const g = newGame();
-  g.guess(0, "ball");                    // FIRE × HAND now only has WORK left
-  const out = g.guess(8, "work");        // ...so WORK can't go in FOOT × HAND
+  const out = g.guess(0, "ball");        // FIRE × HAND's only bank word is BALL, so it can't go in FIRE × SNOW
   assert.equal(out.type, "stranded");
-  assert.equal(g.cell(8).word, null);
+  assert.equal(out.only, true);
+  assert.equal(g.cell(0).word, null);
   assert.equal(g.attemptsLeft(), S.ATTEMPTS);
+});
+
+test("only word-bank words count: a word that fits but isn't in the bank is a free bonus word", () => {
+  const g = newGame();
+  assert.ok(!g.bank.includes("WORK"));
+  const out = g.guess(2, "work");        // firework + handwork, but not one of the bank's words
+  assert.deepEqual(plain(out), { type: "bonus", word: "WORK", compounds: ["firework", "handwork"], isNew: true });
+  assert.equal(g.cell(2).word, null);
+  assert.equal(g.attemptsLeft(), S.ATTEMPTS);
+  assert.deepEqual(plain(g.progress.bonus), ["WORK"]);
+  assert.equal(g.guess(8, "work").isNew, false);                 // found again elsewhere: still counted once
+  assert.deepEqual(plain(g.progress.bonus), ["WORK"]);
+  assert.match(g.shareText("Nov 10").split("\n")[0], / · ✨1$/);
+  assert.ok(g.analysis().cells.every((cell) => cell.cands.every((w) => g.bank.includes(w))));
+  assert.ok(g.bank.includes("STORM"));   // an extra right answer: FIRE × SNOW can be MAN or STORM
+  assert.equal(g.guess(0, "storm").type, "hit");
 });
 
 test("solving every cell ends the game as a win", () => {

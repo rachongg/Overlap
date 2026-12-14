@@ -227,7 +227,7 @@ h1 .join { color: var(--pink); font-size: 0.3em; margin: 0 0.08em; top: -0.9em; 
 /* On a short phone, squares get shorter so the board, buttons and keyboard all fit on one screen */
 .touch body { padding-bottom: 16px; }
 .touch .cell { max-height: max(48px, calc((100dvh - 510px) / 3)); }
-.touch .game:has(.entry.show-bank) .cell { max-height: max(44px, calc((100dvh - 540px) / 3)); }   /* the word bank is taller than the keyboard */
+.touch .game:has(.entry.show-bank) .cell { max-height: max(40px, calc((100dvh - 620px) / 3)); }   /* the word bank (6 rows) is taller than the keyboard */
 .entry form button { flex: 1; min-height: 48px; justify-content: center; }
 
 /* The line of feedback under the buttons */
@@ -349,6 +349,7 @@ dialog .close-btn { width: 100%; padding: 12px; }
   justify-content: center; gap: 3px; color: var(--ink); }
 .tip-pic svg { width: 20px; height: 20px; }
 .tip-bank svg { color: var(--pink); }
+.tip-bonus svg { color: var(--rx-bd); }
 .tip-key { display: inline-block; width: 16px; height: 16px; vertical-align: -3px; padding: 2px; border-radius: 5px; background: var(--reveal-bg); color: var(--pink); }
 .tip-pic > .slot { width: 10px; height: 10px; }
 .sw { width: 11px; height: 11px; border-radius: 3px; border: 1.5px solid; }
@@ -401,6 +402,25 @@ dialog .close-btn { width: 100%; padding: 12px; }
 .toast { position: fixed; left: 50%; top: 20px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; width: max-content; max-width: calc(100vw - 32px); text-align: center;   /* full width before wrapping */
   border-radius: 999px; font-size: 14px; font-weight: 800; opacity: 0; transition: opacity .2s; pointer-events: none; }
 .toast.show { opacity: 1; }
+
+/* Bonus word card: gold, at the top of the screen, with a close button in the corner */
+.bonus-card { position: fixed; left: 50%; top: calc(16px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 45;
+  width: min(360px, calc(100vw - 32px)); padding: 14px 44px 14px 18px; border-radius: 18px;
+  background: var(--rx-bg); border: 2px solid var(--rx-bd); color: var(--ink); box-shadow: 0 6px 18px rgba(43,40,38,.18);
+  display: grid; gap: 4px; animation: bonus-in .25s ease-out; }
+.bonus-card[hidden] { display: none; }
+.bonus-title { font-family: var(--font-body); font-weight: 800; font-size: 18px; }
+.bonus-compounds { font-size: 14px; }
+.bonus-card p { margin: 0; font-size: 12px; color: var(--muted); }
+.bonus-close { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; display: grid; place-items: center;
+  border: 0; border-radius: 999px; background: none; color: var(--muted); }
+.bonus-close:hover { background: rgba(0, 0, 0, .06); color: var(--ink); }
+.bonus-close svg { width: 16px; height: 16px; }
+@keyframes bonus-in { from { opacity: 0; transform: translate(-50%, -8px); } }
+@media (prefers-reduced-motion: reduce) { .bonus-card { animation: none; } }
+/* Results: the bonus words found, as a gold pill under the score */
+.bonus-chip { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; padding: 6px 14px;
+  border-radius: 999px; background: var(--rx-bg); border: 1.5px solid var(--rx-bd); font-size: 14px; }
 
 
 /* ---------- 12. Desktop layout ---------- */
@@ -486,19 +506,15 @@ dialog .close-btn { width: 100%; padding: 12px; }
 .bank-fold svg { width: 18px; height: 18px; transition: transform .2s; }
 .bank:not(.folded) .bank-fold svg { transform: rotate(180deg); }   /* open: arrow up to collapse; collapsed: arrow down to open */
 .bank.folded .bank-words { display: none; }
-/* Touch screens: the bank takes the keyboard's place, about the same height so the page doesn't jump.
-   The ▦ key on the keyboard opens it; the ABC chip at its end goes back. */
-.key.bank-key svg { width: 20px; height: 20px; transform: none; color: var(--pink); }
-.bank.inline .bank-words { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
-.bank.inline .bank-w { height: 38px; padding: 0 2px; border-radius: 10px; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* ABC: a pink-outlined pill, so it reads as a control and not one of the (squarer) word buttons */
-.bank.inline .bank-w.to-keys { border-radius: 999px; background: transparent; border: 2px solid var(--pink); color: var(--pink); letter-spacing: .06em; }
+/* Touch screens in Easy mode: the bank takes the keyboard's place (no keyboard). 24 words, 4 across. */
+.bank.inline .bank-words { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.bank.inline .bank-w { height: 36px; padding: 0 2px; border-radius: 10px; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .touch .entry.show-bank .keys { display: none; }
 /* Text meant for phones only, or computers only (How to play) */
 .touch .on-desk, html:not(.touch) .on-touch { display: none; }
 .bank.inline { min-height: 150px; }
 .bank.inline .bank-head { display: none; }
-@media (max-height: 700px) { .bank.inline .bank-words { gap: 4px; } .bank.inline .bank-w { height: 32px; } }   /* short phones */
+@media (max-height: 700px) { .bank.inline .bank-words { gap: 4px; } .bank.inline .bank-w { height: 30px; } }   /* short phones */
 .bank.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; max-width: 520px; margin: 0 auto;
   background: var(--card); border-radius: 20px 20px 0 0; box-shadow: 0 -6px 24px rgba(0, 0, 0, .14);
   padding: 14px max(18px, env(safe-area-inset-left, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-right, 0px));
@@ -567,7 +583,7 @@ header { position: relative; }
 [aria-checked="true"] > .switch { background: var(--pink); }
 [aria-checked="true"] > .switch::after { transform: translateX(16px); }
 @media (prefers-reduced-motion: reduce) { .switch, .switch::after { transition: none; } }
-.hard .key.bank-key { display: none; }   /* Hard mode: no word bank, so no ▦ key */
+.easy .keys { display: none !important; }   /* Easy mode: no keyboard, the word bank instead */
 .menu-big:hover, .menu-row:hover { background: var(--bg); }
 .menu-maker { text-align: left; }
 .menu-maker span { display: flex; flex-direction: column; line-height: 1.2; }

@@ -53,7 +53,7 @@
   // ---------------------------------------------------------------------------
 
   const todayIso = Dates.today();
-  // Phone or tablet: gets the game's own keyboard and the ▦ word bank key. An iPad with a trackpad or keyboard
+  // Phone or tablet: gets the game's own keyboard (Hard) or the word bank in its place (Easy). An iPad with a trackpad or keyboard
   // case reports a fine pointer and calls itself a Mac, but a Mac has no touch points, so check for those too.
   const touch = window.matchMedia("(pointer: coarse)").matches || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
   let shownIso;                                     // the date on screen
@@ -93,7 +93,7 @@
     game = State.create(Engine, puzzle, Store.load(State.storageKey(shownIso, puzzle), null));
     selected = null;
     drafts = Store.load(draftsKey(), {}) || {};
-    bankWords = Engine.wordBank(puzzle);
+    bankWords = game.bank;
     bankOpen = false;
     heartsShown = null;
     if (admin.peekCell != null) { admin.peekCell = null; $("peek").hidden = true; }
@@ -143,6 +143,7 @@
     if (selected === null || game.isOver()) return;
     const at = selected;
     const outcome = game.guess(at, $("input").value);
+    if (outcome.type !== "empty") hideBonus();
     if (outcome.type !== "empty") Store.save(Store.KEYS.guessedOnce, true);
     if (outcome.type !== "empty" && mode === "easy" && !playedEasy()) Store.save(easyKey(), true);
     const word = outcome.word;
@@ -169,6 +170,19 @@
           // Don't say which cell needs it: that would give away an answer.
           ? `${word} works here, but it can't be used here. Another cell needs it.`
           : `${word} works here, but it can't be used here. It would leave another cell without an answer.`, "info");
+        clearInput(); renderEntry();
+        return;
+
+      case "bonus": // fits, but isn't in the word bank: a bonus word. Doesn't fill the square, no attempt used
+        saveProgress();
+        if (outcome.isNew) {
+          showBonus(word, outcome.compounds);
+          track("bonus_word", { puzzle_date: game.puzzle.date });
+          setMessage("", "");
+        } else {
+          setMessage(`You already found ${word} as a bonus word. It doesn't fill the square.`, "info");
+        }
+        animate(at, "shake");
         clearInput(); renderEntry();
         return;
 
@@ -469,10 +483,11 @@
   }
 
   // --- the word bank ---
-  // Today's nine answers mixed with one near-miss per header (Engine.wordBank). Tap a word to type it.
+  // 24 words: today's nine answers, a few other right answers and near-misses (Engine.wordBank). Tap a word to type it.
+  // Only bank words count as answers, in Easy and in Hard (State.guess turns other words away for free).
   // Words already on the board are crossed out; words already guessed in the selected square are marked.
   // Where it shows:
-  //   touch screens   under the buttons, in the keyboard's place; a switch flips between keyboard and bank
+  //   touch screens   under the buttons. Easy has no keyboard, only the bank; Hard has the keyboard, no bank
   //   big screens     a column beside the board, which can be collapsed
   //   small windows   the Words button by the timer opens it as a sheet from the bottom
   // Easy (the default) shows the word bank; Hard hides it. Switched in the menu and remembered.
@@ -482,22 +497,22 @@
   const playedEasy = () => !!Store.load(easyKey(), false);
   const gameMode = () => (mode === "easy" || playedEasy() ? "easy" : "hard");
   let bankWords = [], bankOpen = false;
-  let bankMode = Store.load(Store.KEYS.bankMode, "keys") === "bank" ? "bank" : "keys";
   let bankFolded = !!Store.load(Store.KEYS.bankFolded, false);
   const bankSide = window.matchMedia("(min-width: 880px) and (min-height: 640px)");
   const bankPlace = () => (touch ? "inline" : bankSide.matches ? "side" : "sheet");
   function renderBank() {
     const box = $("bank"), over = game.isOver() || mode === "hard", place = bankPlace();
-    document.documentElement.classList.toggle("hard", mode === "hard");   // hides the ▦ key
+    document.documentElement.classList.toggle("hard", mode === "hard");
+    document.documentElement.classList.toggle("easy", mode !== "hard");   // phones: no keyboard, the bank instead
     $("bankBtn").hidden = over || place !== "sheet";
     $("bankBtn").setAttribute("aria-expanded", String(bankOpen));
-    box.hidden = over || (place === "sheet" && !bankOpen) || (place === "inline" && bankMode !== "bank");
+    box.hidden = over || (place === "sheet" && !bankOpen) || false;
     ["inline", "side", "sheet"].forEach((p) => box.classList.toggle(p, p === place));
     box.classList.toggle("folded", place === "side" && bankFolded);
     $("bankFold").setAttribute("aria-expanded", String(!bankFolded));
     $("bankFold").setAttribute("aria-label", bankFolded ? "Open word bank" : "Collapse word bank");
     $("bankShade").hidden = box.hidden || place !== "sheet";
-    $("entry").classList.toggle("show-bank", !over && place === "inline" && bankMode === "bank");
+    $("entry").classList.toggle("show-bank", !over && place === "inline");
     if (box.hidden) return;
     const placed = new Set();
     for (let i = 0; i < game.puzzle.answers.flat().length; i++) if (game.cell(i).word) placed.add(game.cell(i).word);
@@ -508,15 +523,6 @@
       const label = kind === "used" ? `${w}, already on the board` : kind === "tried" ? `${w}, already guessed here` : w;
       return `<button type="button" class="bank-w ${kind}" data-w="${w}" aria-label="${label}"${kind === "used" ? " disabled" : ""}>${w}</button>`;
     });
-    // Touch screens: a 5-across grid, every word in view. ABC (back to the keyboard) is bottom left, the same
-    // corner as the ▦ key on the keyboard (away from ⌫). Words left over after the full rows sit centered in
-    // that last row beside it (18 words: ABC, then 3 words in the middle columns).
-    if (place === "inline") {
-      const full = Math.floor(chips.length / 5) * 5, left = chips.length - full, row = full / 5 + 1;
-      const start = Math.max(2, Math.floor((5 - left) / 2) + 1);
-      for (let k = 0; k < left; k++) chips[full + k] = chips[full + k].replace("<button ", `<button style="grid-row:${row};grid-column:${start + k}" `);
-      chips.push(`<button type="button" class="bank-w to-keys" style="grid-row:${row};grid-column:1" aria-label="Back to the keyboard">ABC</button>`);
-    }
     $("bankWords").innerHTML = chips.join("");
     fitBankWords();
   }
@@ -533,13 +539,6 @@
     if (open) track("word_bank_open", { puzzle_date: game.puzzle.date });
     renderBank();
     if (!open && selected !== null && !game.cell(selected).word) focusInput();
-  }
-  function setBankMode(mode) {
-    if (mode === bankMode) return;
-    bankMode = mode;
-    Store.save(Store.KEYS.bankMode, mode);
-    if (mode === "bank") track("word_bank_open", { puzzle_date: game.puzzle.date });
-    renderBank();
   }
   function setBankFolded(folded) {
     bankFolded = folded;
@@ -578,6 +577,14 @@
 
   function setMessage(text, kind) { const box = $("msg"); box.textContent = text; box.className = "msg " + (kind || ""); }
 
+  // The bonus word card: a gold card at the top that stays until closed (✕) or the next guess.
+  function showBonus(word, compounds) {
+    $("bonusTitle").textContent = `✨ Bonus word: ${word}`;
+    $("bonusCompounds").textContent = compounds.join(" · ");
+    $("bonusCard").hidden = false;
+  }
+  function hideBonus() { $("bonusCard").hidden = true; }
+
   let toastTimer = null;
   // toast(text) shows at the top of the screen; toast(text, true) shows over the middle of the board.
   function toast(text, onBoard) {
@@ -608,6 +615,13 @@
   // 6. Results
   // ---------------------------------------------------------------------------
 
+  // Bonus words found this game, as a gold pill under the score. Nothing when there are none.
+  function bonusChipHTML() {
+    const found = game.progress.bonus;
+    if (!found.length) return "";
+    return `<div class="bonus-chip"><b>✨ ${plural(found.length, "bonus word")}</b> ${found.join(", ")}</div>`;
+  }
+
   function renderResults() {
     const box = $("results");
     box.hidden = !game.isOver();
@@ -622,6 +636,7 @@
     box.innerHTML =
       `<h2>${headline}</h2>` +
       `<div class="sub">${solved} of ${total} solved · ${plural(misses, "miss", "misses")}</div>` +
+      bonusChipHTML() +
       (!isPreview() && currentStreak() > 0 ? `<div class="streak-line">🔥 ${currentStreak()}-day streak</div>` : "") +
       `<div class="share" id="shareText">${shareHTML()}</div>` +
       '<div class="row-btns"><button class="primary" id="copyBtn">Copy result</button></div>' +
@@ -836,7 +851,7 @@
   function toggleMode() {
     mode = mode === "hard" ? "easy" : "hard";
     Store.save(Store.KEYS.mode, mode);
-    if (mode === "hard") { bankOpen = false; if (bankMode === "bank") { bankMode = "keys"; Store.save(Store.KEYS.bankMode, "keys"); } }
+    if (mode === "hard") bankOpen = false;
     track("mode_change", { mode });
     syncModeLabel();
     renderEntry();   // shows or hides Hint and the word bank
@@ -1033,6 +1048,7 @@
   // The typing
   $("form").addEventListener("submit", (e) => { e.preventDefault(); guess(); });
   $("hintBtn").onclick = useHint;
+  $("bonusClose").onclick = () => { hideBonus(); if (selected !== null && !game.isOver()) focusInput(); };
   $("bankBtn").onclick = () => setBank(!bankOpen);
   $("bankClose").onclick = () => setBank(false);
   $("bankFold").onclick = () => setBankFolded(!bankFolded);
@@ -1046,7 +1062,6 @@
   window.addEventListener("resize", () => { if (!$("bank").hidden) renderBank(); });
   $("bankWords").addEventListener("pointerdown", (e) => e.preventDefault());   // keep focus on the board
   $("bank").addEventListener("click", (e) => {
-    if (e.target.closest(".to-keys")) return setBankMode("keys");
     const chip = e.target.closest("[data-w]");
     if (chip && !chip.disabled) pickFromBank(chip.dataset.w);
   });
@@ -1072,9 +1087,7 @@
   document.documentElement.classList.toggle("touch", touch);
   if (touch) $("input").setAttribute("inputmode", "none");
   document.querySelectorAll(".key-row").forEach((row) => {
-    row.innerHTML = row.textContent.trim().split(" ").map((k) => k === "▦"
-      ? '<button type="button" class="key wide bank-key" data-key="bank" aria-label="Word bank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="6" rx="2"/><rect x="13" y="4" width="8" height="6" rx="2"/><rect x="3" y="14" width="8" height="6" rx="2"/><rect x="13" y="14" width="8" height="6" rx="2"/></svg></button>'
-      : k === "⌫"
+    row.innerHTML = row.textContent.trim().split(" ").map((k) => k === "⌫"
       ? '<button type="button" class="key wide" data-key="back" aria-label="Delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7z"/><path d="m12 9 5 6M17 9l-5 6"/></svg></button>'
       : `<button type="button" class="key" data-key="${k}">${k}</button>`).join("");
   });
@@ -1082,7 +1095,6 @@
   $("keys").addEventListener("click", (e) => {
     const key = e.target.closest("[data-key]");
     const input = $("input");
-    if (key && key.dataset.key === "bank") return setBankMode("bank");
     if (!key || input.disabled) return;
     if (key.dataset.key === "back") input.value = input.value.slice(0, -1);
     else if (input.value.length < input.maxLength) input.value += key.dataset.key;

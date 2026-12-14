@@ -36,7 +36,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="src/styles.css?v=4348339f">
+<link rel="stylesheet" href="src/styles.css?v=2fe0c66e">
 </head>
 <body>
 <main class="game">
@@ -124,7 +124,7 @@
       <input id="input" form="form" maxlength="16" aria-label="Your word" disabled spellcheck="false" autocomplete="off" autocapitalize="characters" autocorrect="off" enterkeyhint="go">
     </div>
 
-    <!-- The word bank: today's answers mixed with a few near-misses. Tap one to type it.
+    <!-- The word bank: today's answers, a few other right answers and some near-misses. Only these words count. Tap one to type it.
          Big screens: a column beside the board. Phones: a sheet that slides up from the bottom. -->
     <aside class="bank" id="bank" hidden aria-label="Word bank">
       <div class="bank-head">
@@ -155,11 +155,11 @@
           <button class="primary" id="go" disabled>Guess</button>
         </form>
         <div class="msg" id="msg" aria-live="polite"></div>
-        <!-- The game's own keyboard, on touch screens only (the phone's keyboard stays closed). ▦ (bottom left) swaps it for the word bank. -->
+        <!-- The game's own keyboard, on touch screens in Hard mode only (the phone's keyboard stays closed). Easy shows the word bank here instead. -->
         <div class="keys" id="keys" aria-label="Keyboard">
           <div class="key-row">Q W E R T Y U I O P</div>
           <div class="key-row">A S D F G H J K L</div>
-          <div class="key-row">▦ Z X C V B N M ⌫</div>
+          <div class="key-row">Z X C V B N M ⌫</div>
         </div>
       </section>
 
@@ -251,7 +251,11 @@
         <p>In Hard mode, Hint shows one letter. It costs one attempt.</p></div></li>
       <li><span class="tip-pic tip-bank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="6" rx="2"/><rect x="13" y="4" width="8" height="6" rx="2"/><rect x="3" y="14" width="8" height="6" rx="2"/><rect x="13" y="14" width="8" height="6" rx="2"/></svg></span>
         <div><b>Word bank (Easy mode)</b>
-        <p class="on-touch">Tap <svg class="tip-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="the word bank button"><rect x="3" y="4" width="8" height="6" rx="2"/><rect x="13" y="4" width="8" height="6" rx="2"/><rect x="3" y="14" width="8" height="6" rx="2"/><rect x="13" y="14" width="8" height="6" rx="2"/></svg> on the keyboard to see words that might fit.</p><p class="on-desk">The list of words beside the board shows words that might fit.</p></div></li>
+        <p class="on-touch">Tap a word under the board to try it. Some squares have more than one right word.</p><p class="on-desk">Pick a word from the list beside the board, or type it. Some squares have more than one right word.</p>
+        <p>Only words from the bank count for the day, in Easy and Hard.</p></div></li>
+      <li><span class="tip-pic tip-bonus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z"/><path d="M19 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg></span>
+        <div><b>Bonus words</b>
+        <p>A real word that fits but isn't on the list is a bonus word. It doesn't fill the square or use an attempt, but it shows on your results.</p></div></li>
     </ul>
   </details>
 
@@ -259,17 +263,24 @@
 </dialog>
 
 <div class="toast" id="toast"></div>
+<!-- Bonus word: a real word that fits a square but isn't in today's word bank. Free; stays until closed. -->
+<div class="bonus-card" id="bonusCard" role="status" hidden>
+  <button class="bonus-close" id="bonusClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <b class="bonus-title" id="bonusTitle"></b>
+  <div class="bonus-compounds" id="bonusCompounds"></div>
+  <p>Not on today's list, so it doesn't fill the square. No attempt used.</p>
+</div>
 
 <!-- Scripts, in the order they depend on each other. Run node tools/bundle.js after changing any of them. -->
 <script src="data/words.js?v=73794a31"></script>    <!-- data:  the compound list -->
 <script src="data/puzzles.js?v=4ff9f812"></script>  <!-- data:  hand-written puzzles -->
 <script src="data/locked.js?v=bd999d3b"></script>   <!-- data:  generated puzzles locked to dates -->
-<script src="src/engine.js?v=0fff99bf"></script>   <!-- rules: checking answers, analysing and generating puzzles -->
+<script src="src/engine.js?v=7b3d6c49"></script>   <!-- rules: checking answers, analysing and generating puzzles -->
 <script src="src/dates.js?v=802dafde"></script>        <!-- model: ISO date helpers -->
-<script src="src/state.js?v=91517cf7"></script>        <!-- model: one game — guesses, hints, attempts -->
+<script src="src/state.js?v=624b965a"></script>        <!-- model: one game — guesses, hints, attempts -->
 <script src="src/stats.js?v=5f8b2e2f"></script>        <!-- model: streaks and the words-found chart -->
-<script src="src/storage.js?v=d78d7fd2"></script>      <!-- io:    localStorage -->
+<script src="src/storage.js?v=5304b59c"></script>      <!-- io:    localStorage -->
 <script src="src/dictionary.js?v=cf265f64"></script>   <!-- io:    Wiktionary lookups -->
-<script src="src/game.js?v=327fb2b2"></script>         <!-- page:  drawing, clicks and keys -->
+<script src="src/game.js?v=e711b1c0"></script>         <!-- page:  drawing, clicks and keys -->
 </body>
 </html>
