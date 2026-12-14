@@ -26,6 +26,7 @@ var OverlapEngine = (function () {
   let partners = null;  // partners.pre.SUN = { all: Set of words that follow SUN, common: Set of the everyday ones }
                         // partners.post.BALL = the same for words that come before BALL
   let pairings = null;  // LIGHT -> how many headers it makes a common compound with
+  let known = null;     // every word that appears in any compound, on either side
 
   // Short connecting words make dull answer keys (backup, handout). Valid as guesses, never as keys or headers.
   const FILLER_WORDS = { UP: 1, OUT: 1, DOWN: 1, IN: 1, OFF: 1, OVER: 1, ON: 1, BY: 1, SOME: 1, ANY: 1, TO: 1, GO: 1, COME: 1, SET: 1 };
@@ -90,6 +91,9 @@ var OverlapEngine = (function () {
       const before = partnersOf("post", second); before.all.add(first); if (common) before.common.add(first);
     });
 
+    known = new Set();
+    Object.keys(index).forEach((key) => { const [a, b] = key.split("|"); known.add(a); known.add(b); });
+
     pairings = {};
     ["pre", "post"].forEach((dir) => {
       Object.keys(partners[dir]).forEach((header) => {
@@ -112,6 +116,10 @@ var OverlapEngine = (function () {
   function compound(header, word) { const e = entryFor(header, word); return e ? e.display : null; }
 
   function isCommon(header, word) { const e = entryFor(header, word); return !!(e && e.common); }
+
+  // Is this word anywhere in our word list? If not, a guess with it can't be judged fairly
+  // (it might be a real compound we're missing), so the game doesn't charge for it.
+  function isKnownWord(word) { return known.has(norm(word)); }
 
   function partnerSet(header, which) {
     const entry = partners[header.dir === "post" ? "post" : "pre"][header.word];
@@ -400,7 +408,7 @@ var OverlapEngine = (function () {
 
   return {
     build, norm,
-    compound, isCommon, candidates,
+    compound, isCommon, isKnownWord, candidates,
     analyse, wordBank,
     generate, tiers: TIERS
   };

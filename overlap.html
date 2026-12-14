@@ -25,10 +25,12 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Ooverlapp">
 <meta property="og:description" content="A daily compound word puzzle. Find one word that joins both headers.">
-<meta property="og:image" content="/assets/og-image.png">
+<meta property="og:url" content="https://ooverlapp.com/">
+<meta property="og:image" content="https://ooverlapp.com/assets/og-image.png?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://ooverlapp.com/assets/og-image.png?v=2">
 <meta name="apple-mobile-web-app-title" content="Ooverlapp">
 <script>
   // Apply the saved theme before first paint. Light is the default.
@@ -1942,6 +1944,7 @@ var OverlapEngine = (function () {
   let partners = null;  // partners.pre.SUN = { all: Set of words that follow SUN, common: Set of the everyday ones }
                         // partners.post.BALL = the same for words that come before BALL
   let pairings = null;  // LIGHT -> how many headers it makes a common compound with
+  let known = null;     // every word that appears in any compound, on either side
 
   // Short connecting words make dull answer keys (backup, handout). Valid as guesses, never as keys or headers.
   const FILLER_WORDS = { UP: 1, OUT: 1, DOWN: 1, IN: 1, OFF: 1, OVER: 1, ON: 1, BY: 1, SOME: 1, ANY: 1, TO: 1, GO: 1, COME: 1, SET: 1 };
@@ -2006,6 +2009,9 @@ var OverlapEngine = (function () {
       const before = partnersOf("post", second); before.all.add(first); if (common) before.common.add(first);
     });
 
+    known = new Set();
+    Object.keys(index).forEach((key) => { const [a, b] = key.split("|"); known.add(a); known.add(b); });
+
     pairings = {};
     ["pre", "post"].forEach((dir) => {
       Object.keys(partners[dir]).forEach((header) => {
@@ -2028,6 +2034,10 @@ var OverlapEngine = (function () {
   function compound(header, word) { const e = entryFor(header, word); return e ? e.display : null; }
 
   function isCommon(header, word) { const e = entryFor(header, word); return !!(e && e.common); }
+
+  // Is this word anywhere in our word list? If not, a guess with it can't be judged fairly
+  // (it might be a real compound we're missing), so the game doesn't charge for it.
+  function isKnownWord(word) { return known.has(norm(word)); }
 
   function partnerSet(header, which) {
     const entry = partners[header.dir === "post" ? "post" : "pre"][header.word];
@@ -2316,7 +2326,7 @@ var OverlapEngine = (function () {
 
   return {
     build, norm,
-    compound, isCommon, candidates,
+    compound, isCommon, isKnownWord, candidates,
     analyse, wordBank,
     generate, tiers: TIERS
   };
@@ -2509,6 +2519,7 @@ var OverlapState = (function () {
     //   { type: "used", word, cell, onlyAnswer }       already placed in `cell`: free
     //   { type: "retried", word }                      already missed in this cell: free
     //   { type: "stranded", word, only }               right, but another cell needs it: free
+    //   { type: "unknown", word }                      not in our word list at all: can't judge it, free
     //   { type: "bonus", word, compounds, isNew }      fits, but isn't in the bank: a bonus word, free.
     //                                                  It doesn't fill the square or change the score.
     //   { type: "hit", word, compounds, over } placed: free
@@ -2530,6 +2541,8 @@ var OverlapState = (function () {
         return { type: "bonus", word, compounds: [withRow, withCol], isNew };
       }
       const correct = !!(withRow && withCol);
+      // A word we've never seen in any compound might still be real (our list has gaps), so don't charge for it.
+      if (!withRow && !withCol && !Engine.isKnownWord(word)) return { type: "unknown", word };
 
       // Right word, wrong place. (Skipped if the board was already stuck, e.g. old saved progress.)
       const strand = correct && !wouldStrand(-1, null) && wouldStrand(at, word);
@@ -3045,6 +3058,15 @@ var OverlapDictionary = (function () {
           : `${word} works here, but it can't be used here. It would leave another cell without an answer.`, "info");
         clearInput(); renderEntry();
         return;
+
+      case "unknown": { // not in our word list at all: free, and logged so the list can grow
+        const row = game.rowHeader(at).word, col = game.colHeader(at).word;
+        setMessage(`We don't have ${word} with ${row} or ${col} in our word list. No attempt used.`, "info");
+        track("not_in_list", { puzzle_date: game.puzzle.date, word, row, col });
+        animate(at, "shake");
+        clearInput(); renderEntry();
+        return;
+      }
 
       case "bonus": // fits, but isn't in the word bank: a bonus word. Doesn't fill the square, no attempt used
         saveProgress();

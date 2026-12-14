@@ -43,9 +43,9 @@ test("free outcomes: blank, repeated miss, word already placed", () => {
   const g = newGame();
   assert.equal(g.guess(0, "  ").type, "empty");
 
-  g.guess(0, "zzz");
+  g.guess(0, "cake");
   const left = g.attemptsLeft();
-  assert.equal(g.guess(0, "ZZZ").type, "retried");
+  assert.equal(g.guess(0, "CAKE").type, "retried");
   assert.equal(g.attemptsLeft(), left);
 
   g.guess(0, "man");
@@ -90,7 +90,8 @@ test("solving every cell ends the game as a win", () => {
 
 test("running out of attempts ends the game as a loss", () => {
   const g = newGame();
-  for (let k = 0; k < S.ATTEMPTS; k++) g.guess(0, "nope" + "x".repeat(k));
+  // Real words from our list that fit neither FIRE nor SNOW, so each one is a miss.
+  ["cake", "table", "chair", "spoon", "train", "paper"].forEach((w) => g.guess(0, w));
   assert.equal(g.isOver(), true);
   assert.equal(g.isWon(), false);
   assert.equal(g.guess(0, "man").type, "empty"); // no moves after the end
@@ -98,7 +99,7 @@ test("running out of attempts ends the game as a loss", () => {
 
 test("taking a word out frees the cell and doesn't count it as a try", () => {
   const g = newGame();
-  g.guess(1, "zzz");
+  g.guess(1, "cake");
   g.guess(1, "light");
   assert.equal(g.takeOut(1), "LIGHT");
   assert.equal(g.cell(1).word, null);
@@ -117,7 +118,7 @@ test("hints reveal the key answer a letter at a time, cost an attempt, and never
   assert.equal(g.attemptsLeft(), S.ATTEMPTS - 3);
 
   const h = newGame();
-  for (let k = 0; k < S.ATTEMPTS - 1; k++) h.guess(0, "nope" + "x".repeat(k));
+  ["cake", "table", "chair", "spoon", "train"].forEach((w) => h.guess(0, w));   // 5 misses: one attempt left
   assert.equal(h.canHint(4), false, "can't spend the last attempt");
 });
 
@@ -132,7 +133,7 @@ test("arrow-key steps and first-open skip solved cells and wrap around", () => {
 
 test("share text: grid of solved / unsolved and the misses", () => {
   const g = newGame();
-  g.guess(0, "zzz");
+  g.guess(0, "cake");
   g.guess(0, "man");
   g.guess(1, "light");
   assert.equal(g.shareText("Nov 10"), [
@@ -188,4 +189,16 @@ test("the timer counts up, stops when the game is over, and starts at 0 for old 
   assert.equal(S.formatTime(0), "0:00");
   assert.equal(S.formatTime(134), "2:14");
   assert.equal(S.formatTime(3725), "1:02:05");
+});
+
+test("a word that isn't anywhere in our word list is free: it might be a real word we're missing", () => {
+  const g = newGame();
+  assert.equal(E.isKnownWord("ZQXW"), false);
+  assert.deepEqual(plain(g.guess(0, "zqxw")), { type: "unknown", word: "ZQXW" });
+  assert.equal(g.attemptsLeft(), S.ATTEMPTS);
+  assert.deepEqual(plain(g.cell(0).misses), []);
+  // A word we know (from other compounds) that fits neither header is still a normal miss.
+  assert.ok(E.isKnownWord("CAKE"));
+  assert.equal(g.guess(0, "cake").type, "miss");
+  assert.equal(g.attemptsLeft(), S.ATTEMPTS - 1);
 });

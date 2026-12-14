@@ -173,6 +173,15 @@
         clearInput(); renderEntry();
         return;
 
+      case "unknown": { // not in our word list at all: free, and logged so the list can grow
+        const row = game.rowHeader(at).word, col = game.colHeader(at).word;
+        setMessage(`We don't have ${word} with ${row} or ${col} in our word list. No attempt used.`, "info");
+        track("not_in_list", { puzzle_date: game.puzzle.date, word, row, col });
+        animate(at, "shake");
+        clearInput(); renderEntry();
+        return;
+      }
+
       case "bonus": // fits, but isn't in the word bank: a bonus word. Doesn't fill the square, no attempt used
         saveProgress();
         if (outcome.isNew) {

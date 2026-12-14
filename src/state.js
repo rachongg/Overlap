@@ -136,6 +136,7 @@ var OverlapState = (function () {
     //   { type: "used", word, cell, onlyAnswer }       already placed in `cell`: free
     //   { type: "retried", word }                      already missed in this cell: free
     //   { type: "stranded", word, only }               right, but another cell needs it: free
+    //   { type: "unknown", word }                      not in our word list at all: can't judge it, free
     //   { type: "bonus", word, compounds, isNew }      fits, but isn't in the bank: a bonus word, free.
     //                                                  It doesn't fill the square or change the score.
     //   { type: "hit", word, compounds, over } placed: free
@@ -157,6 +158,8 @@ var OverlapState = (function () {
         return { type: "bonus", word, compounds: [withRow, withCol], isNew };
       }
       const correct = !!(withRow && withCol);
+      // A word we've never seen in any compound might still be real (our list has gaps), so don't charge for it.
+      if (!withRow && !withCol && !Engine.isKnownWord(word)) return { type: "unknown", word };
 
       // Right word, wrong place. (Skipped if the board was already stuck, e.g. old saved progress.)
       const strand = correct && !wouldStrand(-1, null) && wouldStrand(at, word);
