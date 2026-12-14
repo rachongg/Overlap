@@ -518,7 +518,8 @@
     for (let i = 0; i < game.puzzle.answers.flat().length; i++) if (game.cell(i).word) placed.add(game.cell(i).word);
     const tried = selected === null ? [] : game.cell(selected).misses;
     const typed = Engine.norm($("input").value);
-    const chips = bankWords.map((w) => {
+    // Shown in alphabetical order, so a word is easy to find.
+    const chips = bankWords.slice().sort().map((w) => {
       const kind = placed.has(w) ? "used" : tried.includes(w) ? "tried" : typed === w ? "on" : "";
       const label = kind === "used" ? `${w}, already on the board` : kind === "tried" ? `${w}, already guessed here` : w;
       return `<button type="button" class="bank-w ${kind}" data-w="${w}" aria-label="${label}"${kind === "used" ? " disabled" : ""}>${w}</button>`;

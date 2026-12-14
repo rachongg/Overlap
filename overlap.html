@@ -545,9 +545,9 @@ dialog .close-btn { width: 100%; padding: 12px; }
 .bank-fold svg { width: 18px; height: 18px; transition: transform .2s; }
 .bank:not(.folded) .bank-fold svg { transform: rotate(180deg); }   /* open: arrow up to collapse; collapsed: arrow down to open */
 .bank.folded .bank-words { display: none; }
-/* Touch screens in Easy mode: the bank takes the keyboard's place (no keyboard), 5 across.
+/* Touch screens in Easy mode: the bank takes the keyboard's place (no keyboard), 4 across and 6 rows.
    It keeps its old height (4 rows) and scrolls inside for the rest of the 24 words; the bottom edge fades to show there's more. */
-.bank.inline .bank-words { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px;
+.bank.inline .bank-words { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px;
   max-height: calc(4 * 38px + 3 * 5px); overflow-y: auto; overscroll-behavior: contain; padding-bottom: 6px;
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent); }
 .bank.inline .bank-words { scrollbar-width: none; }
@@ -3397,7 +3397,8 @@ var OverlapDictionary = (function () {
     for (let i = 0; i < game.puzzle.answers.flat().length; i++) if (game.cell(i).word) placed.add(game.cell(i).word);
     const tried = selected === null ? [] : game.cell(selected).misses;
     const typed = Engine.norm($("input").value);
-    const chips = bankWords.map((w) => {
+    // Shown in alphabetical order, so a word is easy to find.
+    const chips = bankWords.slice().sort().map((w) => {
       const kind = placed.has(w) ? "used" : tried.includes(w) ? "tried" : typed === w ? "on" : "";
       const label = kind === "used" ? `${w}, already on the board` : kind === "tried" ? `${w}, already guessed here` : w;
       return `<button type="button" class="bank-w ${kind}" data-w="${w}" aria-label="${label}"${kind === "used" ? " disabled" : ""}>${w}</button>`;
