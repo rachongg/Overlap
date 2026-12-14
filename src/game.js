@@ -450,7 +450,8 @@
   function renderEntry() { renderEntryParts(); renderBank(); }
 
   function renderEntryParts() {
-    const input = $("input"), button = $("go"), hintBtn = $("hintBtn");
+    const input = $("input"), button = $("go"), hintBtn = $("hintBtn"), clearBtn = $("clearBtn");
+    clearBtn.hidden = true;
     $("preview").hidden = game.isOver();
     if (game.isOver()) { $("entry").hidden = true; input.disabled = true; return; }
     $("entry").hidden = false; $("form").hidden = false;
@@ -478,6 +479,8 @@
     $("preview").innerHTML = previewHTML(game.rowHeader(selected), word) + previewHTML(game.colHeader(selected), word);
     input.disabled = false; button.disabled = !word;
     hintBtn.hidden = mode !== "hard";   // Easy has the word bank instead; Hint is Hard only
+    clearBtn.hidden = !(touch && mode !== "hard");   // phones in Easy: no keyboard, so Clear takes the word back out
+    clearBtn.disabled = !word;
     hintBtn.disabled = !game.canHint(selected);
     hintBtn.title = game.attemptsLeft() <= 1 ? "Hints can't use your last attempt" : "Reveal a letter · uses 1 attempt";
   }
@@ -562,10 +565,19 @@
       animate(selected, "shake");
       return;
     }
+    // Tapping the word that's already in the square takes it back out (phones in Easy have no keyboard to delete it).
+    if (Engine.norm($("input").value) === word) return clearTyped();
     track("word_bank_pick", { puzzle_date: game.puzzle.date });
     $("input").value = word;
     $("input").dispatchEvent(new Event("input"));
     if (bankOpen && bankPlace() === "sheet") setBank(false);
+    focusInput();
+  }
+
+  // Empty the selected square's typed word (the Clear button, or tapping the same bank word again).
+  function clearTyped() {
+    $("input").value = "";
+    $("input").dispatchEvent(new Event("input"));
     focusInput();
   }
 
@@ -1055,6 +1067,8 @@
   // The typing
   $("form").addEventListener("submit", (e) => { e.preventDefault(); guess(); });
   $("hintBtn").onclick = useHint;
+  $("clearBtn").onclick = clearTyped;
+  $("clearBtn").addEventListener("pointerdown", (e) => e.preventDefault());   // keep focus on the board
   $("bonusClose").onclick = () => { hideBonus(); if (selected !== null && !game.isOver()) focusInput(); };
   $("bankBtn").onclick = () => setBank(!bankOpen);
   $("bankClose").onclick = () => setBank(false);

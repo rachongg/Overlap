@@ -36,7 +36,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="src/styles.css?v=c9c29cc5">
+<link rel="stylesheet" href="src/styles.css?v=47dc327b">
 </head>
 <body>
 <main class="game">
@@ -151,6 +151,10 @@
               <path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V17h5.2v-1.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>
             </svg>
             <span>Hint</span>
+          </button>
+          <!-- Phones in Easy mode (no keyboard): takes the picked word back out of the square -->
+          <button class="hint-btn clear-btn" id="clearBtn" type="button" hidden disabled aria-label="Clear the word">
+            <span>Clear</span>
           </button>
           <button class="primary" id="go" disabled>Guess</button>
         </form>
@@ -281,6 +285,6 @@
 <script src="src/stats.js?v=5f8b2e2f"></script>        <!-- model: streaks and the words-found chart -->
 <script src="src/storage.js?v=5304b59c"></script>      <!-- io:    localStorage -->
 <script src="src/dictionary.js?v=cf265f64"></script>   <!-- io:    Wiktionary lookups -->
-<script src="src/game.js?v=59971366"></script>         <!-- page:  drawing, clicks and keys -->
+<script src="src/game.js?v=e7719cb3"></script>         <!-- page:  drawing, clicks and keys -->
 </body>
 </html>
