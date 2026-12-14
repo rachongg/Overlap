@@ -513,7 +513,7 @@
     ["inline", "side", "sheet"].forEach((p) => box.classList.toggle(p, p === place));
     box.classList.toggle("folded", place === "side" && bankFolded);
     $("bankFold").setAttribute("aria-expanded", String(!bankFolded));
-    $("bankFold").setAttribute("aria-label", bankFolded ? "Open word bank" : "Collapse word bank");
+    $("bankFold").setAttribute("aria-label", bankFolded ? "Open today's words" : "Collapse today's words");
     $("bankShade").hidden = box.hidden || place !== "sheet";
     $("entry").classList.toggle("show-bank", !over && place === "inline");
     if (box.hidden) return;
@@ -673,7 +673,7 @@
 
   // The answer review: one simple row per cell. Tap the book (or any word) for definitions.
   const reviewHTML = () =>
-    `<div class="review"><h3>Answer review</h3>${game.analysis().cells.map(reviewRowHTML).join("")}</div>`;
+    `<div class="review"><h3>Today's answers</h3>${game.analysis().cells.map(reviewRowHTML).join("")}</div>`;
 
   const badge = (kind, text, title) => `<span class="badge ${kind}"${title ? ` title="${title}"` : ""}>${text}</span>`;
 
@@ -704,7 +704,7 @@
     const chip = (word) => `<button class="chip" data-def="${i}" data-word="${word}">${word}</button>`;
     const lines = [];
     if (mine && mine !== intended) lines.push(`Key answer: ${chip(intended)}`);
-    if (others.length) lines.push(`Also works: ${others.map(chip).join(", ")}`);
+    if (others.length) lines.push(`Also on today's list: ${others.map(chip).join(", ")}`);
     trapWords.forEach((word) => {
       const j = game.keyIndexOf(word);
       if (j >= 0) lines.push(`${chip(word)} fits too, but it's needed for <span class="k">${compoundsHTML(j, word)}</span>`);

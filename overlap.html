@@ -389,12 +389,8 @@ dialog .close-btn { width: 100%; padding: 12px; }
   justify-content: center; gap: 3px; color: var(--ink); }
 .tip-pic svg { width: 20px; height: 20px; }
 .tip-bank svg { color: var(--pink); }
-.tip-bonus svg { color: var(--rx-bd); }
 .tip-key { display: inline-block; width: 16px; height: 16px; vertical-align: -3px; padding: 2px; border-radius: 5px; background: var(--reveal-bg); color: var(--pink); }
 .tip-pic > .slot { width: 10px; height: 10px; }
-.sw { width: 11px; height: 11px; border-radius: 3px; border: 1.5px solid; }
-.sw-green { background: var(--rc-bg); border-color: var(--rc-bd); }
-.sw-yellow { background: var(--rx-bg); border-color: var(--rx-bd); }
 .tips a { color: var(--accent); font-weight: 800; }
 
 .fine { font-size: 13px; color: var(--muted); margin-top: 10px; }
@@ -596,6 +592,7 @@ dialog .close-btn { width: 100%; padding: 12px; }
 /* How to play: compound word definition under the example */
 .compound-note { font-size: 13px; color: var(--muted); margin: -6px 0 14px; line-height: 1.4; }
 .help-short { font-size: 16px; margin: 0 0 16px; }
+.help-today { font-size: 14px; margin: -6px 0 16px; padding: 10px 12px; border-radius: 12px; background: var(--rx-bg); color: var(--ink); }
 .tips .compound-note { margin: 8px 0 12px; font-size: 14px; }
 .tips .badge { margin-left: 2px; }
 
@@ -738,7 +735,7 @@ body.kb .msg { order: -1; margin: 0 0 4px; min-height: 0; font-size: 13px; }
       <button class="menu-row" id="menuHelp" type="button"><span class="menu-ico">?</span>How to play</button>
       <hr>
       <button class="menu-row menu-theme" id="modeBtn" type="button" role="switch" aria-checked="false">
-        <span class="menu-mode">Hard mode<small>No word bank</small></span> <span class="switch" aria-hidden="true"></span>
+        <span class="menu-mode">Hard mode<small>Today's words hidden</small></span> <span class="switch" aria-hidden="true"></span>
       </button>
       <button class="menu-row menu-theme" id="themeBtn" type="button" aria-label="Switch to dark mode">
         Theme <span class="menu-val"><span id="themeName">Light</span> <span aria-hidden="true">›</span></span>
@@ -775,7 +772,7 @@ body.kb .msg { order: -1; margin: 0 0 4px; min-height: 0; font-size: 13px; }
       <div class="status">
         <div class="pips" id="pips" role="img"></div>
         <!-- Opens the word bank on phones and small windows (on a big screen it sits beside the board) -->
-        <button class="bank-icon" id="bankBtn" type="button" hidden aria-label="Word bank" aria-expanded="false" aria-controls="bank" title="Word bank">
+        <button class="bank-icon" id="bankBtn" type="button" hidden aria-label="Today's words" aria-expanded="false" aria-controls="bank" title="Today's words">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="3" y="4" width="8" height="6" rx="2"/><rect x="13" y="4" width="8" height="6" rx="2"/><rect x="3" y="14" width="8" height="6" rx="2"/><rect x="13" y="14" width="8" height="6" rx="2"/>
           </svg>
@@ -798,14 +795,14 @@ body.kb .msg { order: -1; margin: 0 0 4px; min-height: 0; font-size: 13px; }
 
     <!-- The word bank: today's answers, a few other right answers and some near-misses. Only these words count. Tap one to type it.
          Big screens: a column beside the board. Phones: a sheet that slides up from the bottom. -->
-    <aside class="bank" id="bank" hidden aria-label="Word bank">
+    <aside class="bank" id="bank" hidden aria-label="Today's words">
       <div class="bank-head">
-        <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="6" rx="2"/><rect x="13" y="4" width="8" height="6" rx="2"/><rect x="3" y="14" width="8" height="6" rx="2"/><rect x="13" y="14" width="8" height="6" rx="2"/></svg>Word bank</h3>
+        <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="6" rx="2"/><rect x="13" y="4" width="8" height="6" rx="2"/><rect x="3" y="14" width="8" height="6" rx="2"/><rect x="13" y="14" width="8" height="6" rx="2"/></svg>Today's words</h3>
         <!-- Computer: collapse or open the column -->
-        <button class="bank-fold" id="bankFold" type="button" aria-expanded="true" aria-controls="bankWords" aria-label="Collapse word bank">
+        <button class="bank-fold" id="bankFold" type="button" aria-expanded="true" aria-controls="bankWords" aria-label="Collapse today's words">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </button>
-        <button class="bank-close" id="bankClose" type="button" aria-label="Close word bank">
+        <button class="bank-close" id="bankClose" type="button" aria-label="Close today's words">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
         </button>
       </div>
@@ -904,34 +901,25 @@ body.kb .msg { order: -1; margin: 0 0 4px; min-height: 0; font-size: 13px; }
     <div class="demo-cell"><b>BALL</b><span>snowball · football</span></div>
   </div>
   <p class="help-short">Fill every square.<br>You get <b><span id="helpGuesses">6</span> wrong attempts</b>.</p>
+  <p class="help-today">Each day has its own set of words. Only <b>today's words</b> count, even if another word fits.</p>
 
   <!-- Everything else waits here, so the first screen stays short -->
   <details class="tips">
     <summary>Rules and tips</summary>
     <p class="compound-note">A compound word is two words joined together, like <i>snowball</i>, or a familiar two-word phrase, like <i>bus stop</i>.</p>
     <ul class="tip-list">
-      <li><span class="tip-pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/><path d="M3 21 21 3"/></svg></span>
-        <div><b>Answers can't be repeated</b>
-        <p>If a word is the only answer for a square, it can only go there.</p></div></li>
       <li><span class="tip-pic"><span class="slot"></span></span>
         <div><b>The dot is where your word goes</b>
         <p><b class="with-dot">TEA<span class="slot">·</span></b> = TEA first (teacup).<br><b class="with-dot"><span class="slot">·</span>TEA</b> = your word first (green tea).</p></div></li>
-      <li><span class="tip-pic"><span class="sw sw-green"></span><span class="sw sw-yellow"></span></span>
-        <div><b>Green or yellow</b>
-        <p>Green is solved. Yellow means you used a hint.</p></div></li>
-      <li><span class="tip-pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v8.5M12 19h.01"/></svg></span>
-        <div><b>Watch for traps</b>
-        <p>A word could fit somewhere, but a different square might need it more.</p></div></li>
-      <li><span class="tip-pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17h6M10 20.5h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V17h5.2v-1.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg></span>
-        <div><b>Stuck?</b>
-        <p>In Hard mode, Hint shows one letter. It costs one attempt.</p></div></li>
+      <li><span class="tip-pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/><path d="M3 21 21 3"/></svg></span>
+        <div><b>Each word fits only one square</b>
+        <p>Answers can't be repeated. A word might fit two squares, but another square might need it more.</p></div></li>
       <li><span class="tip-pic tip-bank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="6" rx="2"/><rect x="13" y="4" width="8" height="6" rx="2"/><rect x="3" y="14" width="8" height="6" rx="2"/><rect x="13" y="14" width="8" height="6" rx="2"/></svg></span>
-        <div><b>Word bank (Easy mode)</b>
-        <p class="on-touch">Tap a word under the board to try it. Some squares have more than one right word.</p><p class="on-desk">Pick a word from the list beside the board, or type it. Some squares have more than one right word.</p>
-        <p>Only words from the bank count for the day, in Easy and Hard.</p></div></li>
-      <li><span class="tip-pic tip-bonus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z"/><path d="M19 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg></span>
-        <div><b>Bonus words</b>
-        <p>A real word that fits but isn't on the list is a bonus word. It doesn't fill the square or use an attempt, but it shows on your results.</p></div></li>
+        <div><b>Today's words</b>
+        <p><span class="on-touch">Tap a word from the bank under the board.</span><span class="on-desk">Pick a word from the bank beside the board.</span> Only words in the bank can be today's answers, but not every word in it works.</p></div></li>
+      <li><span class="tip-pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg></span>
+        <div><b>Hard mode</b>
+        <p>Type in your answers without the word bank. If you find a real word that isn't part of the day's answers, it's a bonus word.</p></div></li>
     </ul>
   </details>
 
@@ -944,7 +932,7 @@ body.kb .msg { order: -1; margin: 0 0 4px; min-height: 0; font-size: 13px; }
   <button class="bonus-close" id="bonusClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   <b class="bonus-title" id="bonusTitle"></b>
   <div class="bonus-compounds" id="bonusCompounds"></div>
-  <p>Not on today's list, so it doesn't fill the square. No attempt used.</p>
+  <p>Real word, but not one of today's words. It doesn't fill the square, and no attempt was used.</p>
 </div>
 
 <!-- Scripts, in the order they depend on each other. Run node tools/bundle.js after changing any of them. -->
@@ -3398,7 +3386,7 @@ var OverlapDictionary = (function () {
     ["inline", "side", "sheet"].forEach((p) => box.classList.toggle(p, p === place));
     box.classList.toggle("folded", place === "side" && bankFolded);
     $("bankFold").setAttribute("aria-expanded", String(!bankFolded));
-    $("bankFold").setAttribute("aria-label", bankFolded ? "Open word bank" : "Collapse word bank");
+    $("bankFold").setAttribute("aria-label", bankFolded ? "Open today's words" : "Collapse today's words");
     $("bankShade").hidden = box.hidden || place !== "sheet";
     $("entry").classList.toggle("show-bank", !over && place === "inline");
     if (box.hidden) return;
@@ -3558,7 +3546,7 @@ var OverlapDictionary = (function () {
 
   // The answer review: one simple row per cell. Tap the book (or any word) for definitions.
   const reviewHTML = () =>
-    `<div class="review"><h3>Answer review</h3>${game.analysis().cells.map(reviewRowHTML).join("")}</div>`;
+    `<div class="review"><h3>Today's answers</h3>${game.analysis().cells.map(reviewRowHTML).join("")}</div>`;
 
   const badge = (kind, text, title) => `<span class="badge ${kind}"${title ? ` title="${title}"` : ""}>${text}</span>`;
 
@@ -3589,7 +3577,7 @@ var OverlapDictionary = (function () {
     const chip = (word) => `<button class="chip" data-def="${i}" data-word="${word}">${word}</button>`;
     const lines = [];
     if (mine && mine !== intended) lines.push(`Key answer: ${chip(intended)}`);
-    if (others.length) lines.push(`Also works: ${others.map(chip).join(", ")}`);
+    if (others.length) lines.push(`Also on today's list: ${others.map(chip).join(", ")}`);
     trapWords.forEach((word) => {
       const j = game.keyIndexOf(word);
       if (j >= 0) lines.push(`${chip(word)} fits too, but it's needed for <span class="k">${compoundsHTML(j, word)}</span>`);

@@ -350,12 +350,8 @@ dialog .close-btn { width: 100%; padding: 12px; }
   justify-content: center; gap: 3px; color: var(--ink); }
 .tip-pic svg { width: 20px; height: 20px; }
 .tip-bank svg { color: var(--pink); }
-.tip-bonus svg { color: var(--rx-bd); }
 .tip-key { display: inline-block; width: 16px; height: 16px; vertical-align: -3px; padding: 2px; border-radius: 5px; background: var(--reveal-bg); color: var(--pink); }
 .tip-pic > .slot { width: 10px; height: 10px; }
-.sw { width: 11px; height: 11px; border-radius: 3px; border: 1.5px solid; }
-.sw-green { background: var(--rc-bg); border-color: var(--rc-bd); }
-.sw-yellow { background: var(--rx-bg); border-color: var(--rx-bd); }
 .tips a { color: var(--accent); font-weight: 800; }
 
 .fine { font-size: 13px; color: var(--muted); margin-top: 10px; }
@@ -557,6 +553,7 @@ dialog .close-btn { width: 100%; padding: 12px; }
 /* How to play: compound word definition under the example */
 .compound-note { font-size: 13px; color: var(--muted); margin: -6px 0 14px; line-height: 1.4; }
 .help-short { font-size: 16px; margin: 0 0 16px; }
+.help-today { font-size: 14px; margin: -6px 0 16px; padding: 10px 12px; border-radius: 12px; background: var(--rx-bg); color: var(--ink); }
 .tips .compound-note { margin: 8px 0 12px; font-size: 14px; }
 .tips .badge { margin-left: 2px; }
 
