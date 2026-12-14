@@ -227,7 +227,7 @@ h1 .join { color: var(--pink); font-size: 0.3em; margin: 0 0.08em; top: -0.9em; 
 /* On a short phone, squares get shorter so the board, buttons and keyboard all fit on one screen */
 .touch body { padding-bottom: 16px; }
 .touch .cell { max-height: max(48px, calc((100dvh - 510px) / 3)); }
-.touch .game:has(.entry.show-bank) .cell { max-height: max(40px, calc((100dvh - 620px) / 3)); }   /* the word bank (6 rows) is taller than the keyboard */
+.touch .game:has(.entry.show-bank) .cell { max-height: max(44px, calc((100dvh - 540px) / 3)); }   /* the word bank is taller than the keyboard */
 .entry form button { flex: 1; min-height: 48px; justify-content: center; }
 
 /* The line of feedback under the buttons */
@@ -506,15 +506,21 @@ dialog .close-btn { width: 100%; padding: 12px; }
 .bank-fold svg { width: 18px; height: 18px; transition: transform .2s; }
 .bank:not(.folded) .bank-fold svg { transform: rotate(180deg); }   /* open: arrow up to collapse; collapsed: arrow down to open */
 .bank.folded .bank-words { display: none; }
-/* Touch screens in Easy mode: the bank takes the keyboard's place (no keyboard). 24 words, 4 across. */
-.bank.inline .bank-words { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
-.bank.inline .bank-w { height: 36px; padding: 0 2px; border-radius: 10px; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Touch screens in Easy mode: the bank takes the keyboard's place (no keyboard), 5 across.
+   It keeps its old height (4 rows) and scrolls inside for the rest of the 24 words; the bottom edge fades to show there's more. */
+.bank.inline .bank-words { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px;
+  max-height: calc(4 * 38px + 3 * 5px); overflow-y: auto; overscroll-behavior: contain; padding-bottom: 6px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent); }
+.bank.inline .bank-words { scrollbar-width: none; }
+.bank.inline .bank-words::-webkit-scrollbar { display: none; }
+.bank.inline .bank-words.at-end { -webkit-mask-image: none; mask-image: none; }
+.bank.inline .bank-w { height: 38px; flex-shrink: 0; padding: 0 2px; border-radius: 10px; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .touch .entry.show-bank .keys { display: none; }
 /* Text meant for phones only, or computers only (How to play) */
 .touch .on-desk, html:not(.touch) .on-touch { display: none; }
 .bank.inline { min-height: 150px; }
 .bank.inline .bank-head { display: none; }
-@media (max-height: 700px) { .bank.inline .bank-words { gap: 4px; } .bank.inline .bank-w { height: 30px; } }   /* short phones */
+@media (max-height: 700px) { .bank.inline .bank-words { gap: 4px; max-height: calc(4 * 32px + 3 * 4px); } .bank.inline .bank-w { height: 32px; } }   /* short phones */
 .bank.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; max-width: 520px; margin: 0 auto;
   background: var(--card); border-radius: 20px 20px 0 0; box-shadow: 0 -6px 24px rgba(0, 0, 0, .14);
   padding: 14px max(18px, env(safe-area-inset-left, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-right, 0px));

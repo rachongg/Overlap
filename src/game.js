@@ -525,6 +525,12 @@
     });
     $("bankWords").innerHTML = chips.join("");
     fitBankWords();
+    markBankEnd();
+  }
+  // Phones: the bank scrolls inside its box. The bottom edge fades until you reach the last row.
+  function markBankEnd() {
+    const box = $("bankWords");
+    box.classList.toggle("at-end", box.scrollTop + box.clientHeight >= box.scrollHeight - 2);
   }
   // Long words (FASHION, BREAKFAST) shrink their text a step at a time until they fit their box, down to 9px.
   function fitBankWords() {
@@ -1061,6 +1067,7 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!$("bank").hidden) renderBank(); });
   window.addEventListener("resize", () => { if (!$("bank").hidden) renderBank(); });
   $("bankWords").addEventListener("pointerdown", (e) => e.preventDefault());   // keep focus on the board
+  $("bankWords").addEventListener("scroll", markBankEnd, { passive: true });
   $("bank").addEventListener("click", (e) => {
     const chip = e.target.closest("[data-w]");
     if (chip && !chip.disabled) pickFromBank(chip.dataset.w);
