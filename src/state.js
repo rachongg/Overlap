@@ -152,7 +152,11 @@ var OverlapState = (function () {
 
       // A real guess. It's right if the word makes a compound with both headers.
       const [withRow, withCol] = compounds(at, word);
-      if (withRow && withCol && !allowed.has(word)) {
+      // Fits both headers but isn't one of today's answers for this square (not in the bank, or a rare compound
+      // like moonwater): a free bonus word, not a hit.
+      const todays = allowed.has(word) && (word === Engine.norm(keyAnswer(at)) ||
+        (Engine.isCommon(puzzle.rows[rowOf(at)], word) && Engine.isCommon(puzzle.cols[colOf(at)], word)));
+      if (withRow && withCol && !todays) {
         const isNew = !progress.bonus.includes(word);
         if (isNew) progress.bonus.push(word);
         return { type: "bonus", word, compounds: [withRow, withCol], isNew };

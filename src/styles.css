@@ -231,10 +231,8 @@ h1 .join { color: var(--pink); font-size: 0.3em; margin: 0 0.08em; top: -0.9em; 
 .key.wide svg { width: 22px; height: 22px; transform: translateX(-2px); }   /* the arrow tip is light, so nudge left to look centered */
 .key:active { background: var(--line); transform: scale(.94); }
 .touch .msg { min-height: 0; }
-/* On a short phone, squares get shorter so the board, buttons and keyboard all fit on one screen */
+/* Phones keep the board full size; on a short screen the word bank shows fewer rows instead (it scrolls). */
 .touch body { padding-bottom: 16px; }
-.touch .cell { max-height: max(48px, calc((100dvh - 510px) / 3)); }
-.touch .game:has(.entry.show-bank) .cell { max-height: max(44px, calc((100dvh - 540px) / 3)); }   /* the word bank is taller than the keyboard */
 .entry form button { flex: 1; min-height: 48px; justify-content: center; }
 
 /* The line of feedback under the buttons */
@@ -546,7 +544,7 @@ dialog .close-btn { width: 100%; padding: 12px; }
 .touch .on-desk, html:not(.touch) .on-touch { display: none; }
 .bank.inline { min-height: 150px; }
 .bank.inline .bank-head { display: none; }
-@media (max-height: 700px) { .bank.inline .bank-words { gap: 4px; max-height: calc(4 * 32px + 3 * 4px); } .bank.inline .bank-w { height: 32px; } }   /* short phones */
+@media (max-height: 700px) { .touch .keys { gap: 5px; } .key { height: 40px; } .touch .entry form button { min-height: 42px; } .bank.inline { min-height: 0; } .bank.inline .bank-words { gap: 4px; max-height: clamp(calc(2 * 32px + 4px), calc(100dvh - 600px), calc(4 * 32px + 3 * 4px)); } .bank.inline .bank-w { height: 32px; } }   /* short phones: the board stays full size and the bank shows as many rows as fit (at least 2) */
 .bank.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; max-width: 520px; margin: 0 auto;
   background: var(--card); border-radius: 20px 20px 0 0; box-shadow: 0 -6px 24px rgba(0, 0, 0, .14);
   padding: 14px max(18px, env(safe-area-inset-left, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-right, 0px));

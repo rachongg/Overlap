@@ -38,7 +38,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="src/styles.css?v=aa0c4974">
+<link rel="stylesheet" href="src/styles.css?v=84497d57">
 </head>
 <body>
 <main class="game">
@@ -241,6 +241,12 @@
     <summary>Rules and tips</summary>
     <p class="compound-note">A compound word is two words joined together, like <i>snowball</i>, or a familiar two-word phrase, like <i>bus stop</i>.</p>
     <ul class="tip-list">
+      <li><span class="tip-pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 3v18"/></svg></span>
+        <div><b>Rows and columns</b>
+        <p>Each square sits where a row and a column meet. Its word must join <b>both</b>: the header at the start of its row and the header at the top of its column.</p></div></li>
+      <li><span class="tip-pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></span>
+        <div><b>One square at a time</b>
+        <p>Tap a square, then guess its word. Each square is checked on its own, so you can fill them in any order.</p></div></li>
       <li><span class="tip-pic"><span class="slot"></span></span>
         <div><b>The dot is where your word goes</b>
         <p><b class="with-dot">TEA<span class="slot">·</span></b> = TEA first (teacup).<br><b class="with-dot"><span class="slot">·</span>TEA</b> = your word first (green tea).</p></div></li>
@@ -269,12 +275,12 @@
 </div>
 
 <!-- Scripts, in the order they depend on each other. Run node tools/bundle.js after changing any of them. -->
-<script src="data/words.js?v=73794a31"></script>    <!-- data:  the compound list -->
+<script src="data/words.js?v=3a4daa35"></script>    <!-- data:  the compound list -->
 <script src="data/puzzles.js?v=4ff9f812"></script>  <!-- data:  hand-written puzzles -->
 <script src="data/locked.js?v=bd999d3b"></script>   <!-- data:  generated puzzles locked to dates -->
-<script src="src/engine.js?v=8290277d"></script>   <!-- rules: checking answers, analysing and generating puzzles -->
+<script src="src/engine.js?v=1f39edc8"></script>   <!-- rules: checking answers, analysing and generating puzzles -->
 <script src="src/dates.js?v=802dafde"></script>        <!-- model: ISO date helpers -->
-<script src="src/state.js?v=45f209f2"></script>        <!-- model: one game — guesses, hints, attempts -->
+<script src="src/state.js?v=ed269ae7"></script>        <!-- model: one game — guesses, hints, attempts -->
 <script src="src/stats.js?v=5f8b2e2f"></script>        <!-- model: streaks and the words-found chart -->
 <script src="src/storage.js?v=5304b59c"></script>      <!-- io:    localStorage -->
 <script src="src/dictionary.js?v=cf265f64"></script>   <!-- io:    Wiktionary lookups -->

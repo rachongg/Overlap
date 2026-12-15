@@ -163,7 +163,11 @@ var OverlapEngine = (function () {
     const cells = [], problems = [];
     for (let r = 0; r < rows.length; r++) for (let c = 0; c < cols.length; c++) {
       const cands = candidates(rows[r], cols[c]);
-      cells.push({ r, c, cands: only ? cands.filter((w) => only.has(w)) : cands, answer: norm(puzzle.answers[r][c]) });
+      const answer = norm(puzzle.answers[r][c]);
+      // With a word bank (only), today's answers are bank words that make an everyday compound with both headers
+      // (plus the key answer). Rare fits like MOON+WATER don't count for the day.
+      const today = (w) => only.has(w) && (w === answer || (isCommon(rows[r], w) && isCommon(cols[c], w)));
+      cells.push({ r, c, cands: only ? cands.filter(today) : cands, answer });
     }
 
     cells.forEach((cell) => {

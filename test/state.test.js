@@ -202,3 +202,16 @@ test("a word that isn't anywhere in our word list is free: it might be a real wo
   assert.equal(g.guess(0, "cake").type, "miss");
   assert.equal(g.attemptsLeft(), S.ATTEMPTS - 1);
 });
+
+test("a rare compound that fits both headers (moonwater) is a free bonus word, not one of today's answers", () => {
+  const { locked } = require("../tools/load");
+  const p = locked.find((x) => x.date === "2026-12-14");   // MOON / MARK / DAY × FALL / HIGH / WAY
+  const g = S.create(E, p, null);
+  const at = (r, c) => r * 3 + c;
+  const water = g.guess(at(0, 0), "water");                 // moonwater + waterfall
+  assert.equal(water.type, "bonus");
+  const mid = g.guess(at(2, 0), "mid");                     // midday + midfall
+  assert.equal(mid.type, "bonus");
+  assert.equal(g.attemptsLeft(), S.ATTEMPTS);
+  assert.equal(g.guess(at(1, 0), "water").type, "hit");     // still today's answer for MARK × FALL
+});
