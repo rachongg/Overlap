@@ -45,7 +45,7 @@ node tools/lock.js 2027-01-09 30    # lock 30 days from Jan 9
 
 Locked days are saved in `data/locked.js` and never change, even if `data/words.js` changes later. Only unlocked dates are re-rolled by word-list edits.
 Days are generated in order. Each one avoids headers from the past 7 days and answers from the past 2. If that's too strict for a given day, the window shrinks.
-Nov 10, 2026 – Jan 31, 2027 is currently locked. Dec 3 – Jan 31 was built as one set: no word (header or answer) comes back within 7 days, any two boards share at most 2 headers, and no word repeats inside a board. Run the tool again before then, then rebuild with `npm run build`.
+Nov 10, 2026 – Jan 31, 2027 is currently locked. Dec 3 – Jan 31 was built as one set: no word (header or answer) comes back within 7 days, any two boards share at most 2 headers, and no word repeats inside a board. Run the tool again before then, then `npm run verify` (so every bank word is checked against every header in the new days), then rebuild with `npm run build`.
 
 ## Reviewing the word list
 

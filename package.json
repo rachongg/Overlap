@@ -11,9 +11,10 @@
     "start": "node tools/serve.js",
     "test": "node --test test/*.test.js",
     "words": "node tools/words.js",
-    "check": "node tools/check.js --quiet",
+    "check": "node tools/check.js --quiet && node tools/verify.js --check",
     "build": "node tools/bundle.js",
     "lock": "node tools/lock.js",
-    "reports": "node tools/report.js && node tools/export.js"
+    "reports": "node tools/report.js && node tools/export.js",
+    "verify": "node tools/verify.js"
   }
 }
