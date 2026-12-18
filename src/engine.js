@@ -265,7 +265,7 @@ var OverlapEngine = (function () {
   // The mini: a 2×2 warm-up beside the daily, with a 16-word bank and the usual 6 attempts.
   const MINI = { name: "Mini", title: "", note: "",
     size: 2, dirs: "mixed", minPartners: 6, minKeyCands: 1, ok: (a) => a.solutions >= 1,
-    seed: "v9",   // change to re-roll every mini (minis aren't locked to dates)
+    seed: "v10",   // change to re-roll every mini (minis aren't locked to dates)
     extra: { mini: true, bankSize: 16, bankExtras: 2 } };
   const TIERS = [DAILY, MINI]; // kept for tools that list formats
 
