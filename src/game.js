@@ -59,7 +59,7 @@
   let shownIso;                                     // the date on screen
   const isPreview = () => shownIso !== todayIso;    // ?date= and admin mode can show another day
   let mini = false;                                 // showing the day's 2×2 mini instead of the daily
-  let wantsMini = false;                            // opened with the mini link, so turning Hard on opens the mini
+  let wantsMini = false;                            // opened with the mini link (which turns Hard mode on)
   // Streaks and stats come from today's daily only: not previews of other days, not the mini.
   const countsForStats = () => !isPreview() && !mini;
 
@@ -69,7 +69,7 @@
   }
   // The mini is in testing: only the test link (?mini=MINI_CODE) opens it, and there's no button for it.
   // After one visit, plain ?mini works in that browser too (and always in admin mode). Not a real secret: the code is readable here.
-  // Hard mode only: in Easy the link opens the daily, and turning Hard on then opens the mini.
+  // Hard mode only: the link turns Hard mode on. Switching to Easy goes back to the daily.
   const MINI_CODE = "1aa46c";
   const hasMiniAccess = () => admin.on || !!Store.load(Store.KEYS.miniAccess, false);
   // ?mini=MINI_CODE opens the day's mini (and remembers access); plain ?mini works once you have access.
@@ -179,7 +179,7 @@
       checking = false;
       if (game.isOver()) return;
       if (answer.error) return applyGuess(at, game.guess(at, raw, guessOpts()));
-      if (answer.missing) return applyGuess(at, game.guess(at, raw, guessOpts()), answer.missing);
+      if (answer.missing) return applyGuess(at, game.guess(at, raw, Object.assign(guessOpts(), { checked: true })), answer.missing);
       const found = answer.found;
       // Logged so the word list can grow: these are real compounds our list is missing.
       track("dictionary_word", { puzzle_date: game.puzzle.date, word: Engine.norm(raw),
@@ -1253,12 +1253,19 @@
 
   syncThemeLabel();
   wantsMini = miniFromUrl();
-  openDate(dateFromUrl() || todayIso, wantsMini && mode === "hard");
+  // The mini is Hard mode only, so the mini link turns Hard mode on (and keeps it on, like the menu switch).
+  const switchedToHard = wantsMini && mode !== "hard";
+  if (switchedToHard) {
+    mode = "hard"; bankOpen = false;
+    Store.save(Store.KEYS.mode, mode);
+    track("mode_change", { mode, from: "mini_link" });
+  }
+  openDate(dateFromUrl() || todayIso, wantsMini);
+  syncModeLabel();
   renderAdmin();
-  const miniNeedsHard = wantsMini && mode !== "hard";
 
+  if (switchedToHard) setTimeout(() => toast("Hard mode is on for the mini. You can switch back in the menu.", false, 4000), 400);
   // First visit: show how to play.
-  if (miniNeedsHard) setTimeout(() => toast("The mini is Hard mode only. Turn on Hard mode in the menu to play it.", false, 4500), 400);
   if (!admin.on && !Store.load(Store.KEYS.seenHelp, false)) { $("help").showModal(); Store.save(Store.KEYS.seenHelp, true); }
   // A gentle nudge, once a day: you have a streak going and haven't finished today's puzzle yet.
   else if (countsForStats() && !game.isOver() && currentStreak() > 0 && Store.load(Store.KEYS.nudged, null) !== todayIso) {

@@ -256,3 +256,13 @@ test("a compound missing from our list is looked up, and a dictionary find is a 
   assert.equal(g.cell(0).word, null);
   assert.equal(g.missingCompounds(0, "cake") && g.progress.bonus.includes("CAKE"), true);
 });
+
+test("a word we've never seen is free, unless the dictionary checked it: then it uses an attempt", () => {
+  const g = newGame();
+  assert.equal(g.guess(0, "zzyzx").type, "unknown");
+  assert.equal(g.attemptsLeft(), S.ATTEMPTS);
+  const out = g.guess(0, "zzyzx", { checked: true });
+  assert.equal(out.type, "miss");
+  assert.equal(g.attemptsLeft(), S.ATTEMPTS - 1);
+  assert.equal(g.guess(0, "zzyzx", { checked: true }).type, "retried");   // the same miss again is free
+});

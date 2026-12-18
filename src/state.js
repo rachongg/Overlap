@@ -179,7 +179,8 @@ var OverlapState = (function () {
     //   { type: "bonus", word, compounds, isNew, lifeBack }  fits, but isn't in the bank: a bonus word, free.
     //                                                  It doesn't fill the square or change the score. With
     //                                                  opts.lifeBack (Hard mode), a new one gives back a used attempt.
-    // opts (optional): { lifeBack: true } in Hard mode.
+    // opts (optional): { lifeBack: true } in Hard mode; { checked: true } once the dictionary has confirmed the
+    // missing compounds aren't real, so a word we've never seen is a miss instead of "unknown".
     //   { type: "hit", word, compounds, over } placed: free
     //   { type: "miss", word, rowWorks, colWorks, over } wrong: uses an attempt
     function guess(at, rawWord, opts) {
@@ -199,8 +200,9 @@ var OverlapState = (function () {
         (Engine.isCommon(puzzle.rows[rowOf(at)], word) && Engine.isCommon(puzzle.cols[colOf(at)], word)));
       if (withRow && withCol && !todays) return addBonus(word, [withRow, withCol], opts);
       const correct = !!(withRow && withCol);
-      // A word we've never seen in any compound might still be real (our list has gaps), so don't charge for it.
-      if (!withRow && !withCol && !Engine.isKnownWord(word)) return { type: "unknown", word };
+      // A word we've never seen in any compound might still be real (our list has gaps), so don't charge for it,
+      // unless the dictionary was checked and has neither compound (opts.checked): then it's a normal miss.
+      if (!withRow && !withCol && !Engine.isKnownWord(word) && !(opts && opts.checked)) return { type: "unknown", word };
 
       // Right word, wrong place. (Skipped if the board was already stuck, e.g. old saved progress.)
       const strand = correct && !wouldStrand(-1, null) && wouldStrand(at, word);
