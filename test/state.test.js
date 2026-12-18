@@ -3,7 +3,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { engine: E, state: S, handWritten } = require("../tools/load");
+const { engine: E, state: S, handWritten, locked } = require("../tools/load");
 
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const PUZZLE = handWritten.find((p) => p.date === "2026-11-10");
@@ -68,7 +68,7 @@ test("only word-bank words count: a word that fits but isn't in the bank is a fr
   const g = newGame();
   assert.ok(!g.bank.includes("WORK"));
   const out = g.guess(2, "work");        // firework + handwork, but not one of the bank's words
-  assert.deepEqual(plain(out), { type: "bonus", word: "WORK", compounds: ["firework", "handwork"], isNew: true });
+  assert.deepEqual(plain(out), { type: "bonus", word: "WORK", compounds: ["firework", "handwork"], isNew: true, lifeBack: false });
   assert.equal(g.cell(2).word, null);
   assert.equal(g.attemptsLeft(), S.ATTEMPTS);
   assert.deepEqual(plain(g.progress.bonus), ["WORK"]);
@@ -204,7 +204,7 @@ test("a word that isn't anywhere in our word list is free: it might be a real wo
 });
 
 test("a rare compound that fits both headers (moonwater) is a free bonus word, not one of today's answers", () => {
-  const { locked } = require("../tools/load");
+
   const p = locked.find((x) => x.date === "2026-12-14");   // MOON / MARK / DAY × FALL / HIGH / WAY
   const g = S.create(E, p, null);
   const at = (r, c) => r * 3 + c;
@@ -214,4 +214,45 @@ test("a rare compound that fits both headers (moonwater) is a free bonus word, n
   assert.equal(mid.type, "bonus");
   assert.equal(g.attemptsLeft(), S.ATTEMPTS);
   assert.equal(g.guess(at(1, 0), "water").type, "hit");     // still today's answer for MARK × FALL
+});
+
+test("Hard mode: a new bonus word gives back one used attempt, never more than were used", () => {
+  const p = locked.find((x) => x.date === "2026-12-14");   // MOON / MARK / DAY × FALL / HIGH / WAY
+  const g = S.create(E, p, null);
+  const at = (r, c) => r * 3 + c;
+  assert.equal(g.guess(at(0, 0), "water", { lifeBack: true }).lifeBack, false);   // nothing used yet: no life to give back
+  g.guess(at(0, 0), "cake");                                                       // a miss
+  g.guess(at(0, 0), "table");                                                      // another miss
+  assert.equal(g.attemptsLeft(), S.ATTEMPTS - 2);
+  const mid = g.guess(at(2, 0), "mid", { lifeBack: true });                        // DAY × FALL: midday + midfall
+  assert.equal(mid.type, "bonus");
+  assert.equal(mid.lifeBack, true);
+  assert.equal(g.attemptsLeft(), S.ATTEMPTS - 1);
+  assert.equal(g.guess(at(2, 0), "mid", { lifeBack: true }).lifeBack, false);      // the same bonus word again: nothing more
+  assert.equal(g.attemptsLeft(), S.ATTEMPTS - 1);
+});
+
+test("Easy mode: bonus words are free but don't give a life back", () => {
+  const p = locked.find((x) => x.date === "2026-12-14");
+  const g = S.create(E, p, null);
+  g.guess(0, "cake");
+  const out = g.guess(0, "water");
+  assert.equal(out.type, "bonus");
+  assert.equal(out.lifeBack, false);
+  assert.equal(g.attemptsLeft(), S.ATTEMPTS - 1);
+});
+
+test("a compound missing from our list is looked up, and a dictionary find is a free bonus word", () => {
+  const g = newGame();
+  // FIRE × SNOW: our list has neither firecake nor snowcake
+  assert.deepEqual(plain(g.missingCompounds(0, "cake")), [
+    { side: "row", first: "FIRE", second: "CAKE" }, { side: "col", first: "SNOW", second: "CAKE" }]);
+  assert.equal(g.missingCompounds(0, "man"), null);   // right answer: nothing to look up
+  const out = g.dictionaryBonus(0, "cake", { row: "firecake", col: "snowcake" }, { lifeBack: true });
+  assert.equal(out.type, "bonus");
+  assert.equal(out.fromDictionary, true);
+  assert.deepEqual(plain(out.compounds), ["firecake", "snowcake"]);
+  assert.equal(g.attemptsLeft(), S.ATTEMPTS);
+  assert.equal(g.cell(0).word, null);
+  assert.equal(g.missingCompounds(0, "cake") && g.progress.bonus.includes("CAKE"), true);
 });

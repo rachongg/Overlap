@@ -33,6 +33,7 @@ var OverlapState = (function () {
     return { cells, guessesUsed: 0, missCount: 0, over: false, hintsUsed: 0,
              seconds: 0,          // time spent playing, for the timer
              bonus: [],           // bonus words: real words that fit a square but aren't in the word bank
+             livesBack: 0,        // Hard mode: each new bonus word gives back one used attempt
              history: [] };        // one "hit", "miss" or "hint" per guess spent, in order
   }
 
@@ -46,6 +47,7 @@ var OverlapState = (function () {
     if (progress.hintsUsed == null) progress.hintsUsed = 0;
     if (progress.seconds == null) progress.seconds = 0;
     if (!progress.bonus) progress.bonus = [];
+    if (progress.livesBack == null) progress.livesBack = 0;
     return progress;
   }
 
@@ -74,7 +76,7 @@ var OverlapState = (function () {
 
     // --- questions about the game ---
     const cellCount = () => rowCount * colCount;
-    const attemptsUsed = () => progress.missCount + (progress.hintsUsed || 0);
+    const attemptsUsed = () => progress.missCount + (progress.hintsUsed || 0) - (progress.livesBack || 0);
     const attemptsLeft = () => attempts - attemptsUsed();
     const solvedCount = () => progress.cells.filter((cell) => cell.word).length;
     const isOver = () => progress.over;
@@ -132,17 +134,55 @@ var OverlapState = (function () {
 
     // --- moves ---
 
+    // Record a bonus word. In Hard mode (opts.lifeBack) a new one gives back one used attempt.
+    function addBonus(word, pair, opts) {
+      const isNew = !progress.bonus.includes(word);
+      let lifeBack = false;
+      if (isNew) {
+        progress.bonus.push(word);
+        if (opts && opts.lifeBack && attemptsUsed() > 0) { progress.livesBack++; lifeBack = true; }
+      }
+      return { type: "bonus", word, compounds: pair, isNew, lifeBack };
+    }
+
+    // Would guessing `rawWord` in cell `at` be a miss (or an unjudgeable "unknown") only because our word list
+    // is missing a compound? Returns the headers to look up in a dictionary, e.g.
+    //   [{ side: "col", first: "SMOKE", second: "SHOP" }]
+    // or null when the guess doesn't need a lookup (it's right, a bonus, used, retried, or empty).
+    // If every listed compound turns out to be real, call dictionaryBonus() instead of guess().
+    function missingCompounds(at, rawWord) {
+      const word = Engine.norm(rawWord);
+      if (!word || progress.over || whereUsed(word) >= 0 || progress.cells[at].misses.includes(word)) return null;
+      const [withRow, withCol] = compounds(at, word);
+      if (withRow && withCol) return null;
+      const pairFor = (side, header) => ({ side, first: header.dir === "post" ? word : header.word, second: header.dir === "post" ? header.word : word });
+      const out = [];
+      if (!withRow) out.push(pairFor("row", rowHeader(at)));
+      if (!withCol) out.push(pairFor("col", colHeader(at)));
+      return out;
+    }
+
+    // The dictionary confirmed every compound missingCompounds() listed: a bonus word (free, never fills the square).
+    // `found` maps "row"/"col" to the compound as the dictionary writes it ("smoke shop").
+    function dictionaryBonus(at, rawWord, found, opts) {
+      const word = Engine.norm(rawWord);
+      const [withRow, withCol] = compounds(at, word);
+      return Object.assign(addBonus(word, [withRow || found.row, withCol || found.col], opts), { fromDictionary: true });
+    }
+
     // Try `rawWord` in cell `at`. Returns one of:
     //   { type: "empty" }                              nothing typed / game over
     //   { type: "used", word, cell, onlyAnswer }       already placed in `cell`: free
     //   { type: "retried", word }                      already missed in this cell: free
     //   { type: "stranded", word, only }               right, but another cell needs it: free
     //   { type: "unknown", word }                      not in our word list at all: can't judge it, free
-    //   { type: "bonus", word, compounds, isNew }      fits, but isn't in the bank: a bonus word, free.
-    //                                                  It doesn't fill the square or change the score.
+    //   { type: "bonus", word, compounds, isNew, lifeBack }  fits, but isn't in the bank: a bonus word, free.
+    //                                                  It doesn't fill the square or change the score. With
+    //                                                  opts.lifeBack (Hard mode), a new one gives back a used attempt.
+    // opts (optional): { lifeBack: true } in Hard mode.
     //   { type: "hit", word, compounds, over } placed: free
     //   { type: "miss", word, rowWorks, colWorks, over } wrong: uses an attempt
-    function guess(at, rawWord) {
+    function guess(at, rawWord, opts) {
       const word = Engine.norm(rawWord);
       if (!word || progress.over) return { type: "empty" };
       const cell = progress.cells[at];
@@ -157,11 +197,7 @@ var OverlapState = (function () {
       // like moonwater): a free bonus word, not a hit.
       const todays = allowed.has(word) && (word === Engine.norm(keyAnswer(at)) ||
         (Engine.isCommon(puzzle.rows[rowOf(at)], word) && Engine.isCommon(puzzle.cols[colOf(at)], word)));
-      if (withRow && withCol && !todays) {
-        const isNew = !progress.bonus.includes(word);
-        if (isNew) progress.bonus.push(word);
-        return { type: "bonus", word, compounds: [withRow, withCol], isNew };
-      }
+      if (withRow && withCol && !todays) return addBonus(word, [withRow, withCol], opts);
       const correct = !!(withRow && withCol);
       // A word we've never seen in any compound might still be real (our list has gaps), so don't charge for it.
       if (!withRow && !withCol && !Engine.isKnownWord(word)) return { type: "unknown", word };
@@ -278,7 +314,7 @@ var OverlapState = (function () {
       // game
       cellCount, attemptsUsed, attemptsLeft, solvedCount, isOver, isWon, usedHint, tick, result,
       // moves
-      guess, takeOut, hintWordFor, canHint, useHint, firstOpen, step,
+      guess, missingCompounds, dictionaryBonus, takeOut, hintWordFor, canHint, useHint, firstOpen, step,
       shareText
     };
   }

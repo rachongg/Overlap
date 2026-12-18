@@ -1390,7 +1390,7 @@ var OVERLAP_WORDS = {
     SLUM: "~?area",
     SMALL: "~?fortune ?holder ?holding ~?intestine ?mouth pox ~print ~?town",
     SMART: "watch",
-    SMOKE: "~bomb ~detector house ~ring screen ~signal stack ?free",
+    SMOKE: "~bomb ~detector house ~ring screen ~signal stack ?free ~?shop ~?gun",
     SMOKING: "~?jacket",
     SNAIL: "~shell",
     SNAKE: "bite ~charmer ?head ~oil pit skin",

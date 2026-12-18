@@ -38,7 +38,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="src/styles.css?v=c5bc9d42">
+<link rel="stylesheet" href="src/styles.css?v=2a0d8694">
 </head>
 <body>
 <main class="game">
@@ -252,7 +252,7 @@
         <p><span class="on-touch">Tap a word from the bank under the board.</span><span class="on-desk">Pick a word from the bank beside the board.</span> Only words in the bank can be today's answers, but not every word in it works.</p></div></li>
       <li><span class="tip-pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg></span>
         <div><b>Hard mode</b>
-        <p>Type in your answers without the word bank. If you find a real word that isn't part of the day's answers, it's a bonus word.</p></div></li>
+        <p>Type in your answers without the word bank. If you find a real word that isn't part of the day's answers, it's a bonus word, and it gives you back a life.</p></div></li>
     </ul>
   </details>
 
@@ -265,19 +265,19 @@
   <button class="bonus-close" id="bonusClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   <b class="bonus-title" id="bonusTitle"></b>
   <div class="bonus-compounds" id="bonusCompounds"></div>
-  <p>Real word, but not one of today's words. It doesn't fill the square, and no attempt was used.</p>
+  <p id="bonusNote">Real word, but not one of today's words. It doesn't fill the square, and no attempt was used.</p>
 </div>
 
 <!-- Scripts, in the order they depend on each other. Run node tools/bundle.js after changing any of them. -->
-<script src="data/words.js?v=c6a472fc"></script>    <!-- data:  the compound list -->
+<script src="data/words.js?v=0287c1f1"></script>    <!-- data:  the compound list -->
 <script src="data/puzzles.js?v=4ff9f812"></script>  <!-- data:  hand-written puzzles -->
 <script src="data/locked.js?v=bd999d3b"></script>   <!-- data:  generated puzzles locked to dates -->
 <script src="src/engine.js?v=a84a7088"></script>   <!-- rules: checking answers, analysing and generating puzzles -->
 <script src="src/dates.js?v=802dafde"></script>        <!-- model: ISO date helpers -->
-<script src="src/state.js?v=91ddb668"></script>        <!-- model: one game — guesses, hints, attempts -->
+<script src="src/state.js?v=082454e3"></script>        <!-- model: one game — guesses, hints, attempts -->
 <script src="src/stats.js?v=5f8b2e2f"></script>        <!-- model: streaks and the words-found chart -->
 <script src="src/storage.js?v=68202db6"></script>      <!-- io:    localStorage -->
-<script src="src/dictionary.js?v=cf265f64"></script>   <!-- io:    Wiktionary lookups -->
-<script src="src/game.js?v=a6eb055f"></script>         <!-- page:  drawing, clicks and keys -->
+<script src="src/dictionary.js?v=641360af"></script>   <!-- io:    Wiktionary lookups -->
+<script src="src/game.js?v=df1961ba"></script>         <!-- page:  drawing, clicks and keys -->
 </body>
 </html>

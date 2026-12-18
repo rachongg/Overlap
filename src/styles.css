@@ -111,6 +111,10 @@ h1 .join { color: var(--pink); font-size: 0.3em; margin: 0 0.08em; top: -0.9em; 
 .heart.lost svg { fill: none; stroke: var(--frame); stroke-width: 1.6; }
 .heart.just-lost { animation: heart-lost .45s ease-out; }
 @keyframes heart-lost { 0% { transform: scale(1.25); } 60% { transform: scale(.8); } 100% { transform: scale(1); } }
+/* A life back (Hard mode bonus word): the heart refills with a bounce */
+.heart.just-gained { animation: heart-gained .5s ease-out; }
+@keyframes heart-gained { 0% { transform: scale(.6); } 60% { transform: scale(1.3); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .heart.just-gained { animation: none; } }
 
 
 /* ---------- 5. Board ---------- */

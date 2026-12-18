@@ -1,7 +1,7 @@
 // Overlap — dictionary definitions from Wiktionary, to show answers are real words.
 //
-// Fetched only when the player asks (📖 Define after the game), cached for the session.
-// Only the compound itself is sent. Defines the global OverlapDictionary.
+// Definitions are fetched only when the player asks (📖 Define after the game), cached for the session.
+// realCompounds() checks a guess our word list doesn't know (see game.js). Only the words themselves are sent. Defines the global OverlapDictionary.
 
 var OverlapDictionary = (function () {
   "use strict";
@@ -75,5 +75,39 @@ var OverlapDictionary = (function () {
 
   function pageUrl(term) { return PAGE + slug(term); }
 
-  return { lookUp, pageUrl };
+  // --- Is this a real compound? ---
+  // When a guess would be a miss only because our word list lacks a compound, the game asks Wiktionary first
+  // (English entries only). Sends just the two words, joined both ways ("smokeshop", "smoke shop").
+  // Resolves to { "row": "smoke shop", ... } with every pair found, or null if any isn't there, or if the
+  // dictionary is slow or offline (then the guess counts as a normal miss).
+  const QUERY = "https://en.wiktionary.org/w/api.php?action=query&format=json&formatversion=2&origin=*" +
+    "&prop=categories&cllimit=max&clcategories=" + encodeURIComponent("Category:English lemmas|Category:English multiword terms");
+  const CHECK_MS = 2500;
+  const real = new Map(); // "smoke|shop" -> Promise of the compound's spelling, or null
+  function realCompound(first, second) {
+    const a = first.toLowerCase(), b = second.toLowerCase(), key = a + "|" + b;
+    if (real.has(key)) return real.get(key);
+    const closed = a + b, open = a + " " + b;
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), CHECK_MS);
+    const request = fetch(QUERY + "&titles=" + encodeURIComponent(closed + "|" + open), { signal: stop.signal })
+      .then((res) => { if (!res.ok) throw new Error("dictionary " + res.status); return res.json(); })
+      .then((data) => {
+        const found = new Set((data.query.pages || []).filter((p) => !p.missing && p.categories && p.categories.length).map((p) => p.title));
+        return found.has(closed) ? closed : found.has(open) ? open : null;
+      })
+      .catch(() => { real.delete(key); return undefined; })   // couldn't tell: not cached, so a retry asks again
+      .finally(() => clearTimeout(timer));
+    real.set(key, request);
+    return request;
+  }
+  // pairs: [{ side, first, second }] from game.missingCompounds()
+  async function realCompounds(pairs) {
+    const spellings = await Promise.all(pairs.map((p) => realCompound(p.first, p.second)));
+    if (spellings.some((s) => !s)) return null;
+    const out = {};
+    pairs.forEach((p, i) => { out[p.side] = spellings[i]; });
+    return out;
+  }
+
+  return { lookUp, pageUrl, realCompounds };
 })();

@@ -152,6 +152,10 @@ h1 .join { color: var(--pink); font-size: 0.3em; margin: 0 0.08em; top: -0.9em; 
 .heart.lost svg { fill: none; stroke: var(--frame); stroke-width: 1.6; }
 .heart.just-lost { animation: heart-lost .45s ease-out; }
 @keyframes heart-lost { 0% { transform: scale(1.25); } 60% { transform: scale(.8); } 100% { transform: scale(1); } }
+/* A life back (Hard mode bonus word): the heart refills with a bounce */
+.heart.just-gained { animation: heart-gained .5s ease-out; }
+@keyframes heart-gained { 0% { transform: scale(.6); } 60% { transform: scale(1.3); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .heart.just-gained { animation: none; } }
 
 
 /* ---------- 5. Board ---------- */
@@ -949,7 +953,7 @@ body.kb .msg { order: -1; margin: 0 0 4px; min-height: 0; font-size: 13px; }
         <p><span class="on-touch">Tap a word from the bank under the board.</span><span class="on-desk">Pick a word from the bank beside the board.</span> Only words in the bank can be today's answers, but not every word in it works.</p></div></li>
       <li><span class="tip-pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg></span>
         <div><b>Hard mode</b>
-        <p>Type in your answers without the word bank. If you find a real word that isn't part of the day's answers, it's a bonus word.</p></div></li>
+        <p>Type in your answers without the word bank. If you find a real word that isn't part of the day's answers, it's a bonus word, and it gives you back a life.</p></div></li>
     </ul>
   </details>
 
@@ -962,7 +966,7 @@ body.kb .msg { order: -1; margin: 0 0 4px; min-height: 0; font-size: 13px; }
   <button class="bonus-close" id="bonusClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   <b class="bonus-title" id="bonusTitle"></b>
   <div class="bonus-compounds" id="bonusCompounds"></div>
-  <p>Real word, but not one of today's words. It doesn't fill the square, and no attempt was used.</p>
+  <p id="bonusNote">Real word, but not one of today's words. It doesn't fill the square, and no attempt was used.</p>
 </div>
 
 <!-- Scripts, in the order they depend on each other. Run node tools/bundle.js after changing any of them. -->
@@ -2359,7 +2363,7 @@ var OVERLAP_WORDS = {
     SLUM: "~?area",
     SMALL: "~?fortune ?holder ?holding ~?intestine ?mouth pox ~print ~?town",
     SMART: "watch",
-    SMOKE: "~bomb ~detector house ~ring screen ~signal stack ?free",
+    SMOKE: "~bomb ~detector house ~ring screen ~signal stack ?free ~?shop ~?gun",
     SMOKING: "~?jacket",
     SNAIL: "~shell",
     SNAKE: "bite ~charmer ?head ~oil pit skin",
@@ -3380,6 +3384,7 @@ var OverlapState = (function () {
     return { cells, guessesUsed: 0, missCount: 0, over: false, hintsUsed: 0,
              seconds: 0,          // time spent playing, for the timer
              bonus: [],           // bonus words: real words that fit a square but aren't in the word bank
+             livesBack: 0,        // Hard mode: each new bonus word gives back one used attempt
              history: [] };        // one "hit", "miss" or "hint" per guess spent, in order
   }
 
@@ -3393,6 +3398,7 @@ var OverlapState = (function () {
     if (progress.hintsUsed == null) progress.hintsUsed = 0;
     if (progress.seconds == null) progress.seconds = 0;
     if (!progress.bonus) progress.bonus = [];
+    if (progress.livesBack == null) progress.livesBack = 0;
     return progress;
   }
 
@@ -3421,7 +3427,7 @@ var OverlapState = (function () {
 
     // --- questions about the game ---
     const cellCount = () => rowCount * colCount;
-    const attemptsUsed = () => progress.missCount + (progress.hintsUsed || 0);
+    const attemptsUsed = () => progress.missCount + (progress.hintsUsed || 0) - (progress.livesBack || 0);
     const attemptsLeft = () => attempts - attemptsUsed();
     const solvedCount = () => progress.cells.filter((cell) => cell.word).length;
     const isOver = () => progress.over;
@@ -3479,17 +3485,55 @@ var OverlapState = (function () {
 
     // --- moves ---
 
+    // Record a bonus word. In Hard mode (opts.lifeBack) a new one gives back one used attempt.
+    function addBonus(word, pair, opts) {
+      const isNew = !progress.bonus.includes(word);
+      let lifeBack = false;
+      if (isNew) {
+        progress.bonus.push(word);
+        if (opts && opts.lifeBack && attemptsUsed() > 0) { progress.livesBack++; lifeBack = true; }
+      }
+      return { type: "bonus", word, compounds: pair, isNew, lifeBack };
+    }
+
+    // Would guessing `rawWord` in cell `at` be a miss (or an unjudgeable "unknown") only because our word list
+    // is missing a compound? Returns the headers to look up in a dictionary, e.g.
+    //   [{ side: "col", first: "SMOKE", second: "SHOP" }]
+    // or null when the guess doesn't need a lookup (it's right, a bonus, used, retried, or empty).
+    // If every listed compound turns out to be real, call dictionaryBonus() instead of guess().
+    function missingCompounds(at, rawWord) {
+      const word = Engine.norm(rawWord);
+      if (!word || progress.over || whereUsed(word) >= 0 || progress.cells[at].misses.includes(word)) return null;
+      const [withRow, withCol] = compounds(at, word);
+      if (withRow && withCol) return null;
+      const pairFor = (side, header) => ({ side, first: header.dir === "post" ? word : header.word, second: header.dir === "post" ? header.word : word });
+      const out = [];
+      if (!withRow) out.push(pairFor("row", rowHeader(at)));
+      if (!withCol) out.push(pairFor("col", colHeader(at)));
+      return out;
+    }
+
+    // The dictionary confirmed every compound missingCompounds() listed: a bonus word (free, never fills the square).
+    // `found` maps "row"/"col" to the compound as the dictionary writes it ("smoke shop").
+    function dictionaryBonus(at, rawWord, found, opts) {
+      const word = Engine.norm(rawWord);
+      const [withRow, withCol] = compounds(at, word);
+      return Object.assign(addBonus(word, [withRow || found.row, withCol || found.col], opts), { fromDictionary: true });
+    }
+
     // Try `rawWord` in cell `at`. Returns one of:
     //   { type: "empty" }                              nothing typed / game over
     //   { type: "used", word, cell, onlyAnswer }       already placed in `cell`: free
     //   { type: "retried", word }                      already missed in this cell: free
     //   { type: "stranded", word, only }               right, but another cell needs it: free
     //   { type: "unknown", word }                      not in our word list at all: can't judge it, free
-    //   { type: "bonus", word, compounds, isNew }      fits, but isn't in the bank: a bonus word, free.
-    //                                                  It doesn't fill the square or change the score.
+    //   { type: "bonus", word, compounds, isNew, lifeBack }  fits, but isn't in the bank: a bonus word, free.
+    //                                                  It doesn't fill the square or change the score. With
+    //                                                  opts.lifeBack (Hard mode), a new one gives back a used attempt.
+    // opts (optional): { lifeBack: true } in Hard mode.
     //   { type: "hit", word, compounds, over } placed: free
     //   { type: "miss", word, rowWorks, colWorks, over } wrong: uses an attempt
-    function guess(at, rawWord) {
+    function guess(at, rawWord, opts) {
       const word = Engine.norm(rawWord);
       if (!word || progress.over) return { type: "empty" };
       const cell = progress.cells[at];
@@ -3504,11 +3548,7 @@ var OverlapState = (function () {
       // like moonwater): a free bonus word, not a hit.
       const todays = allowed.has(word) && (word === Engine.norm(keyAnswer(at)) ||
         (Engine.isCommon(puzzle.rows[rowOf(at)], word) && Engine.isCommon(puzzle.cols[colOf(at)], word)));
-      if (withRow && withCol && !todays) {
-        const isNew = !progress.bonus.includes(word);
-        if (isNew) progress.bonus.push(word);
-        return { type: "bonus", word, compounds: [withRow, withCol], isNew };
-      }
+      if (withRow && withCol && !todays) return addBonus(word, [withRow, withCol], opts);
       const correct = !!(withRow && withCol);
       // A word we've never seen in any compound might still be real (our list has gaps), so don't charge for it.
       if (!withRow && !withCol && !Engine.isKnownWord(word)) return { type: "unknown", word };
@@ -3625,7 +3665,7 @@ var OverlapState = (function () {
       // game
       cellCount, attemptsUsed, attemptsLeft, solvedCount, isOver, isWon, usedHint, tick, result,
       // moves
-      guess, takeOut, hintWordFor, canHint, useHint, firstOpen, step,
+      guess, missingCompounds, dictionaryBonus, takeOut, hintWordFor, canHint, useHint, firstOpen, step,
       shareText
     };
   }
@@ -3774,8 +3814,8 @@ if (typeof module !== "undefined") module.exports = OverlapStorage;
 <script>
 // Overlap — dictionary definitions from Wiktionary, to show answers are real words.
 //
-// Fetched only when the player asks (📖 Define after the game), cached for the session.
-// Only the compound itself is sent. Defines the global OverlapDictionary.
+// Definitions are fetched only when the player asks (📖 Define after the game), cached for the session.
+// realCompounds() checks a guess our word list doesn't know (see game.js). Only the words themselves are sent. Defines the global OverlapDictionary.
 
 var OverlapDictionary = (function () {
   "use strict";
@@ -3849,7 +3889,41 @@ var OverlapDictionary = (function () {
 
   function pageUrl(term) { return PAGE + slug(term); }
 
-  return { lookUp, pageUrl };
+  // --- Is this a real compound? ---
+  // When a guess would be a miss only because our word list lacks a compound, the game asks Wiktionary first
+  // (English entries only). Sends just the two words, joined both ways ("smokeshop", "smoke shop").
+  // Resolves to { "row": "smoke shop", ... } with every pair found, or null if any isn't there, or if the
+  // dictionary is slow or offline (then the guess counts as a normal miss).
+  const QUERY = "https://en.wiktionary.org/w/api.php?action=query&format=json&formatversion=2&origin=*" +
+    "&prop=categories&cllimit=max&clcategories=" + encodeURIComponent("Category:English lemmas|Category:English multiword terms");
+  const CHECK_MS = 2500;
+  const real = new Map(); // "smoke|shop" -> Promise of the compound's spelling, or null
+  function realCompound(first, second) {
+    const a = first.toLowerCase(), b = second.toLowerCase(), key = a + "|" + b;
+    if (real.has(key)) return real.get(key);
+    const closed = a + b, open = a + " " + b;
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), CHECK_MS);
+    const request = fetch(QUERY + "&titles=" + encodeURIComponent(closed + "|" + open), { signal: stop.signal })
+      .then((res) => { if (!res.ok) throw new Error("dictionary " + res.status); return res.json(); })
+      .then((data) => {
+        const found = new Set((data.query.pages || []).filter((p) => !p.missing && p.categories && p.categories.length).map((p) => p.title));
+        return found.has(closed) ? closed : found.has(open) ? open : null;
+      })
+      .catch(() => { real.delete(key); return undefined; })   // couldn't tell: not cached, so a retry asks again
+      .finally(() => clearTimeout(timer));
+    real.set(key, request);
+    return request;
+  }
+  // pairs: [{ side, first, second }] from game.missingCompounds()
+  async function realCompounds(pairs) {
+    const spellings = await Promise.all(pairs.map((p) => realCompound(p.first, p.second)));
+    if (spellings.some((s) => !s)) return null;
+    const out = {};
+    pairs.forEach((p, i) => { out[p.side] = spellings[i]; });
+    return out;
+  }
+
+  return { lookUp, pageUrl, realCompounds };
 })();
 
 </script>   <!-- io:    Wiktionary lookups -->
@@ -4020,10 +4094,29 @@ var OverlapDictionary = (function () {
     if (next !== null) select(next);
   }
 
+  // A guess our word list can't place (a missing compound like "smoke shop") is checked in Wiktionary first.
+  // If every missing compound is real, it's a free bonus word instead of a miss. Slow or offline: a normal miss.
+  let checking = false;
+  const guessOpts = () => ({ lifeBack: gameMode() === "hard" });   // Hard mode: a new bonus word gives a life back
   function guess() {
-    if (selected === null || game.isOver()) return;
-    const at = selected;
-    const outcome = game.guess(at, $("input").value);
+    if (selected === null || game.isOver() || checking) return;
+    const at = selected, raw = $("input").value;
+    const missing = game.missingCompounds(at, raw);
+    if (!missing) return applyGuess(at, game.guess(at, raw, guessOpts()));
+    checking = true;
+    setMessage(`Checking the dictionary for ${Engine.norm(raw)}…`, "info");
+    Dictionary.realCompounds(missing).then((found) => {
+      checking = false;
+      if (game.isOver()) return;
+      if (!found) return applyGuess(at, game.guess(at, raw, guessOpts()));
+      // Logged so the word list can grow: these are real compounds our list is missing.
+      track("dictionary_word", { puzzle_date: game.puzzle.date, word: Engine.norm(raw),
+        row: game.rowHeader(at).word, col: game.colHeader(at).word, found: Object.values(found).join(", ") });
+      applyGuess(at, game.dictionaryBonus(at, raw, found, guessOpts()));
+    });
+  }
+
+  function applyGuess(at, outcome) {
     if (outcome.type !== "empty") hideBonus();
     if (outcome.type !== "empty") Store.save(Store.KEYS.guessedOnce, true);
     if (outcome.type !== "empty" && mode === "easy" && !playedEasy()) Store.save(easyKey(), true);
@@ -4066,8 +4159,9 @@ var OverlapDictionary = (function () {
       case "bonus": // fits, but isn't in the word bank: a bonus word. Doesn't fill the square, no attempt used
         saveProgress();
         if (outcome.isNew) {
-          showBonus(word, outcome.compounds);
-          track("bonus_word", { puzzle_date: game.puzzle.date });
+          showBonus(word, outcome.compounds, outcome.lifeBack);
+          if (outcome.lifeBack) renderStatus();
+          track("bonus_word", { puzzle_date: game.puzzle.date, life_back: !!outcome.lifeBack, from_dictionary: !!outcome.fromDictionary });
           setMessage("", "");
         } else {
           setMessage(`You already found ${word} as a bonus word. It doesn't fill the square.`, "info");
@@ -4216,7 +4310,8 @@ var OverlapDictionary = (function () {
     let html = "";
     for (let i = 0; i < game.ATTEMPTS; i++) {
       const justLost = heartsShown !== null && i < heartsShown && i >= left;
-      html += `<span class="heart ${i < left ? "full" : "lost"}${justLost ? " just-lost" : ""}">${HEART}</span>`;
+      const justGained = heartsShown !== null && i >= heartsShown && i < left;
+      html += `<span class="heart ${i < left ? "full" : "lost"}${justLost ? " just-lost" : ""}${justGained ? " just-gained" : ""}">${HEART}</span>`;
     }
     heartsShown = left;
     $("pips").innerHTML = html;
@@ -4487,9 +4582,12 @@ var OverlapDictionary = (function () {
   function setMessage(text, kind) { const box = $("msg"); box.textContent = text; box.className = "msg " + (kind || ""); }
 
   // The bonus word card: a gold card at the top that stays until closed (✕) or the next guess.
-  function showBonus(word, compounds) {
+  function showBonus(word, compounds, lifeBack) {
     $("bonusTitle").textContent = `✨ Bonus word: ${word}`;
     $("bonusCompounds").textContent = compounds.join(" · ");
+    $("bonusNote").textContent = "Real word, but not one of today's words. It doesn't fill the square, and " +
+      (lifeBack ? "you got a life back." : "no attempt was used.");
+    $("bonusCard").classList.toggle("life-back", !!lifeBack);
     $("bonusCard").hidden = false;
   }
   function hideBonus() { $("bonusCard").hidden = true; }

@@ -164,10 +164,29 @@
     if (next !== null) select(next);
   }
 
+  // A guess our word list can't place (a missing compound like "smoke shop") is checked in Wiktionary first.
+  // If every missing compound is real, it's a free bonus word instead of a miss. Slow or offline: a normal miss.
+  let checking = false;
+  const guessOpts = () => ({ lifeBack: gameMode() === "hard" });   // Hard mode: a new bonus word gives a life back
   function guess() {
-    if (selected === null || game.isOver()) return;
-    const at = selected;
-    const outcome = game.guess(at, $("input").value);
+    if (selected === null || game.isOver() || checking) return;
+    const at = selected, raw = $("input").value;
+    const missing = game.missingCompounds(at, raw);
+    if (!missing) return applyGuess(at, game.guess(at, raw, guessOpts()));
+    checking = true;
+    setMessage(`Checking the dictionary for ${Engine.norm(raw)}…`, "info");
+    Dictionary.realCompounds(missing).then((found) => {
+      checking = false;
+      if (game.isOver()) return;
+      if (!found) return applyGuess(at, game.guess(at, raw, guessOpts()));
+      // Logged so the word list can grow: these are real compounds our list is missing.
+      track("dictionary_word", { puzzle_date: game.puzzle.date, word: Engine.norm(raw),
+        row: game.rowHeader(at).word, col: game.colHeader(at).word, found: Object.values(found).join(", ") });
+      applyGuess(at, game.dictionaryBonus(at, raw, found, guessOpts()));
+    });
+  }
+
+  function applyGuess(at, outcome) {
     if (outcome.type !== "empty") hideBonus();
     if (outcome.type !== "empty") Store.save(Store.KEYS.guessedOnce, true);
     if (outcome.type !== "empty" && mode === "easy" && !playedEasy()) Store.save(easyKey(), true);
@@ -210,8 +229,9 @@
       case "bonus": // fits, but isn't in the word bank: a bonus word. Doesn't fill the square, no attempt used
         saveProgress();
         if (outcome.isNew) {
-          showBonus(word, outcome.compounds);
-          track("bonus_word", { puzzle_date: game.puzzle.date });
+          showBonus(word, outcome.compounds, outcome.lifeBack);
+          if (outcome.lifeBack) renderStatus();
+          track("bonus_word", { puzzle_date: game.puzzle.date, life_back: !!outcome.lifeBack, from_dictionary: !!outcome.fromDictionary });
           setMessage("", "");
         } else {
           setMessage(`You already found ${word} as a bonus word. It doesn't fill the square.`, "info");
@@ -360,7 +380,8 @@
     let html = "";
     for (let i = 0; i < game.ATTEMPTS; i++) {
       const justLost = heartsShown !== null && i < heartsShown && i >= left;
-      html += `<span class="heart ${i < left ? "full" : "lost"}${justLost ? " just-lost" : ""}">${HEART}</span>`;
+      const justGained = heartsShown !== null && i >= heartsShown && i < left;
+      html += `<span class="heart ${i < left ? "full" : "lost"}${justLost ? " just-lost" : ""}${justGained ? " just-gained" : ""}">${HEART}</span>`;
     }
     heartsShown = left;
     $("pips").innerHTML = html;
@@ -631,9 +652,12 @@
   function setMessage(text, kind) { const box = $("msg"); box.textContent = text; box.className = "msg " + (kind || ""); }
 
   // The bonus word card: a gold card at the top that stays until closed (✕) or the next guess.
-  function showBonus(word, compounds) {
+  function showBonus(word, compounds, lifeBack) {
     $("bonusTitle").textContent = `✨ Bonus word: ${word}`;
     $("bonusCompounds").textContent = compounds.join(" · ");
+    $("bonusNote").textContent = "Real word, but not one of today's words. It doesn't fill the square, and " +
+      (lifeBack ? "you got a life back." : "no attempt was used.");
+    $("bonusCard").classList.toggle("life-back", !!lifeBack);
     $("bonusCard").hidden = false;
   }
   function hideBonus() { $("bonusCard").hidden = true; }
