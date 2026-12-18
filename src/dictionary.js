@@ -100,13 +100,18 @@ var OverlapDictionary = (function () {
     real.set(key, request);
     return request;
   }
-  // pairs: [{ side, first, second }] from game.missingCompounds()
+  // pairs: [{ side, first, second }] from game.missingCompounds(). Resolves to one of:
+  //   { found: { row: "smoke shop", ... } }   every pair is a real compound
+  //   { missing: ["horsetable"] }             the dictionary has no entry for these pairs
+  //   { error: true }                         slow or offline: we couldn't tell
   async function realCompounds(pairs) {
     const spellings = await Promise.all(pairs.map((p) => realCompound(p.first, p.second)));
-    if (spellings.some((s) => !s)) return null;
-    const out = {};
-    pairs.forEach((p, i) => { out[p.side] = spellings[i]; });
-    return out;
+    const missing = pairs.filter((p, i) => spellings[i] === null).map((p) => (p.first + p.second).toLowerCase());
+    if (missing.length) return { missing };
+    if (spellings.some((s) => !s)) return { error: true };
+    const found = {};
+    pairs.forEach((p, i) => { found[p.side] = spellings[i]; });
+    return { found };
   }
 
   return { lookUp, pageUrl, realCompounds };

@@ -175,10 +175,12 @@
     if (!missing) return applyGuess(at, game.guess(at, raw, guessOpts()));
     checking = true;
     setMessage(`Checking the dictionary for ${Engine.norm(raw)}…`, "info");
-    Dictionary.realCompounds(missing).then((found) => {
+    Dictionary.realCompounds(missing).then((answer) => {
       checking = false;
       if (game.isOver()) return;
-      if (!found) return applyGuess(at, game.guess(at, raw, guessOpts()));
+      if (answer.error) return applyGuess(at, game.guess(at, raw, guessOpts()));
+      if (answer.missing) return applyGuess(at, game.guess(at, raw, guessOpts()), answer.missing);
+      const found = answer.found;
       // Logged so the word list can grow: these are real compounds our list is missing.
       track("dictionary_word", { puzzle_date: game.puzzle.date, word: Engine.norm(raw),
         row: game.rowHeader(at).word, col: game.colHeader(at).word, found: Object.values(found).join(", ") });
@@ -186,7 +188,8 @@
     });
   }
 
-  function applyGuess(at, outcome) {
+  // notWords (optional): the pairs the dictionary checked and doesn't have, e.g. ["horsetable"].
+  function applyGuess(at, outcome, notWords) {
     if (outcome.type !== "empty") hideBonus();
     if (outcome.type !== "empty") Store.save(Store.KEYS.guessedOnce, true);
     if (outcome.type !== "empty" && mode === "easy" && !playedEasy()) Store.save(easyKey(), true);
@@ -219,7 +222,10 @@
 
       case "unknown": { // not in our word list at all: free, and logged so the list can grow
         const row = game.rowHeader(at).word, col = game.colHeader(at).word;
-        setMessage(`We don't have ${word} with ${row} or ${col} in our word list. No attempt used.`, "info");
+        setMessage(notWords
+          ? `${notInDictionary(notWords)} No attempt used.`
+          : `We don't have ${word} with ${row} or ${col} in our word list. No attempt used.`, "info");
+        if (notWords) toast("This word doesn't exist", true);
         track("not_in_list", { puzzle_date: game.puzzle.date, word, row, col });
         animate(at, "shake");
         clearInput(); renderEntry();
@@ -249,7 +255,8 @@
         const why = outcome.rowWorks ? `${row} works, ${col} doesn't`
           : outcome.colWorks ? `${col} works, ${row} doesn't`
           : "Neither header makes a word with it";
-        setMessage(`✗ ${word}: ${why}.`, "bad");
+        setMessage(`✗ ${word}: ${why}.` + (notWords ? " " + notInDictionary(notWords) : ""), "bad");
+        if (notWords) toast("This word doesn't exist", true);
         break;
       }
     }
@@ -652,6 +659,12 @@
   function setMessage(text, kind) { const box = $("msg"); box.textContent = text; box.className = "msg " + (kind || ""); }
 
   // The bonus word card: a gold card at the top that stays until closed (✕) or the next guess.
+  // ["horsetable"] -> 'We checked the dictionary: "horsetable" isn't a word.'
+  function notInDictionary(words) {
+    const quoted = words.map((w) => `"${w}"`);
+    return `We checked the dictionary: ${quoted.join(" and ")} ${words.length > 1 ? "aren't words" : "isn't a word"}.`;
+  }
+
   function showBonus(word, compounds, lifeBack) {
     $("bonusTitle").textContent = `✨ Bonus word: ${word}`;
     $("bonusCompounds").textContent = compounds.join(" · ");
