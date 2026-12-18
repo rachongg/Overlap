@@ -213,7 +213,9 @@ var OverlapEngine = (function () {
   // 24 words in all: 6 rows of 4 on a phone, 8 rows of 3 beside the board on a computer.
   // Shuffled the same way for everyone.
   const BANK_SIZE = 24, BANK_EXTRAS = 6;
+  // A mini puzzle sets its own smaller bank (puzzle.bankSize, puzzle.bankExtras).
   function wordBank(puzzle) {
+    const size = puzzle.bankSize || BANK_SIZE, maxExtras = puzzle.bankExtras != null ? puzzle.bankExtras : BANK_EXTRAS;
     const rows = puzzle.rows, cols = puzzle.cols, headers = rows.concat(cols);
     const answers = puzzle.answers.flat().map(norm);
     const accepted = new Set(), skip = {};
@@ -227,13 +229,13 @@ var OverlapEngine = (function () {
       if (!inBank.has(w) && !extras.includes(w)) extras.push(w);
     })));
     extras.sort();
-    while (extras.length && bank.length - answers.length < BANK_EXTRAS) {
+    while (extras.length && bank.length - answers.length < maxExtras) {
       const pick = extras.splice(Math.floor(rand() * extras.length), 1)[0];
       bank.push(pick); inBank.add(pick);
     }
     // Near-misses, one per header per round: common pairings first; less common ones only if still short.
     ["common", "common", "common", "common", "all", "all", "all"].forEach((which) => headers.forEach((h) => {
-      if (bank.length >= BANK_SIZE) return;
+      if (bank.length >= size) return;
       const options = Array.from(partnerSet(h, which)).sort()
         .filter((w) => !accepted.has(w) && !inBank.has(w) && !skip[w] && !FILLER_WORDS[w]);
       if (!options.length) return;
@@ -260,7 +262,12 @@ var OverlapEngine = (function () {
   //   ok            the target, checked against analyse(): enough solutions to be fair
   const DAILY = { name: "Daily", title: "", note: "",
     size: 3, dirs: "mixed", minPartners: 6, minKeyCands: 1, ok: (a) => a.solutions >= 4 };
-  const TIERS = [DAILY]; // kept for tools that list formats
+  // The mini: a 2×2 warm-up beside the daily, with a 16-word bank and the usual 6 attempts.
+  const MINI = { name: "Mini", title: "", note: "",
+    size: 2, dirs: "mixed", minPartners: 6, minKeyCands: 1, ok: (a) => a.solutions >= 1,
+    seed: "v9",   // change to re-roll every mini (minis aren't locked to dates)
+    extra: { mini: true, bankSize: 16, bankExtras: 2 } };
+  const TIERS = [DAILY, MINI]; // kept for tools that list formats
 
   // --- seeded random numbers ---
 
@@ -374,10 +381,11 @@ var OverlapEngine = (function () {
   //   avoid     { WORD: true } words used in recent days: never a header, an answer only as a last resort
   //   attempts  how many grids to try (default 4000)
   //   strict    only use very well-connected headers
+  //   tier      MINI for the day's mini (default DAILY)
   function generate(dateStr, opts) {
     opts = opts || {};
-    const tier = DAILY;
-    const rand = seededRandom("overlap:" + dateStr + ":" + tier.name);
+    const tier = opts.tier || DAILY;
+    const rand = seededRandom("overlap:" + dateStr + ":" + tier.name + (tier.seed ? ":" + tier.seed : ""));
     const minPartners = opts.strict ? Math.max(tier.minPartners, 12) : tier.minPartners;
     const avoid = opts.avoid || {};
     const notRecent = (word) => !avoid[word];
@@ -397,6 +405,7 @@ var OverlapEngine = (function () {
 
       const puzzle = { day: tier.name, title: tier.title, note: tier.note, rows: headers.rows, cols: headers.cols,
         answers, generated: true, date: dateStr };
+      if (tier.extra) Object.assign(puzzle, tier.extra);
       const analysis = analyse(puzzle, 2000);
       if (analysis.problems.length) continue;
       if (tier.ok(analysis)) { puzzle.onTarget = true; return puzzle; }
@@ -406,15 +415,23 @@ var OverlapEngine = (function () {
     if (fallback) return fallback; // solvable, just not quite on the difficulty target
     if (opts.avoid) return null;   // the caller decides how far to relax the avoid list
     // Nothing found: retry with only well-connected headers, which always link up.
-    if (!opts.strict) return generate(dateStr, { attempts, strict: true });
+    if (!opts.strict) return generate(dateStr, { attempts, strict: true, tier: opts.tier });
     return null;
+  }
+
+  // The day's mini. It shares no header or answer with that day's daily puzzle (`daily`), so it never gives it away.
+  function generateMini(dateStr, daily) {
+    const avoid = {};
+    if (daily) daily.rows.concat(daily.cols).forEach((h) => { avoid[h.word] = true; });
+    if (daily) daily.answers.flat().forEach((w) => { avoid[norm(w)] = true; });
+    return generate(dateStr, { tier: MINI, avoid }) || generate(dateStr, { tier: MINI });
   }
 
   return {
     build, norm,
     compound, isCommon, isKnownWord, candidates,
     analyse, wordBank,
-    generate, tiers: TIERS
+    generate, generateMini, tiers: TIERS
   };
 })();
 

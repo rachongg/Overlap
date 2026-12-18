@@ -579,6 +579,8 @@ dialog .close-btn { width: 100%; padding: 12px; }
 .bank.inline .bank-words { scrollbar-width: none; }
 .bank.inline .bank-words::-webkit-scrollbar { display: none; }
 .bank.inline .bank-words.at-end { -webkit-mask-image: none; mask-image: none; }
+/* The mini's 16 words fit in 4 rows, so show them all: no scrolling, no fade */
+.is-mini .bank.inline .bank-words { max-height: none; overflow: visible; -webkit-mask-image: none; mask-image: none; }
 .bank.inline .bank-w { height: 38px; flex-shrink: 0; padding: 0 2px; border-radius: 10px; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .touch .entry.show-bank .keys { display: none; }
 /* Text meant for phones only, or computers only (How to play) */
@@ -641,6 +643,7 @@ header { position: relative; }
 .menu-tile svg { width: 22px; height: 22px; }
 .menu-tile.daily { background: var(--pink); }
 .menu-tile.archive { background: #B5654A; }   /* brown, so it stands apart from the pink Daily tile */
+.menu-tile.mini { background: #5E8C6A; }      /* sage green: the quick 2×2 */
 .menu-row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 12px; font-size: 15px !important; font-weight: 700 !important; }
 .menu-ico { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--bg); font-weight: 800; font-family: var(--font-display); }
 .menu-ico svg { width: 16px; height: 16px; }
@@ -751,6 +754,10 @@ body.kb .msg { order: -1; margin: 0 0 4px; min-height: 0; font-size: 13px; }
       <button class="menu-big" id="menuDaily" type="button">
         <span class="menu-tile daily"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M9 15l2 2 4-4"/></svg></span>
         <span><b>Daily</b><small id="menuDailySub">Today's puzzle</small></span>
+      </button>
+      <button class="menu-big" id="menuMini" type="button" hidden>
+        <span class="menu-tile mini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V10M9.5 3h5M19 6.5l-1.5 1.5"/></svg></span>
+        <span><b>Mini</b><small id="menuMiniSub">A quick 2×2</small></span>
       </button>
       <button class="menu-big" id="menuArchive" type="button">
         <span class="menu-tile archive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></span>
@@ -3072,7 +3079,9 @@ var OverlapEngine = (function () {
   // 24 words in all: 6 rows of 4 on a phone, 8 rows of 3 beside the board on a computer.
   // Shuffled the same way for everyone.
   const BANK_SIZE = 24, BANK_EXTRAS = 6;
+  // A mini puzzle sets its own smaller bank (puzzle.bankSize, puzzle.bankExtras).
   function wordBank(puzzle) {
+    const size = puzzle.bankSize || BANK_SIZE, maxExtras = puzzle.bankExtras != null ? puzzle.bankExtras : BANK_EXTRAS;
     const rows = puzzle.rows, cols = puzzle.cols, headers = rows.concat(cols);
     const answers = puzzle.answers.flat().map(norm);
     const accepted = new Set(), skip = {};
@@ -3086,13 +3095,13 @@ var OverlapEngine = (function () {
       if (!inBank.has(w) && !extras.includes(w)) extras.push(w);
     })));
     extras.sort();
-    while (extras.length && bank.length - answers.length < BANK_EXTRAS) {
+    while (extras.length && bank.length - answers.length < maxExtras) {
       const pick = extras.splice(Math.floor(rand() * extras.length), 1)[0];
       bank.push(pick); inBank.add(pick);
     }
     // Near-misses, one per header per round: common pairings first; less common ones only if still short.
     ["common", "common", "common", "common", "all", "all", "all"].forEach((which) => headers.forEach((h) => {
-      if (bank.length >= BANK_SIZE) return;
+      if (bank.length >= size) return;
       const options = Array.from(partnerSet(h, which)).sort()
         .filter((w) => !accepted.has(w) && !inBank.has(w) && !skip[w] && !FILLER_WORDS[w]);
       if (!options.length) return;
@@ -3119,7 +3128,12 @@ var OverlapEngine = (function () {
   //   ok            the target, checked against analyse(): enough solutions to be fair
   const DAILY = { name: "Daily", title: "", note: "",
     size: 3, dirs: "mixed", minPartners: 6, minKeyCands: 1, ok: (a) => a.solutions >= 4 };
-  const TIERS = [DAILY]; // kept for tools that list formats
+  // The mini: a 2×2 warm-up beside the daily, with a 16-word bank and the usual 6 attempts.
+  const MINI = { name: "Mini", title: "", note: "",
+    size: 2, dirs: "mixed", minPartners: 6, minKeyCands: 1, ok: (a) => a.solutions >= 1,
+    seed: "v9",   // change to re-roll every mini (minis aren't locked to dates)
+    extra: { mini: true, bankSize: 16, bankExtras: 2 } };
+  const TIERS = [DAILY, MINI]; // kept for tools that list formats
 
   // --- seeded random numbers ---
 
@@ -3233,10 +3247,11 @@ var OverlapEngine = (function () {
   //   avoid     { WORD: true } words used in recent days: never a header, an answer only as a last resort
   //   attempts  how many grids to try (default 4000)
   //   strict    only use very well-connected headers
+  //   tier      MINI for the day's mini (default DAILY)
   function generate(dateStr, opts) {
     opts = opts || {};
-    const tier = DAILY;
-    const rand = seededRandom("overlap:" + dateStr + ":" + tier.name);
+    const tier = opts.tier || DAILY;
+    const rand = seededRandom("overlap:" + dateStr + ":" + tier.name + (tier.seed ? ":" + tier.seed : ""));
     const minPartners = opts.strict ? Math.max(tier.minPartners, 12) : tier.minPartners;
     const avoid = opts.avoid || {};
     const notRecent = (word) => !avoid[word];
@@ -3256,6 +3271,7 @@ var OverlapEngine = (function () {
 
       const puzzle = { day: tier.name, title: tier.title, note: tier.note, rows: headers.rows, cols: headers.cols,
         answers, generated: true, date: dateStr };
+      if (tier.extra) Object.assign(puzzle, tier.extra);
       const analysis = analyse(puzzle, 2000);
       if (analysis.problems.length) continue;
       if (tier.ok(analysis)) { puzzle.onTarget = true; return puzzle; }
@@ -3265,15 +3281,23 @@ var OverlapEngine = (function () {
     if (fallback) return fallback; // solvable, just not quite on the difficulty target
     if (opts.avoid) return null;   // the caller decides how far to relax the avoid list
     // Nothing found: retry with only well-connected headers, which always link up.
-    if (!opts.strict) return generate(dateStr, { attempts, strict: true });
+    if (!opts.strict) return generate(dateStr, { attempts, strict: true, tier: opts.tier });
     return null;
+  }
+
+  // The day's mini. It shares no header or answer with that day's daily puzzle (`daily`), so it never gives it away.
+  function generateMini(dateStr, daily) {
+    const avoid = {};
+    if (daily) daily.rows.concat(daily.cols).forEach((h) => { avoid[h.word] = true; });
+    if (daily) daily.answers.flat().forEach((w) => { avoid[norm(w)] = true; });
+    return generate(dateStr, { tier: MINI, avoid }) || generate(dateStr, { tier: MINI });
   }
 
   return {
     build, norm,
     compound, isCommon, isKnownWord, candidates,
     analyse, wordBank,
-    generate, tiers: TIERS
+    generate, generateMini, tiers: TIERS
   };
 })();
 
@@ -3341,13 +3365,13 @@ if (typeof module !== "undefined") module.exports = OverlapDates;
 var OverlapState = (function () {
   "use strict";
 
-  // 6 attempts. Only a wrong word or a hint uses one; right answers are free.
+  // 6 attempts (a puzzle can set its own: puzzle.attempts). Only a wrong word or a hint uses one; right answers are free.
   const ATTEMPTS = 6;
 
   // Progress is saved per date and per exact grid, so if a puzzle is ever corrected, players start it fresh.
   function storageKey(iso, puzzle) {
     const headers = puzzle.rows.concat(puzzle.cols).map((h) => (h.dir === "post" ? "_" : "") + h.word).join(",");
-    return "overlap:" + iso + ":" + headers;
+    return "overlap:" + (puzzle.mini ? "mini:" : "") + iso + ":" + headers;
   }
 
   function freshProgress(puzzle) {
@@ -3379,6 +3403,7 @@ var OverlapState = (function () {
 
   function create(Engine, puzzle, saved) {
     const rowCount = puzzle.rows.length, colCount = puzzle.cols.length;
+    const attempts = puzzle.attempts || ATTEMPTS;
     const progress = saved ? upgrade(saved) : freshProgress(puzzle);
     let cachedAnalysis = null;
 
@@ -3402,7 +3427,7 @@ var OverlapState = (function () {
     // --- questions about the game ---
     const cellCount = () => rowCount * colCount;
     const attemptsUsed = () => progress.missCount + (progress.hintsUsed || 0);
-    const attemptsLeft = () => ATTEMPTS - attemptsUsed();
+    const attemptsLeft = () => attempts - attemptsUsed();
     const solvedCount = () => progress.cells.filter((cell) => cell.word).length;
     const isOver = () => progress.over;
     const isWon = () => solvedCount() === cellCount();
@@ -3584,7 +3609,7 @@ var OverlapState = (function () {
       const misses = plural(progress.missCount, "miss", "misses");
       const hints = progress.hintsUsed ? ` · ${plural(progress.hintsUsed, "hint")}` : "";
       const bonus = progress.bonus.length ? ` · ✨${progress.bonus.length}` : "";
-      const lines = [`Ooverlapp · ${dayLabel}${modeLabel ? " · " + modeLabel : ""} — ${solvedCount()}/${cellCount()}, ${misses}${hints}${bonus}`];
+      const lines = [`Ooverlapp${puzzle.mini ? " Mini" : ""} · ${dayLabel}${modeLabel ? " · " + modeLabel : ""} — ${solvedCount()}/${cellCount()}, ${misses}${hints}${bonus}`];
       for (let r = 0; r < rowCount; r++) {
         lines.push(progress.cells.slice(r * colCount, (r + 1) * colCount)
           .map((cell) => !cell.word ? "⬜" : cell.hint ? "🟨" : "🟩").join(""));
@@ -3598,7 +3623,7 @@ var OverlapState = (function () {
     }
 
     return {
-      ATTEMPTS, puzzle, progress, rowCount, colCount, bank,
+      ATTEMPTS: attempts, puzzle, progress, rowCount, colCount, bank,
       // cells
       rowHeader, colHeader, keyAnswer, keyIndexOf, cellName, compounds, cell: (i) => progress.cells[i],
       whereUsed, isOnlyAnswer, analysis, wouldStrand,
@@ -3727,7 +3752,8 @@ var OverlapStorage = (function () {
     guessedOnce: "overlap:guessedOnce",  // set after the first guess: the "Type your word" tip stops showing
     bankFolded: "overlap:bankFolded",    // computer: the word bank column is collapsed
     mode: "overlap:mode",                // "easy" (word bank shown, the default) or "hard" (no word bank)
-    nudged: "overlap:nudged"             // the date the "keep your streak going" toast last showed
+    nudged: "overlap:nudged",            // the date the "keep your streak going" toast last showed
+    miniAccess: "overlap:miniAccess"     // true once this browser opened the mini test link
   };
 
   function store() {
@@ -3893,10 +3919,27 @@ var OverlapDictionary = (function () {
   const touch = window.matchMedia("(pointer: coarse)").matches || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
   let shownIso;                                     // the date on screen
   const isPreview = () => shownIso !== todayIso;    // ?date= and admin mode can show another day
+  let mini = false;                                 // showing the day's 2×2 mini instead of the daily
+  // Streaks and stats come from today's daily only: not previews of other days, not the mini.
+  const countsForStats = () => !isPreview() && !mini;
 
   // For testing, ?date=2026-11-20 previews another day.
   function dateFromUrl() {
     try { const q = new URLSearchParams(location.search).get("date"); return Dates.isIso(q) ? q : null; } catch (e) { return null; }
+  }
+  // The mini is in testing: hidden unless you open the test link (?mini=MINI_CODE) once, or admin mode is on.
+  // After that, this browser keeps the Mini button in the menu. Not a real secret: the code is readable in this file.
+  // To launch the mini for everyone, make hasMiniAccess() return true.
+  const MINI_CODE = "1aa46c";
+  const hasMiniAccess = () => admin.on || !!Store.load(Store.KEYS.miniAccess, false);
+  // ?mini=MINI_CODE opens the day's mini (and remembers access); plain ?mini works once you have access.
+  function miniFromUrl() {
+    try {
+      const q = new URLSearchParams(location.search);
+      if (!q.has("mini")) return false;
+      if (q.get("mini") === MINI_CODE) Store.save(Store.KEYS.miniAccess, true);
+      return hasMiniAccess();
+    } catch (e) { return false; }
   }
 
   // A puzzle dated that day wins. Otherwise the generator builds one from the date,
@@ -3905,9 +3948,16 @@ var OverlapDictionary = (function () {
     return DATED_PUZZLES.find((p) => p.date === iso) || Engine.generate(iso) || DATED_PUZZLES[0];
   }
 
-  function openDate(iso) {
+  // The day's mini: a 2×2 built from the date, sharing no words with that day's daily.
+  const minis = {};
+  function miniFor(iso) { return minis[iso] || (minis[iso] = Engine.generateMini(iso, puzzleFor(iso))); }
+
+  function openDate(iso, asMini) {
     shownIso = Dates.toIso(Dates.fromIso(iso)); // normalises e.g. 2026-02-30
-    openPuzzle(puzzleFor(shownIso));
+    const miniPuzzle = asMini ? miniFor(shownIso) : null;
+    mini = !!miniPuzzle;
+    document.body.classList.toggle("is-mini", mini);
+    openPuzzle(miniPuzzle || puzzleFor(shownIso));
   }
 
   // ---------------------------------------------------------------------------
@@ -4153,7 +4203,7 @@ var OverlapDictionary = (function () {
 
   function renderAll() {
     $("helpGuesses").textContent = game.ATTEMPTS;
-    $("date").textContent = Dates.fromIso(shownIso).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) +
+    $("date").textContent = (mini ? "Mini · " : "") + Dates.fromIso(shownIso).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) +
       (shownIso > todayIso ? " · preview" : shownIso < todayIso ? " · archive" : "");
     renderStatus(); renderTimer(); renderGrid(); renderEntry();
     if (game.isOver()) recordResult();
@@ -4500,14 +4550,16 @@ var OverlapDictionary = (function () {
       `<h2>${headline}</h2>` +
       `<div class="sub">${solved} of ${total} solved · ${plural(misses, "miss", "misses")}</div>` +
       bonusChipHTML() +
-      (!isPreview() && currentStreak() > 0 ? `<div class="streak-line">🔥 ${currentStreak()}-day streak</div>` : "") +
+      (countsForStats() && currentStreak() > 0 ? `<div class="streak-line">🔥 ${currentStreak()}-day streak</div>` : "") +
       `<div class="share" id="shareText">${shareHTML()}</div>` +
-      '<div class="row-btns"><button class="primary" id="copyBtn">Copy result</button></div>' +
+      '<div class="row-btns"><button class="primary" id="copyBtn">Copy result</button>' +
+      (mini ? '<button class="ghost" id="toDailyBtn">Play the daily</button>' : "") + '</div>' +
       '<div class="countdown" id="countdown"></div>' +
-      (isPreview() ? "" : `<div class="stats-block"><h3>Your stats</h3><div class="stats-wrap">${statsHTML()}</div></div>`) +
+      (!countsForStats() ? "" : `<div class="stats-block"><h3>Your stats</h3><div class="stats-wrap">${statsHTML()}</div></div>`) +
       reviewHTML();
 
-    $("copyBtn").onclick = () => { track("copy_result", { puzzle_date: game.puzzle.date }); copyShareText(); };
+    $("copyBtn").onclick = () => { track("copy_result", { puzzle_date: game.puzzle.date, mini }); copyShareText(); };
+    if ($("toDailyBtn")) $("toDailyBtn").onclick = () => goToDate(todayIso);
     box.onclick = (e) => {
       const btn = e.target.closest("[data-def]");
       if (btn) showDefinitions(+btn.dataset.def, btn.dataset.word);
@@ -4578,7 +4630,7 @@ var OverlapDictionary = (function () {
   // What gets copied: the squares, then the streak (today's puzzle only) and a link so friends can play.
   function shareText() {
     const lines = [gridShareText()];
-    if (!isPreview() && game.isWon() && currentStreak() > 1) lines.push(`🔥 ${currentStreak()}-day streak`);
+    if (countsForStats() && game.isWon() && currentStreak() > 1) lines.push(`🔥 ${currentStreak()}-day streak`);
     if (/^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) lines.push(location.host);
     return lines.join("\n");
   }
@@ -4626,7 +4678,7 @@ var OverlapDictionary = (function () {
   function loadStats() { return Store.load(Store.KEYS.stats, null) || statsInMemory || Stats.empty(); }
 
   function recordResult() {
-    if (isPreview()) return;
+    if (!countsForStats()) return;
     const stats = loadStats();
     if (!Stats.record(stats, shownIso, Object.assign(game.result(), { mode: gameMode() }))) return;
     statsInMemory = stats;
@@ -4740,21 +4792,26 @@ var OverlapDictionary = (function () {
   // ---------------------------------------------------------------------------
 
   // Opens another day and puts it in the address, so a reload stays on it. Today has a plain address.
-  function goToDate(iso) {
-    openDate(iso);
-    try { history.replaceState(null, "", iso === todayIso ? location.pathname : "?date=" + iso); } catch (e) {}
+  function goToDate(iso, asMini) {
+    openDate(iso, asMini);
+    const query = [iso === todayIso ? "" : "date=" + iso, asMini ? "mini=" + MINI_CODE : ""].filter(Boolean).join("&");
+    try { history.replaceState(null, "", query ? "?" + query : location.pathname); } catch (e) {}
   }
 
   function setMenu(open) {
     $("menu").hidden = !open;
     $("menuBtn").setAttribute("aria-expanded", String(open));
-    if (open) $("menuDailySub").textContent = shownIso === todayIso ? "Today's puzzle" : "Back to today's puzzle";
+    if (!open) return;
+    $("menuDailySub").textContent = shownIso === todayIso && !mini ? "Today's puzzle" : "Back to today's puzzle";
+    const miniState = dayState(todayIso, true);
+    $("menuMini").hidden = !hasMiniAccess();
+    $("menuMiniSub").textContent = miniState === "won" ? "Solved today" : miniState === "lost" ? "Done for today" : "A quick 2×2";
   }
   const menuThen = (fn) => () => { setMenu(false); fn(); };
 
   // A day's state, read from its saved progress: "won", "lost", "going" or "new".
-  function dayState(iso) {
-    const puzzle = puzzleFor(iso);
+  function dayState(iso, ofMini) {
+    const puzzle = ofMini ? miniFor(iso) : puzzleFor(iso);
     const saved = Store.load(State.storageKey(iso, puzzle), null);
     if (!saved) return "new";
     const g = State.create(Engine, puzzle, saved);
@@ -4976,6 +5033,7 @@ var OverlapDictionary = (function () {
   document.addEventListener("click", (e) => { if (!$("menu").hidden && !$("menu").contains(e.target)) setMenu(false); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("menu").hidden) { setMenu(false); $("menuBtn").focus(); } });
   $("menuDaily").onclick = menuThen(() => goToDate(todayIso));
+  $("menuMini").onclick = menuThen(() => { track("open_mini", { puzzle_date: todayIso }); goToDate(todayIso, true); });
   $("menuArchive").onclick = menuThen(openArchive);
   $("menuStats").onclick = menuThen(openStats);
   $("menuHelp").onclick = menuThen(() => $("helpBtn").click());
@@ -5018,13 +5076,13 @@ var OverlapDictionary = (function () {
   admin.on = !!Store.load(Store.KEYS.admin, false);
 
   syncThemeLabel();
-  openDate(dateFromUrl() || todayIso);
+  openDate(dateFromUrl() || todayIso, miniFromUrl());
   renderAdmin();
 
   // First visit: show how to play.
   if (!admin.on && !Store.load(Store.KEYS.seenHelp, false)) { $("help").showModal(); Store.save(Store.KEYS.seenHelp, true); }
   // A gentle nudge, once a day: you have a streak going and haven't finished today's puzzle yet.
-  else if (!isPreview() && !game.isOver() && currentStreak() > 0 && Store.load(Store.KEYS.nudged, null) !== todayIso) {
+  else if (countsForStats() && !game.isOver() && currentStreak() > 0 && Store.load(Store.KEYS.nudged, null) !== todayIso) {
     Store.save(Store.KEYS.nudged, todayIso);
     setTimeout(() => toast(`🔥 Keep your ${currentStreak()}-day streak going`), 600);
   }

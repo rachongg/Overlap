@@ -58,10 +58,27 @@
   const touch = window.matchMedia("(pointer: coarse)").matches || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
   let shownIso;                                     // the date on screen
   const isPreview = () => shownIso !== todayIso;    // ?date= and admin mode can show another day
+  let mini = false;                                 // showing the day's 2×2 mini instead of the daily
+  // Streaks and stats come from today's daily only: not previews of other days, not the mini.
+  const countsForStats = () => !isPreview() && !mini;
 
   // For testing, ?date=2026-11-20 previews another day.
   function dateFromUrl() {
     try { const q = new URLSearchParams(location.search).get("date"); return Dates.isIso(q) ? q : null; } catch (e) { return null; }
+  }
+  // The mini is in testing: hidden unless you open the test link (?mini=MINI_CODE) once, or admin mode is on.
+  // After that, this browser keeps the Mini button in the menu. Not a real secret: the code is readable in this file.
+  // To launch the mini for everyone, make hasMiniAccess() return true.
+  const MINI_CODE = "1aa46c";
+  const hasMiniAccess = () => admin.on || !!Store.load(Store.KEYS.miniAccess, false);
+  // ?mini=MINI_CODE opens the day's mini (and remembers access); plain ?mini works once you have access.
+  function miniFromUrl() {
+    try {
+      const q = new URLSearchParams(location.search);
+      if (!q.has("mini")) return false;
+      if (q.get("mini") === MINI_CODE) Store.save(Store.KEYS.miniAccess, true);
+      return hasMiniAccess();
+    } catch (e) { return false; }
   }
 
   // A puzzle dated that day wins. Otherwise the generator builds one from the date,
@@ -70,9 +87,16 @@
     return DATED_PUZZLES.find((p) => p.date === iso) || Engine.generate(iso) || DATED_PUZZLES[0];
   }
 
-  function openDate(iso) {
+  // The day's mini: a 2×2 built from the date, sharing no words with that day's daily.
+  const minis = {};
+  function miniFor(iso) { return minis[iso] || (minis[iso] = Engine.generateMini(iso, puzzleFor(iso))); }
+
+  function openDate(iso, asMini) {
     shownIso = Dates.toIso(Dates.fromIso(iso)); // normalises e.g. 2026-02-30
-    openPuzzle(puzzleFor(shownIso));
+    const miniPuzzle = asMini ? miniFor(shownIso) : null;
+    mini = !!miniPuzzle;
+    document.body.classList.toggle("is-mini", mini);
+    openPuzzle(miniPuzzle || puzzleFor(shownIso));
   }
 
   // ---------------------------------------------------------------------------
@@ -318,7 +342,7 @@
 
   function renderAll() {
     $("helpGuesses").textContent = game.ATTEMPTS;
-    $("date").textContent = Dates.fromIso(shownIso).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) +
+    $("date").textContent = (mini ? "Mini · " : "") + Dates.fromIso(shownIso).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) +
       (shownIso > todayIso ? " · preview" : shownIso < todayIso ? " · archive" : "");
     renderStatus(); renderTimer(); renderGrid(); renderEntry();
     if (game.isOver()) recordResult();
@@ -665,14 +689,16 @@
       `<h2>${headline}</h2>` +
       `<div class="sub">${solved} of ${total} solved · ${plural(misses, "miss", "misses")}</div>` +
       bonusChipHTML() +
-      (!isPreview() && currentStreak() > 0 ? `<div class="streak-line">🔥 ${currentStreak()}-day streak</div>` : "") +
+      (countsForStats() && currentStreak() > 0 ? `<div class="streak-line">🔥 ${currentStreak()}-day streak</div>` : "") +
       `<div class="share" id="shareText">${shareHTML()}</div>` +
-      '<div class="row-btns"><button class="primary" id="copyBtn">Copy result</button></div>' +
+      '<div class="row-btns"><button class="primary" id="copyBtn">Copy result</button>' +
+      (mini ? '<button class="ghost" id="toDailyBtn">Play the daily</button>' : "") + '</div>' +
       '<div class="countdown" id="countdown"></div>' +
-      (isPreview() ? "" : `<div class="stats-block"><h3>Your stats</h3><div class="stats-wrap">${statsHTML()}</div></div>`) +
+      (!countsForStats() ? "" : `<div class="stats-block"><h3>Your stats</h3><div class="stats-wrap">${statsHTML()}</div></div>`) +
       reviewHTML();
 
-    $("copyBtn").onclick = () => { track("copy_result", { puzzle_date: game.puzzle.date }); copyShareText(); };
+    $("copyBtn").onclick = () => { track("copy_result", { puzzle_date: game.puzzle.date, mini }); copyShareText(); };
+    if ($("toDailyBtn")) $("toDailyBtn").onclick = () => goToDate(todayIso);
     box.onclick = (e) => {
       const btn = e.target.closest("[data-def]");
       if (btn) showDefinitions(+btn.dataset.def, btn.dataset.word);
@@ -743,7 +769,7 @@
   // What gets copied: the squares, then the streak (today's puzzle only) and a link so friends can play.
   function shareText() {
     const lines = [gridShareText()];
-    if (!isPreview() && game.isWon() && currentStreak() > 1) lines.push(`🔥 ${currentStreak()}-day streak`);
+    if (countsForStats() && game.isWon() && currentStreak() > 1) lines.push(`🔥 ${currentStreak()}-day streak`);
     if (/^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) lines.push(location.host);
     return lines.join("\n");
   }
@@ -791,7 +817,7 @@
   function loadStats() { return Store.load(Store.KEYS.stats, null) || statsInMemory || Stats.empty(); }
 
   function recordResult() {
-    if (isPreview()) return;
+    if (!countsForStats()) return;
     const stats = loadStats();
     if (!Stats.record(stats, shownIso, Object.assign(game.result(), { mode: gameMode() }))) return;
     statsInMemory = stats;
@@ -905,21 +931,26 @@
   // ---------------------------------------------------------------------------
 
   // Opens another day and puts it in the address, so a reload stays on it. Today has a plain address.
-  function goToDate(iso) {
-    openDate(iso);
-    try { history.replaceState(null, "", iso === todayIso ? location.pathname : "?date=" + iso); } catch (e) {}
+  function goToDate(iso, asMini) {
+    openDate(iso, asMini);
+    const query = [iso === todayIso ? "" : "date=" + iso, asMini ? "mini=" + MINI_CODE : ""].filter(Boolean).join("&");
+    try { history.replaceState(null, "", query ? "?" + query : location.pathname); } catch (e) {}
   }
 
   function setMenu(open) {
     $("menu").hidden = !open;
     $("menuBtn").setAttribute("aria-expanded", String(open));
-    if (open) $("menuDailySub").textContent = shownIso === todayIso ? "Today's puzzle" : "Back to today's puzzle";
+    if (!open) return;
+    $("menuDailySub").textContent = shownIso === todayIso && !mini ? "Today's puzzle" : "Back to today's puzzle";
+    const miniState = dayState(todayIso, true);
+    $("menuMini").hidden = !hasMiniAccess();
+    $("menuMiniSub").textContent = miniState === "won" ? "Solved today" : miniState === "lost" ? "Done for today" : "A quick 2×2";
   }
   const menuThen = (fn) => () => { setMenu(false); fn(); };
 
   // A day's state, read from its saved progress: "won", "lost", "going" or "new".
-  function dayState(iso) {
-    const puzzle = puzzleFor(iso);
+  function dayState(iso, ofMini) {
+    const puzzle = ofMini ? miniFor(iso) : puzzleFor(iso);
     const saved = Store.load(State.storageKey(iso, puzzle), null);
     if (!saved) return "new";
     const g = State.create(Engine, puzzle, saved);
@@ -1141,6 +1172,7 @@
   document.addEventListener("click", (e) => { if (!$("menu").hidden && !$("menu").contains(e.target)) setMenu(false); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("menu").hidden) { setMenu(false); $("menuBtn").focus(); } });
   $("menuDaily").onclick = menuThen(() => goToDate(todayIso));
+  $("menuMini").onclick = menuThen(() => { track("open_mini", { puzzle_date: todayIso }); goToDate(todayIso, true); });
   $("menuArchive").onclick = menuThen(openArchive);
   $("menuStats").onclick = menuThen(openStats);
   $("menuHelp").onclick = menuThen(() => $("helpBtn").click());
@@ -1183,13 +1215,13 @@
   admin.on = !!Store.load(Store.KEYS.admin, false);
 
   syncThemeLabel();
-  openDate(dateFromUrl() || todayIso);
+  openDate(dateFromUrl() || todayIso, miniFromUrl());
   renderAdmin();
 
   // First visit: show how to play.
   if (!admin.on && !Store.load(Store.KEYS.seenHelp, false)) { $("help").showModal(); Store.save(Store.KEYS.seenHelp, true); }
   // A gentle nudge, once a day: you have a streak going and haven't finished today's puzzle yet.
-  else if (!isPreview() && !game.isOver() && currentStreak() > 0 && Store.load(Store.KEYS.nudged, null) !== todayIso) {
+  else if (countsForStats() && !game.isOver() && currentStreak() > 0 && Store.load(Store.KEYS.nudged, null) !== todayIso) {
     Store.save(Store.KEYS.nudged, todayIso);
     setTimeout(() => toast(`🔥 Keep your ${currentStreak()}-day streak going`), 600);
   }

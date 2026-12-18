@@ -15,7 +15,8 @@ var OverlapStorage = (function () {
     guessedOnce: "overlap:guessedOnce",  // set after the first guess: the "Type your word" tip stops showing
     bankFolded: "overlap:bankFolded",    // computer: the word bank column is collapsed
     mode: "overlap:mode",                // "easy" (word bank shown, the default) or "hard" (no word bank)
-    nudged: "overlap:nudged"             // the date the "keep your streak going" toast last showed
+    nudged: "overlap:nudged",            // the date the "keep your streak going" toast last showed
+    miniAccess: "overlap:miniAccess"     // true once this browser opened the mini test link
   };
 
   function store() {

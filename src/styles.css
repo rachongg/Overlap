@@ -538,6 +538,8 @@ dialog .close-btn { width: 100%; padding: 12px; }
 .bank.inline .bank-words { scrollbar-width: none; }
 .bank.inline .bank-words::-webkit-scrollbar { display: none; }
 .bank.inline .bank-words.at-end { -webkit-mask-image: none; mask-image: none; }
+/* The mini's 16 words fit in 4 rows, so show them all: no scrolling, no fade */
+.is-mini .bank.inline .bank-words { max-height: none; overflow: visible; -webkit-mask-image: none; mask-image: none; }
 .bank.inline .bank-w { height: 38px; flex-shrink: 0; padding: 0 2px; border-radius: 10px; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .touch .entry.show-bank .keys { display: none; }
 /* Text meant for phones only, or computers only (How to play) */
@@ -600,6 +602,7 @@ header { position: relative; }
 .menu-tile svg { width: 22px; height: 22px; }
 .menu-tile.daily { background: var(--pink); }
 .menu-tile.archive { background: #B5654A; }   /* brown, so it stands apart from the pink Daily tile */
+.menu-tile.mini { background: #5E8C6A; }      /* sage green: the quick 2×2 */
 .menu-row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 12px; font-size: 15px !important; font-weight: 700 !important; }
 .menu-ico { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--bg); font-weight: 800; font-family: var(--font-display); }
 .menu-ico svg { width: 16px; height: 16px; }

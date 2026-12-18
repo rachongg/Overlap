@@ -13,13 +13,13 @@
 var OverlapState = (function () {
   "use strict";
 
-  // 6 attempts. Only a wrong word or a hint uses one; right answers are free.
+  // 6 attempts (a puzzle can set its own: puzzle.attempts). Only a wrong word or a hint uses one; right answers are free.
   const ATTEMPTS = 6;
 
   // Progress is saved per date and per exact grid, so if a puzzle is ever corrected, players start it fresh.
   function storageKey(iso, puzzle) {
     const headers = puzzle.rows.concat(puzzle.cols).map((h) => (h.dir === "post" ? "_" : "") + h.word).join(",");
-    return "overlap:" + iso + ":" + headers;
+    return "overlap:" + (puzzle.mini ? "mini:" : "") + iso + ":" + headers;
   }
 
   function freshProgress(puzzle) {
@@ -51,6 +51,7 @@ var OverlapState = (function () {
 
   function create(Engine, puzzle, saved) {
     const rowCount = puzzle.rows.length, colCount = puzzle.cols.length;
+    const attempts = puzzle.attempts || ATTEMPTS;
     const progress = saved ? upgrade(saved) : freshProgress(puzzle);
     let cachedAnalysis = null;
 
@@ -74,7 +75,7 @@ var OverlapState = (function () {
     // --- questions about the game ---
     const cellCount = () => rowCount * colCount;
     const attemptsUsed = () => progress.missCount + (progress.hintsUsed || 0);
-    const attemptsLeft = () => ATTEMPTS - attemptsUsed();
+    const attemptsLeft = () => attempts - attemptsUsed();
     const solvedCount = () => progress.cells.filter((cell) => cell.word).length;
     const isOver = () => progress.over;
     const isWon = () => solvedCount() === cellCount();
@@ -256,7 +257,7 @@ var OverlapState = (function () {
       const misses = plural(progress.missCount, "miss", "misses");
       const hints = progress.hintsUsed ? ` · ${plural(progress.hintsUsed, "hint")}` : "";
       const bonus = progress.bonus.length ? ` · ✨${progress.bonus.length}` : "";
-      const lines = [`Ooverlapp · ${dayLabel}${modeLabel ? " · " + modeLabel : ""} — ${solvedCount()}/${cellCount()}, ${misses}${hints}${bonus}`];
+      const lines = [`Ooverlapp${puzzle.mini ? " Mini" : ""} · ${dayLabel}${modeLabel ? " · " + modeLabel : ""} — ${solvedCount()}/${cellCount()}, ${misses}${hints}${bonus}`];
       for (let r = 0; r < rowCount; r++) {
         lines.push(progress.cells.slice(r * colCount, (r + 1) * colCount)
           .map((cell) => !cell.word ? "⬜" : cell.hint ? "🟨" : "🟩").join(""));
@@ -270,7 +271,7 @@ var OverlapState = (function () {
     }
 
     return {
-      ATTEMPTS, puzzle, progress, rowCount, colCount, bank,
+      ATTEMPTS: attempts, puzzle, progress, rowCount, colCount, bank,
       // cells
       rowHeader, colHeader, keyAnswer, keyIndexOf, cellName, compounds, cell: (i) => progress.cells[i],
       whereUsed, isOnlyAnswer, analysis, wouldStrand,

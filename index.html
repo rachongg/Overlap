@@ -38,7 +38,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="src/styles.css?v=84497d57">
+<link rel="stylesheet" href="src/styles.css?v=0fdc67ba">
 </head>
 <body>
 <main class="game">
@@ -56,6 +56,10 @@
       <button class="menu-big" id="menuDaily" type="button">
         <span class="menu-tile daily"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M9 15l2 2 4-4"/></svg></span>
         <span><b>Daily</b><small id="menuDailySub">Today's puzzle</small></span>
+      </button>
+      <button class="menu-big" id="menuMini" type="button" hidden>
+        <span class="menu-tile mini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V10M9.5 3h5M19 6.5l-1.5 1.5"/></svg></span>
+        <span><b>Mini</b><small id="menuMiniSub">A quick 2×2</small></span>
       </button>
       <button class="menu-big" id="menuArchive" type="button">
         <span class="menu-tile archive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></span>
@@ -272,12 +276,12 @@
 <script src="data/words.js?v=c6a472fc"></script>    <!-- data:  the compound list -->
 <script src="data/puzzles.js?v=4ff9f812"></script>  <!-- data:  hand-written puzzles -->
 <script src="data/locked.js?v=bd999d3b"></script>   <!-- data:  generated puzzles locked to dates -->
-<script src="src/engine.js?v=1f39edc8"></script>   <!-- rules: checking answers, analysing and generating puzzles -->
+<script src="src/engine.js?v=a84a7088"></script>   <!-- rules: checking answers, analysing and generating puzzles -->
 <script src="src/dates.js?v=802dafde"></script>        <!-- model: ISO date helpers -->
-<script src="src/state.js?v=ed269ae7"></script>        <!-- model: one game — guesses, hints, attempts -->
+<script src="src/state.js?v=91ddb668"></script>        <!-- model: one game — guesses, hints, attempts -->
 <script src="src/stats.js?v=5f8b2e2f"></script>        <!-- model: streaks and the words-found chart -->
-<script src="src/storage.js?v=5304b59c"></script>      <!-- io:    localStorage -->
+<script src="src/storage.js?v=658fd8dc"></script>      <!-- io:    localStorage -->
 <script src="src/dictionary.js?v=cf265f64"></script>   <!-- io:    Wiktionary lookups -->
-<script src="src/game.js?v=b261c6d1"></script>         <!-- page:  drawing, clicks and keys -->
+<script src="src/game.js?v=07485a0c"></script>         <!-- page:  drawing, clicks and keys -->
 </body>
 </html>
