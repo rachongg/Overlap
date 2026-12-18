@@ -3915,6 +3915,7 @@ var OverlapDictionary = (function () {
   let shownIso;                                     // the date on screen
   const isPreview = () => shownIso !== todayIso;    // ?date= and admin mode can show another day
   let mini = false;                                 // showing the day's 2×2 mini instead of the daily
+  let wantsMini = false;                            // opened with the mini link, so turning Hard on opens the mini
   // Streaks and stats come from today's daily only: not previews of other days, not the mini.
   const countsForStats = () => !isPreview() && !mini;
 
@@ -3924,6 +3925,7 @@ var OverlapDictionary = (function () {
   }
   // The mini is in testing: only the test link (?mini=MINI_CODE) opens it, and there's no button for it.
   // After one visit, plain ?mini works in that browser too (and always in admin mode). Not a real secret: the code is readable here.
+  // Hard mode only: in Easy the link opens the daily, and turning Hard on then opens the mini.
   const MINI_CODE = "1aa46c";
   const hasMiniAccess = () => admin.on || !!Store.load(Store.KEYS.miniAccess, false);
   // ?mini=MINI_CODE opens the day's mini (and remembers access); plain ?mini works once you have access.
@@ -4494,7 +4496,7 @@ var OverlapDictionary = (function () {
 
   let toastTimer = null;
   // toast(text) shows at the top of the screen; toast(text, true) shows over the middle of the board.
-  function toast(text, onBoard) {
+  function toast(text, onBoard, ms) {
     const box = $("toast");
     box.classList.toggle("on-board", !!onBoard);
     if (onBoard) {
@@ -4506,7 +4508,7 @@ var OverlapDictionary = (function () {
     }
     box.textContent = text; box.classList.add("show");
     clearTimeout(toastTimer); // a new toast restarts the timer instead of being cut short
-    toastTimer = setTimeout(() => box.classList.remove("show"), TOAST_MS);
+    toastTimer = setTimeout(() => box.classList.remove("show"), ms || TOAST_MS);
   }
 
   // Play a cell animation: "pop" (placed / already used here) or "shake" (miss).
@@ -4764,6 +4766,9 @@ var OverlapDictionary = (function () {
     track("mode_change", { mode });
     syncModeLabel();
     renderEntry();   // shows or hides Hint and the word bank
+    // The mini is Hard mode only.
+    if (mode === "hard" && wantsMini && !mini) { goToDate(todayIso, true); return toast("Here's today's mini"); }
+    if (mode === "easy" && mini) { goToDate(todayIso); return toast("The mini is Hard mode only. Back to the daily.", false, 3200); }
     if (mode === "hard" && playedEasy() && !game.isOver()) toast("Hard mode starts with your next puzzle. This one stays Easy.");
   }
 
@@ -5066,10 +5071,13 @@ var OverlapDictionary = (function () {
   admin.on = !!Store.load(Store.KEYS.admin, false);
 
   syncThemeLabel();
-  openDate(dateFromUrl() || todayIso, miniFromUrl());
+  wantsMini = miniFromUrl();
+  openDate(dateFromUrl() || todayIso, wantsMini && mode === "hard");
   renderAdmin();
+  const miniNeedsHard = wantsMini && mode !== "hard";
 
   // First visit: show how to play.
+  if (miniNeedsHard) setTimeout(() => toast("The mini is Hard mode only. Turn on Hard mode in the menu to play it.", false, 4500), 400);
   if (!admin.on && !Store.load(Store.KEYS.seenHelp, false)) { $("help").showModal(); Store.save(Store.KEYS.seenHelp, true); }
   // A gentle nudge, once a day: you have a streak going and haven't finished today's puzzle yet.
   else if (countsForStats() && !game.isOver() && currentStreak() > 0 && Store.load(Store.KEYS.nudged, null) !== todayIso) {
