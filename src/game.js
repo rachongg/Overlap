@@ -66,9 +66,8 @@
   function dateFromUrl() {
     try { const q = new URLSearchParams(location.search).get("date"); return Dates.isIso(q) ? q : null; } catch (e) { return null; }
   }
-  // The mini is in testing: hidden unless you open the test link (?mini=MINI_CODE) once, or admin mode is on.
-  // After that, this browser keeps the Mini button in the menu. Not a real secret: the code is readable in this file.
-  // To launch the mini for everyone, make hasMiniAccess() return true.
+  // The mini is in testing: only the test link (?mini=MINI_CODE) opens it, and there's no button for it.
+  // After one visit, plain ?mini works in that browser too (and always in admin mode). Not a real secret: the code is readable here.
   const MINI_CODE = "1aa46c";
   const hasMiniAccess = () => admin.on || !!Store.load(Store.KEYS.miniAccess, false);
   // ?mini=MINI_CODE opens the day's mini (and remembers access); plain ?mini works once you have access.
@@ -942,15 +941,12 @@
     $("menuBtn").setAttribute("aria-expanded", String(open));
     if (!open) return;
     $("menuDailySub").textContent = shownIso === todayIso && !mini ? "Today's puzzle" : "Back to today's puzzle";
-    const miniState = dayState(todayIso, true);
-    $("menuMini").hidden = !hasMiniAccess();
-    $("menuMiniSub").textContent = miniState === "won" ? "Solved today" : miniState === "lost" ? "Done for today" : "A quick 2×2";
   }
   const menuThen = (fn) => () => { setMenu(false); fn(); };
 
   // A day's state, read from its saved progress: "won", "lost", "going" or "new".
-  function dayState(iso, ofMini) {
-    const puzzle = ofMini ? miniFor(iso) : puzzleFor(iso);
+  function dayState(iso) {
+    const puzzle = puzzleFor(iso);
     const saved = Store.load(State.storageKey(iso, puzzle), null);
     if (!saved) return "new";
     const g = State.create(Engine, puzzle, saved);
@@ -1172,7 +1168,6 @@
   document.addEventListener("click", (e) => { if (!$("menu").hidden && !$("menu").contains(e.target)) setMenu(false); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("menu").hidden) { setMenu(false); $("menuBtn").focus(); } });
   $("menuDaily").onclick = menuThen(() => goToDate(todayIso));
-  $("menuMini").onclick = menuThen(() => { track("open_mini", { puzzle_date: todayIso }); goToDate(todayIso, true); });
   $("menuArchive").onclick = menuThen(openArchive);
   $("menuStats").onclick = menuThen(openStats);
   $("menuHelp").onclick = menuThen(() => $("helpBtn").click());

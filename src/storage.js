@@ -16,7 +16,7 @@ var OverlapStorage = (function () {
     bankFolded: "overlap:bankFolded",    // computer: the word bank column is collapsed
     mode: "overlap:mode",                // "easy" (word bank shown, the default) or "hard" (no word bank)
     nudged: "overlap:nudged",            // the date the "keep your streak going" toast last showed
-    miniAccess: "overlap:miniAccess"     // true once this browser opened the mini test link
+    miniAccess: "overlap:miniAccess"     // true once this browser opened the mini test link (then plain ?mini works)
   };
 
   function store() {

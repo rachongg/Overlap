@@ -602,7 +602,6 @@ header { position: relative; }
 .menu-tile svg { width: 22px; height: 22px; }
 .menu-tile.daily { background: var(--pink); }
 .menu-tile.archive { background: #B5654A; }   /* brown, so it stands apart from the pink Daily tile */
-.menu-tile.mini { background: #5E8C6A; }      /* sage green: the quick 2×2 */
 .menu-row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 12px; font-size: 15px !important; font-weight: 700 !important; }
 .menu-ico { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--bg); font-weight: 800; font-family: var(--font-display); }
 .menu-ico svg { width: 16px; height: 16px; }

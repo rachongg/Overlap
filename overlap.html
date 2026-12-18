@@ -643,7 +643,6 @@ header { position: relative; }
 .menu-tile svg { width: 22px; height: 22px; }
 .menu-tile.daily { background: var(--pink); }
 .menu-tile.archive { background: #B5654A; }   /* brown, so it stands apart from the pink Daily tile */
-.menu-tile.mini { background: #5E8C6A; }      /* sage green: the quick 2×2 */
 .menu-row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 12px; font-size: 15px !important; font-weight: 700 !important; }
 .menu-ico { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--bg); font-weight: 800; font-family: var(--font-display); }
 .menu-ico svg { width: 16px; height: 16px; }
@@ -754,10 +753,6 @@ body.kb .msg { order: -1; margin: 0 0 4px; min-height: 0; font-size: 13px; }
       <button class="menu-big" id="menuDaily" type="button">
         <span class="menu-tile daily"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M9 15l2 2 4-4"/></svg></span>
         <span><b>Daily</b><small id="menuDailySub">Today's puzzle</small></span>
-      </button>
-      <button class="menu-big" id="menuMini" type="button" hidden>
-        <span class="menu-tile mini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V10M9.5 3h5M19 6.5l-1.5 1.5"/></svg></span>
-        <span><b>Mini</b><small id="menuMiniSub">A quick 2×2</small></span>
       </button>
       <button class="menu-big" id="menuArchive" type="button">
         <span class="menu-tile archive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></span>
@@ -3753,7 +3748,7 @@ var OverlapStorage = (function () {
     bankFolded: "overlap:bankFolded",    // computer: the word bank column is collapsed
     mode: "overlap:mode",                // "easy" (word bank shown, the default) or "hard" (no word bank)
     nudged: "overlap:nudged",            // the date the "keep your streak going" toast last showed
-    miniAccess: "overlap:miniAccess"     // true once this browser opened the mini test link
+    miniAccess: "overlap:miniAccess"     // true once this browser opened the mini test link (then plain ?mini works)
   };
 
   function store() {
@@ -3927,9 +3922,8 @@ var OverlapDictionary = (function () {
   function dateFromUrl() {
     try { const q = new URLSearchParams(location.search).get("date"); return Dates.isIso(q) ? q : null; } catch (e) { return null; }
   }
-  // The mini is in testing: hidden unless you open the test link (?mini=MINI_CODE) once, or admin mode is on.
-  // After that, this browser keeps the Mini button in the menu. Not a real secret: the code is readable in this file.
-  // To launch the mini for everyone, make hasMiniAccess() return true.
+  // The mini is in testing: only the test link (?mini=MINI_CODE) opens it, and there's no button for it.
+  // After one visit, plain ?mini works in that browser too (and always in admin mode). Not a real secret: the code is readable here.
   const MINI_CODE = "1aa46c";
   const hasMiniAccess = () => admin.on || !!Store.load(Store.KEYS.miniAccess, false);
   // ?mini=MINI_CODE opens the day's mini (and remembers access); plain ?mini works once you have access.
@@ -4803,15 +4797,12 @@ var OverlapDictionary = (function () {
     $("menuBtn").setAttribute("aria-expanded", String(open));
     if (!open) return;
     $("menuDailySub").textContent = shownIso === todayIso && !mini ? "Today's puzzle" : "Back to today's puzzle";
-    const miniState = dayState(todayIso, true);
-    $("menuMini").hidden = !hasMiniAccess();
-    $("menuMiniSub").textContent = miniState === "won" ? "Solved today" : miniState === "lost" ? "Done for today" : "A quick 2×2";
   }
   const menuThen = (fn) => () => { setMenu(false); fn(); };
 
   // A day's state, read from its saved progress: "won", "lost", "going" or "new".
-  function dayState(iso, ofMini) {
-    const puzzle = ofMini ? miniFor(iso) : puzzleFor(iso);
+  function dayState(iso) {
+    const puzzle = puzzleFor(iso);
     const saved = Store.load(State.storageKey(iso, puzzle), null);
     if (!saved) return "new";
     const g = State.create(Engine, puzzle, saved);
@@ -5033,7 +5024,6 @@ var OverlapDictionary = (function () {
   document.addEventListener("click", (e) => { if (!$("menu").hidden && !$("menu").contains(e.target)) setMenu(false); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("menu").hidden) { setMenu(false); $("menuBtn").focus(); } });
   $("menuDaily").onclick = menuThen(() => goToDate(todayIso));
-  $("menuMini").onclick = menuThen(() => { track("open_mini", { puzzle_date: todayIso }); goToDate(todayIso, true); });
   $("menuArchive").onclick = menuThen(openArchive);
   $("menuStats").onclick = menuThen(openStats);
   $("menuHelp").onclick = menuThen(() => $("helpBtn").click());
