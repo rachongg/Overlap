@@ -232,7 +232,7 @@ test("Hard mode: a new bonus word gives back one used attempt, never more than w
   assert.equal(g.attemptsLeft(), S.ATTEMPTS - 1);
 });
 
-test("Easy mode: bonus words are free but don't give a life back", () => {
+test("Normal mode: bonus words are free but don't give a life back", () => {
   const p = locked.find((x) => x.date === "2026-12-14");
   const g = S.create(E, p, null);
   g.guess(0, "cake");

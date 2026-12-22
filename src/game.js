@@ -53,7 +53,7 @@
   // ---------------------------------------------------------------------------
 
   const todayIso = Dates.today();
-  // Phone or tablet: gets the game's own keyboard (Hard) or the word bank in its place (Easy). An iPad with a trackpad or keyboard
+  // Phone or tablet: gets the game's own keyboard (Hard) or the word bank in its place (Normal). An iPad with a trackpad or keyboard
   // case reports a fine pointer and calls itself a Mac, but a Mac has no touch points, so check for those too.
   const touch = window.matchMedia("(pointer: coarse)").matches || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
   let shownIso;                                     // the date on screen
@@ -69,7 +69,7 @@
   }
   // The mini is in testing: only the test link (?mini=MINI_CODE) opens it, and there's no button for it.
   // After one visit, plain ?mini works in that browser too (and always in admin mode). Not a real secret: the code is readable here.
-  // The mini plays in either mode: Easy shows its word bank, Hard hides it.
+  // The mini plays in either mode: Normal shows its word bank, Hard hides it.
   const MINI_CODE = "1aa46c";
   const hasMiniAccess = () => admin.on || !!Store.load(Store.KEYS.miniAccess, false);
   // ?mini=MINI_CODE opens the day's mini (and remembers access); plain ?mini works once you have access.
@@ -540,8 +540,8 @@
     renderTyped();
     $("preview").innerHTML = previewHTML(game.rowHeader(selected), word) + previewHTML(game.colHeader(selected), word);
     input.disabled = false; button.disabled = !word;
-    hintBtn.hidden = mode !== "hard";   // Easy has the word bank instead; Hint is Hard only
-    clearBtn.hidden = !(touch && mode !== "hard");   // phones in Easy: no keyboard, so Clear takes the word back out
+    hintBtn.hidden = mode !== "hard";   // Normal has the word bank instead; Hint is Hard only
+    clearBtn.hidden = !(touch && mode !== "hard");   // phones in Normal: no keyboard, so Clear takes the word back out
     clearBtn.disabled = !word;
     hintBtn.disabled = !game.canHint(selected);
     hintBtn.title = game.attemptsLeft() <= 1 ? "Hints can't use your last attempt" : "Reveal a letter · uses 1 attempt";
@@ -549,14 +549,14 @@
 
   // --- the word bank ---
   // 24 words: today's nine answers, a few other right answers and near-misses (Engine.wordBank). Tap a word to type it.
-  // Only bank words count as answers, in Easy and in Hard (State.guess turns other words away for free).
+  // Only bank words count as answers, in Normal and in Hard (State.guess turns other words away for free).
   // Words already on the board are crossed out; words already guessed in the selected square are marked.
   // Where it shows:
-  //   touch screens   under the buttons. Easy has no keyboard, only the bank; Hard has the keyboard, no bank
+  //   touch screens   under the buttons. Normal has no keyboard, only the bank; Hard has the keyboard, no bank
   //   big screens     a column beside the board, which can be collapsed
   //   small windows   the Words button by the timer opens it as a sheet from the bottom
-  // Easy (the default) shows the word bank; Hard hides it. Switched in the menu and remembered.
-  // A game counts as Hard only if every guess was made in Hard: one guess in Easy makes it an Easy game.
+  // Normal (the default) shows the word bank; Hard hides it. Switched in the menu and remembered.
+  // A game counts as Hard only if every guess was made in Hard: one guess in Normal makes it a Normal game.
   let mode = Store.load(Store.KEYS.mode, "easy") === "hard" ? "hard" : "easy";
   const easyKey = () => progressKey() + ":easy";
   const playedEasy = () => !!Store.load(easyKey(), false);
@@ -627,7 +627,7 @@
       animate(selected, "shake");
       return;
     }
-    // Tapping the word that's already in the square takes it back out (phones in Easy have no keyboard to delete it).
+    // Tapping the word that's already in the square takes it back out (phones in Normal have no keyboard to delete it).
     if (Engine.norm($("input").value) === word) return clearTyped();
     track("word_bank_pick", { puzzle_date: game.puzzle.date });
     $("input").value = word;
@@ -813,7 +813,7 @@
   // The title line and the colored squares.
   function gridShareText() {
     return game.shareText(Dates.fromIso(shownIso).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
-      gameMode() === "hard" ? "Hard" : "Easy");
+      gameMode() === "hard" ? "Hard" : "Normal");
   }
   // What gets copied: the squares, then the streak (today's puzzle only) and a link so friends can play.
   function shareText() {
@@ -877,7 +877,7 @@
   // Current streak across both modes (for the results panel, the share text and the nudge).
   const currentStreak = () => Stats.summarize(loadStats(), todayIso, statsGridSize).currentStreak;
 
-  // The stats, with All / Easy / Hard tabs. Tapping a tab redraws just this block (see the click handler below).
+  // The stats, with All / Normal / Hard tabs. Tapping a tab redraws just this block (see the click handler below).
   function statsHTML(filter) {
     filter = filter || "all";
     const s = Stats.summarize(loadStats(), todayIso, statsGridSize, filter === "all" ? null : filter);
@@ -885,7 +885,7 @@
     const number = (value, label) => `<div><b>${value}</b><span>${label}</span></div>`;
     const tallest = Math.max(1, ...s.bars.map((bar) => bar.count));
 
-    return `<div class="stats-tabs" role="group" aria-label="Show stats for">${tab("all", "All")}${tab("easy", "Easy")}${tab("hard", "Hard")}</div>` +
+    return `<div class="stats-tabs" role="group" aria-label="Show stats for">${tab("all", "All")}${tab("easy", "Normal")}${tab("hard", "Hard")}</div>` +
       '<div class="stats-nums">' +
         number(s.played, "Played") + number(s.winPercent, "Win %") +
         number(s.currentStreak, "Current streak") + number(s.bestStreak, "Best streak") +
@@ -897,7 +897,7 @@
             `<div><div class="dist-bar${bar.label === s.todayLabel ? " today" : ""}" style="width:${width}%">${bar.count}</div></div></div>`;
         }).join("") +
       "</div>" +
-      (s.played ? "" : `<p class="stats-note">${filter === "all" ? "Finish today's puzzle to start your streak." : `No ${filter === "hard" ? "Hard" : "Easy"} games yet.`}</p>`);
+      (s.played ? "" : `<p class="stats-note">${filter === "all" ? "Finish today's puzzle to start your streak." : `No ${filter === "hard" ? "Hard" : "Normal"} games yet.`}</p>`);
   }
 
   // ---------------------------------------------------------------------------
@@ -946,8 +946,8 @@
     $("defDialog").showModal();
   }
 
-  // Easy / Hard, in the menu. Switching to Hard mid-game hides the bank right away, but the game still shares as Easy
-  // if a guess was already made in Easy.
+  // Normal / Hard, in the menu. Switching to Hard mid-game hides the bank right away, but the game still shares as Normal
+  // if a guess was already made in Normal.
   function syncModeLabel() {
     $("modeBtn").setAttribute("aria-checked", String(mode === "hard"));   // the switch: on = Hard
   }
@@ -958,7 +958,7 @@
     track("mode_change", { mode });
     syncModeLabel();
     renderEntry();   // shows or hides Hint and the word bank
-    if (mode === "hard" && playedEasy() && !game.isOver()) toast("Hard mode starts with your next puzzle. This one stays Easy.");
+    if (mode === "hard" && playedEasy() && !game.isOver()) toast("Hard mode starts with your next puzzle. This one stays Normal.");
   }
 
   // Light is the default. A small script in index.html applies the saved theme before the page first shows.

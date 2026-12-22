@@ -57,7 +57,7 @@ var OverlapState = (function () {
     const progress = saved ? upgrade(saved) : freshProgress(puzzle);
     let cachedAnalysis = null;
 
-    // The word bank is the list of words that count, in Easy and in Hard. A word that fits both
+    // The word bank is the list of words that count, in Normal and in Hard. A word that fits both
     // headers but isn't in the bank is a bonus word: it doesn't fill the square and is free (see guess). Words already placed by
     // older versions of the game stay counted, so saved games still add up.
     const bank = Engine.wordBank(puzzle);
@@ -290,7 +290,7 @@ var OverlapState = (function () {
     // --- sharing ---
 
     // The text players paste to friends: 🟩 solved, 🟨 solved with a hint, ⬜ unsolved.
-    // modeLabel ("Easy" / "Hard") is optional; when given it follows the date.
+    // modeLabel ("Normal" / "Hard") is optional; when given it follows the date.
     function shareText(dayLabel, modeLabel) {
       const misses = plural(progress.missCount, "miss", "misses");
       const hints = progress.hintsUsed ? ` · ${plural(progress.hintsUsed, "hint")}` : "";

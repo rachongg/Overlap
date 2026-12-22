@@ -204,7 +204,7 @@ var OverlapEngine = (function () {
     return { cells, solutions, capped: solutions >= limit, traps, trapCells, forced, problems };
   }
 
-  // The word bank: every word a player can use. It is also the whole list of accepted answers, in Easy
+  // The word bank: every word a player can use. It is also the whole list of accepted answers, in Normal
   // and in Hard (where it's hidden): a word that fits but isn't in the bank doesn't count.
   //   1. the answer key (9 words)
   //   2. extra right answers: other everyday words that fit a square (up to BANK_EXTRAS), so a square

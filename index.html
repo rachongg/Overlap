@@ -38,7 +38,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="src/styles.css?v=f2beb571">
+<link rel="stylesheet" href="src/styles.css?v=ad4ad823">
 </head>
 <body>
 <main class="game">
@@ -154,14 +154,14 @@
             </svg>
             <span>Hint</span>
           </button>
-          <!-- Phones in Easy mode (no keyboard): takes the picked word back out of the square -->
+          <!-- Phones in Normal mode (no keyboard): takes the picked word back out of the square -->
           <button class="hint-btn clear-btn" id="clearBtn" type="button" hidden disabled aria-label="Clear the word">
             <span>Clear</span>
           </button>
           <button class="primary" id="go" disabled>Guess</button>
         </form>
         <div class="msg" id="msg" aria-live="polite"></div>
-        <!-- The game's own keyboard, on touch screens in Hard mode only (the phone's keyboard stays closed). Easy shows the word bank here instead. -->
+        <!-- The game's own keyboard, on touch screens in Hard mode only (the phone's keyboard stays closed). Normal shows the word bank here instead. -->
         <div class="keys" id="keys" aria-label="Keyboard">
           <div class="key-row">Q W E R T Y U I O P</div>
           <div class="key-row">A S D F G H J K L</div>
@@ -272,12 +272,12 @@
 <script src="data/words.js?v=0287c1f1"></script>    <!-- data:  the compound list -->
 <script src="data/puzzles.js?v=4ff9f812"></script>  <!-- data:  hand-written puzzles -->
 <script src="data/locked.js?v=bd999d3b"></script>   <!-- data:  generated puzzles locked to dates -->
-<script src="src/engine.js?v=0e838512"></script>   <!-- rules: checking answers, analysing and generating puzzles -->
+<script src="src/engine.js?v=5f0d3f49"></script>   <!-- rules: checking answers, analysing and generating puzzles -->
 <script src="src/dates.js?v=802dafde"></script>        <!-- model: ISO date helpers -->
-<script src="src/state.js?v=0e0fbce4"></script>        <!-- model: one game — guesses, hints, attempts -->
+<script src="src/state.js?v=9642fa32"></script>        <!-- model: one game — guesses, hints, attempts -->
 <script src="src/stats.js?v=5f8b2e2f"></script>        <!-- model: streaks and the words-found chart -->
-<script src="src/storage.js?v=68202db6"></script>      <!-- io:    localStorage -->
+<script src="src/storage.js?v=8d8ea463"></script>      <!-- io:    localStorage -->
 <script src="src/dictionary.js?v=7d8ee712"></script>   <!-- io:    Wiktionary lookups -->
-<script src="src/game.js?v=50861ef1"></script>         <!-- page:  drawing, clicks and keys -->
+<script src="src/game.js?v=1f262aa4"></script>         <!-- page:  drawing, clicks and keys -->
 </body>
 </html>
