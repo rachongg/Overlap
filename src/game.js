@@ -59,7 +59,7 @@
   let shownIso;                                     // the date on screen
   const isPreview = () => shownIso !== todayIso;    // ?date= and admin mode can show another day
   let mini = false;                                 // showing the day's 2×2 mini instead of the daily
-  let wantsMini = false;                            // opened with the mini link (which turns Hard mode on)
+  let wantsMini = false;                            // opened with the mini link
   // Streaks and stats come from today's daily only: not previews of other days, not the mini.
   const countsForStats = () => !isPreview() && !mini;
 
@@ -69,7 +69,7 @@
   }
   // The mini is in testing: only the test link (?mini=MINI_CODE) opens it, and there's no button for it.
   // After one visit, plain ?mini works in that browser too (and always in admin mode). Not a real secret: the code is readable here.
-  // Hard mode only: the link turns Hard mode on. Switching to Easy goes back to the daily.
+  // The mini plays in either mode: Easy shows its word bank, Hard hides it.
   const MINI_CODE = "1aa46c";
   const hasMiniAccess = () => admin.on || !!Store.load(Store.KEYS.miniAccess, false);
   // ?mini=MINI_CODE opens the day's mini (and remembers access); plain ?mini works once you have access.
@@ -223,7 +223,7 @@
       case "unknown": { // not in our word list at all: free, and logged so the list can grow
         const row = game.rowHeader(at).word, col = game.colHeader(at).word;
         setMessage(notWords
-          ? `${notInDictionary(notWords)} No attempt used.`
+          ? [...notInDictionary(notWords), " No attempt used."]
           : `We don't have ${word} with ${row} or ${col} in our word list. No attempt used.`, "info");
         if (notWords) toast("This word doesn't exist", true);
         track("not_in_list", { puzzle_date: game.puzzle.date, word, row, col });
@@ -255,7 +255,7 @@
         const why = outcome.rowWorks ? `${row} works, ${col} doesn't`
           : outcome.colWorks ? `${col} works, ${row} doesn't`
           : "Neither header makes a word with it";
-        setMessage(`✗ ${word}: ${why}.` + (notWords ? " " + notInDictionary(notWords) : ""), "bad");
+        setMessage([`✗ ${word}: ${why}.`, ...(notWords ? [" ", ...notInDictionary(notWords)] : [])], "bad");
         if (notWords) toast("This word doesn't exist", true);
         break;
       }
@@ -656,13 +656,24 @@
     else if (!want && box.textContent === TYPE_TIP) setMessage("", "");
   }
 
-  function setMessage(text, kind) { const box = $("msg"); box.textContent = text; box.className = "msg " + (kind || ""); }
+  // text: a string, or a list of strings and elements (for a message with a link in it).
+  function setMessage(text, kind) { const box = $("msg"); box.replaceChildren(...[].concat(text)); box.className = "msg " + (kind || ""); }
 
   // The bonus word card: a gold card at the top that stays until closed (✕) or the next guess.
-  // ["horsetable"] -> 'We checked the dictionary: "horsetable" isn't a word.'
+  // ["horsetable"] -> 'We checked the dictionary: "horsetable" isn't a word.' as parts for setMessage().
+  // Each word links to its Wiktionary page, which says there's no entry, so players can see for themselves.
   function notInDictionary(words) {
-    const quoted = words.map((w) => `"${w}"`);
-    return `We checked the dictionary: ${quoted.join(" and ")} ${words.length > 1 ? "aren't words" : "isn't a word"}.`;
+    const parts = ["We checked the dictionary: "];
+    words.forEach((w, i) => {
+      const link = el("a", null, `"${w}"`);
+      link.href = Dictionary.pageUrl(w); link.target = "_blank"; link.rel = "noopener";
+      link.setAttribute("aria-label", `${w}, look it up on Wiktionary (opens in a new tab)`);
+      link.onclick = () => track("dictionary_proof", { word: w });
+      if (i) parts.push(" and ");
+      parts.push(link);
+    });
+    parts.push(words.length > 1 ? " aren't words." : " isn't a word.");
+    return parts;
   }
 
   function showBonus(word, compounds, lifeBack) {
@@ -947,9 +958,6 @@
     track("mode_change", { mode });
     syncModeLabel();
     renderEntry();   // shows or hides Hint and the word bank
-    // The mini is Hard mode only.
-    if (mode === "hard" && wantsMini && !mini) { goToDate(todayIso, true); return toast("Here's today's mini"); }
-    if (mode === "easy" && mini) { goToDate(todayIso); return toast("The mini is Hard mode only. Back to the daily.", false, 3200); }
     if (mode === "hard" && playedEasy() && !game.isOver()) toast("Hard mode starts with your next puzzle. This one stays Easy.");
   }
 
@@ -1253,18 +1261,10 @@
 
   syncThemeLabel();
   wantsMini = miniFromUrl();
-  // The mini is Hard mode only, so the mini link turns Hard mode on (and keeps it on, like the menu switch).
-  const switchedToHard = wantsMini && mode !== "hard";
-  if (switchedToHard) {
-    mode = "hard"; bankOpen = false;
-    Store.save(Store.KEYS.mode, mode);
-    track("mode_change", { mode, from: "mini_link" });
-  }
   openDate(dateFromUrl() || todayIso, wantsMini);
   syncModeLabel();
   renderAdmin();
 
-  if (switchedToHard) setTimeout(() => toast("Hard mode is on for the mini. You can switch back in the menu.", false, 4000), 400);
   // First visit: show how to play.
   if (!admin.on && !Store.load(Store.KEYS.seenHelp, false)) { $("help").showModal(); Store.save(Store.KEYS.seenHelp, true); }
   // A gentle nudge, once a day: you have a streak going and haven't finished today's puzzle yet.

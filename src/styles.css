@@ -244,6 +244,7 @@ h1 .join { color: var(--pink); font-size: 0.3em; margin: 0 0.08em; top: -0.9em; 
 .msg.good { color: var(--green); }
 .msg.bad { color: var(--red); }
 .msg.info { color: var(--muted); }
+.msg a { color: inherit; font-weight: 800; text-decoration: underline; text-underline-offset: 2px; }   /* a checked word: opens its Wiktionary page */
 
 
 /* ---------- 7. Results ---------- */
@@ -433,7 +434,7 @@ dialog .close-btn { width: 100%; padding: 12px; }
 /* Bonus word card: gold, at the top of the screen, with a close button in the corner */
 .bonus-card { position: fixed; left: 50%; top: calc(16px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 45;
   width: min(360px, calc(100vw - 32px)); padding: 14px 44px 14px 18px; border-radius: 18px;
-  background: var(--rx-bg); border: 2px solid var(--rx-bd); color: var(--ink); box-shadow: 0 6px 18px rgba(43,40,38,.18);
+  background: var(--rx-bg); border: 0; color: var(--ink); box-shadow: 0 6px 18px rgba(43,40,38,.18);
   display: grid; gap: 4px; animation: bonus-in .25s ease-out; }
 .bonus-card[hidden] { display: none; }
 .bonus-title { font-family: var(--font-body); font-weight: 800; font-size: 18px; }
@@ -447,7 +448,7 @@ dialog .close-btn { width: 100%; padding: 12px; }
 @media (prefers-reduced-motion: reduce) { .bonus-card { animation: none; } }
 /* Results: the bonus words found, as a gold pill under the score */
 .bonus-chip { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; padding: 6px 14px;
-  border-radius: 999px; background: var(--rx-bg); border: 1.5px solid var(--rx-bd); font-size: 14px; }
+  border-radius: 999px; background: var(--rx-bg); border: 0; font-size: 14px; }
 
 
 /* ---------- 12. Desktop layout ---------- */

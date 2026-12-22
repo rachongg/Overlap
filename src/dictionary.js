@@ -77,11 +77,11 @@ var OverlapDictionary = (function () {
 
   // --- Is this a real compound? ---
   // When a guess would be a miss only because our word list lacks a compound, the game asks Wiktionary first
-  // (English entries only). Sends just the two words, joined both ways ("smokeshop", "smoke shop").
+  // (English entries only, including plurals and other forms like "raincoats"). Sends just the two words, joined both ways ("smokeshop", "smoke shop").
   // Resolves to { "row": "smoke shop", ... } with every pair found, or null if any isn't there, or if the
   // dictionary is slow or offline (then the guess counts as a normal miss).
   const QUERY = "https://en.wiktionary.org/w/api.php?action=query&format=json&formatversion=2&origin=*" +
-    "&prop=categories&cllimit=max&clcategories=" + encodeURIComponent("Category:English lemmas|Category:English multiword terms");
+    "&prop=categories&cllimit=max&clcategories=" + encodeURIComponent("Category:English lemmas|Category:English non-lemma forms|Category:English multiword terms");
   const CHECK_MS = 2500;
   const real = new Map(); // "smoke|shop" -> Promise of the compound's spelling, or null
   function realCompound(first, second) {

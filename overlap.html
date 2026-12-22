@@ -285,6 +285,7 @@ h1 .join { color: var(--pink); font-size: 0.3em; margin: 0 0.08em; top: -0.9em; 
 .msg.good { color: var(--green); }
 .msg.bad { color: var(--red); }
 .msg.info { color: var(--muted); }
+.msg a { color: inherit; font-weight: 800; text-decoration: underline; text-underline-offset: 2px; }   /* a checked word: opens its Wiktionary page */
 
 
 /* ---------- 7. Results ---------- */
@@ -474,7 +475,7 @@ dialog .close-btn { width: 100%; padding: 12px; }
 /* Bonus word card: gold, at the top of the screen, with a close button in the corner */
 .bonus-card { position: fixed; left: 50%; top: calc(16px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 45;
   width: min(360px, calc(100vw - 32px)); padding: 14px 44px 14px 18px; border-radius: 18px;
-  background: var(--rx-bg); border: 2px solid var(--rx-bd); color: var(--ink); box-shadow: 0 6px 18px rgba(43,40,38,.18);
+  background: var(--rx-bg); border: 0; color: var(--ink); box-shadow: 0 6px 18px rgba(43,40,38,.18);
   display: grid; gap: 4px; animation: bonus-in .25s ease-out; }
 .bonus-card[hidden] { display: none; }
 .bonus-title { font-family: var(--font-body); font-weight: 800; font-size: 18px; }
@@ -488,7 +489,7 @@ dialog .close-btn { width: 100%; padding: 12px; }
 @media (prefers-reduced-motion: reduce) { .bonus-card { animation: none; } }
 /* Results: the bonus words found, as a gold pill under the score */
 .bonus-chip { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; padding: 6px 14px;
-  border-radius: 999px; background: var(--rx-bg); border: 1.5px solid var(--rx-bd); font-size: 14px; }
+  border-radius: 999px; background: var(--rx-bg); border: 0; font-size: 14px; }
 
 
 /* ---------- 12. Desktop layout ---------- */
@@ -3893,11 +3894,11 @@ var OverlapDictionary = (function () {
 
   // --- Is this a real compound? ---
   // When a guess would be a miss only because our word list lacks a compound, the game asks Wiktionary first
-  // (English entries only). Sends just the two words, joined both ways ("smokeshop", "smoke shop").
+  // (English entries only, including plurals and other forms like "raincoats"). Sends just the two words, joined both ways ("smokeshop", "smoke shop").
   // Resolves to { "row": "smoke shop", ... } with every pair found, or null if any isn't there, or if the
   // dictionary is slow or offline (then the guess counts as a normal miss).
   const QUERY = "https://en.wiktionary.org/w/api.php?action=query&format=json&formatversion=2&origin=*" +
-    "&prop=categories&cllimit=max&clcategories=" + encodeURIComponent("Category:English lemmas|Category:English multiword terms");
+    "&prop=categories&cllimit=max&clcategories=" + encodeURIComponent("Category:English lemmas|Category:English non-lemma forms|Category:English multiword terms");
   const CHECK_MS = 2500;
   const real = new Map(); // "smoke|shop" -> Promise of the compound's spelling, or null
   function realCompound(first, second) {
@@ -3996,7 +3997,7 @@ var OverlapDictionary = (function () {
   let shownIso;                                     // the date on screen
   const isPreview = () => shownIso !== todayIso;    // ?date= and admin mode can show another day
   let mini = false;                                 // showing the day's 2×2 mini instead of the daily
-  let wantsMini = false;                            // opened with the mini link (which turns Hard mode on)
+  let wantsMini = false;                            // opened with the mini link
   // Streaks and stats come from today's daily only: not previews of other days, not the mini.
   const countsForStats = () => !isPreview() && !mini;
 
@@ -4006,7 +4007,7 @@ var OverlapDictionary = (function () {
   }
   // The mini is in testing: only the test link (?mini=MINI_CODE) opens it, and there's no button for it.
   // After one visit, plain ?mini works in that browser too (and always in admin mode). Not a real secret: the code is readable here.
-  // Hard mode only: the link turns Hard mode on. Switching to Easy goes back to the daily.
+  // The mini plays in either mode: Easy shows its word bank, Hard hides it.
   const MINI_CODE = "1aa46c";
   const hasMiniAccess = () => admin.on || !!Store.load(Store.KEYS.miniAccess, false);
   // ?mini=MINI_CODE opens the day's mini (and remembers access); plain ?mini works once you have access.
@@ -4160,7 +4161,7 @@ var OverlapDictionary = (function () {
       case "unknown": { // not in our word list at all: free, and logged so the list can grow
         const row = game.rowHeader(at).word, col = game.colHeader(at).word;
         setMessage(notWords
-          ? `${notInDictionary(notWords)} No attempt used.`
+          ? [...notInDictionary(notWords), " No attempt used."]
           : `We don't have ${word} with ${row} or ${col} in our word list. No attempt used.`, "info");
         if (notWords) toast("This word doesn't exist", true);
         track("not_in_list", { puzzle_date: game.puzzle.date, word, row, col });
@@ -4192,7 +4193,7 @@ var OverlapDictionary = (function () {
         const why = outcome.rowWorks ? `${row} works, ${col} doesn't`
           : outcome.colWorks ? `${col} works, ${row} doesn't`
           : "Neither header makes a word with it";
-        setMessage(`✗ ${word}: ${why}.` + (notWords ? " " + notInDictionary(notWords) : ""), "bad");
+        setMessage([`✗ ${word}: ${why}.`, ...(notWords ? [" ", ...notInDictionary(notWords)] : [])], "bad");
         if (notWords) toast("This word doesn't exist", true);
         break;
       }
@@ -4593,13 +4594,24 @@ var OverlapDictionary = (function () {
     else if (!want && box.textContent === TYPE_TIP) setMessage("", "");
   }
 
-  function setMessage(text, kind) { const box = $("msg"); box.textContent = text; box.className = "msg " + (kind || ""); }
+  // text: a string, or a list of strings and elements (for a message with a link in it).
+  function setMessage(text, kind) { const box = $("msg"); box.replaceChildren(...[].concat(text)); box.className = "msg " + (kind || ""); }
 
   // The bonus word card: a gold card at the top that stays until closed (✕) or the next guess.
-  // ["horsetable"] -> 'We checked the dictionary: "horsetable" isn't a word.'
+  // ["horsetable"] -> 'We checked the dictionary: "horsetable" isn't a word.' as parts for setMessage().
+  // Each word links to its Wiktionary page, which says there's no entry, so players can see for themselves.
   function notInDictionary(words) {
-    const quoted = words.map((w) => `"${w}"`);
-    return `We checked the dictionary: ${quoted.join(" and ")} ${words.length > 1 ? "aren't words" : "isn't a word"}.`;
+    const parts = ["We checked the dictionary: "];
+    words.forEach((w, i) => {
+      const link = el("a", null, `"${w}"`);
+      link.href = Dictionary.pageUrl(w); link.target = "_blank"; link.rel = "noopener";
+      link.setAttribute("aria-label", `${w}, look it up on Wiktionary (opens in a new tab)`);
+      link.onclick = () => track("dictionary_proof", { word: w });
+      if (i) parts.push(" and ");
+      parts.push(link);
+    });
+    parts.push(words.length > 1 ? " aren't words." : " isn't a word.");
+    return parts;
   }
 
   function showBonus(word, compounds, lifeBack) {
@@ -4884,9 +4896,6 @@ var OverlapDictionary = (function () {
     track("mode_change", { mode });
     syncModeLabel();
     renderEntry();   // shows or hides Hint and the word bank
-    // The mini is Hard mode only.
-    if (mode === "hard" && wantsMini && !mini) { goToDate(todayIso, true); return toast("Here's today's mini"); }
-    if (mode === "easy" && mini) { goToDate(todayIso); return toast("The mini is Hard mode only. Back to the daily.", false, 3200); }
     if (mode === "hard" && playedEasy() && !game.isOver()) toast("Hard mode starts with your next puzzle. This one stays Easy.");
   }
 
@@ -5190,18 +5199,10 @@ var OverlapDictionary = (function () {
 
   syncThemeLabel();
   wantsMini = miniFromUrl();
-  // The mini is Hard mode only, so the mini link turns Hard mode on (and keeps it on, like the menu switch).
-  const switchedToHard = wantsMini && mode !== "hard";
-  if (switchedToHard) {
-    mode = "hard"; bankOpen = false;
-    Store.save(Store.KEYS.mode, mode);
-    track("mode_change", { mode, from: "mini_link" });
-  }
   openDate(dateFromUrl() || todayIso, wantsMini);
   syncModeLabel();
   renderAdmin();
 
-  if (switchedToHard) setTimeout(() => toast("Hard mode is on for the mini. You can switch back in the menu.", false, 4000), 400);
   // First visit: show how to play.
   if (!admin.on && !Store.load(Store.KEYS.seenHelp, false)) { $("help").showModal(); Store.save(Store.KEYS.seenHelp, true); }
   // A gentle nudge, once a day: you have a streak going and haven't finished today's puzzle yet.
